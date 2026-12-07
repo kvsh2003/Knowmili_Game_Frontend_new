@@ -1,0 +1,1121 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Headphones,
+  Layers,
+  ListChecks,
+  Plus,
+  Puzzle,
+  Save,
+  Sparkles,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { env } from '@/config/env';
+
+type QuestionStructure =
+  | 'MULTIPLE_CHOICE'
+  | 'LISTENING'
+  | 'SENTENCE_BUILDER'
+  | 'FILL_BLANK'
+  | 'MATCHING_PAIRS'
+  | 'TRUE_FALSE';
+
+interface MatchingPair {
+  left: string;
+  right: string;
+}
+
+interface ExamQuestion {
+  id: string;
+  structure: QuestionStructure;
+  prompt: string;
+  japaneseText?: string;
+  audioText?: string;
+  options: string[];
+  correctOptionIndex: number;
+  wordTiles: string[];
+  correctSentenceOrder: string[];
+  pairs: MatchingPair[];
+  correctBoolean: boolean;
+  explanation?: string;
+}
+
+interface SubCategoryOption {
+  id: string;
+  title: string;
+  badgeLabel: string;
+  categoryPageRoute: string;
+  categoryHeading: string;
+  examPath: string;
+  accentColor: string;
+}
+
+interface CategoryPageRecord {
+  id: string;
+  targetRoute: string;
+  heading: string;
+  subCategories: Array<{
+    id: string;
+    title: string;
+    badgeLabel: string;
+    ctaLink?: string;
+    accentColor: string;
+  }>;
+}
+
+interface ExamLevelRecord {
+  id?: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
+  categoryPageRoute: string;
+  levelNumber: number;
+  levelTitle: string;
+  xpReward: number;
+  questions: ExamQuestion[];
+  status: string;
+}
+
+const STRUCTURE_META: Array<{
+  value: QuestionStructure;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'MULTIPLE_CHOICE', label: 'Grammar / Choice', hint: 'Select the right answer' },
+  { value: 'LISTENING', label: 'Listening', hint: 'Audio prompt + tap answer' },
+  { value: 'SENTENCE_BUILDER', label: 'Word Tiles', hint: 'Tap tiles in correct order' },
+  { value: 'FILL_BLANK', label: 'Fill Blank', hint: 'Complete ___ in sentence' },
+  { value: 'MATCHING_PAIRS', label: 'Match Pairs', hint: 'Match Japanese & meaning' },
+  { value: 'TRUE_FALSE', label: 'True / False', hint: 'Quick binary check' },
+];
+
+const EMPTY_QUESTION: Omit<ExamQuestion, 'id'> = {
+  structure: 'MULTIPLE_CHOICE',
+  prompt: '',
+  japaneseText: '',
+  audioText: '',
+  options: ['', '', '', ''],
+  correctOptionIndex: 0,
+  wordTiles: [],
+  correctSentenceOrder: [],
+  pairs: [
+    { left: '', right: '' },
+    { left: '', right: '' },
+  ],
+  correctBoolean: true,
+  explanation: '',
+};
+
+function speakJapanese(text: string) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'ja-JP';
+  utterance.rate = 0.92;
+  window.speechSynthesis.speak(utterance);
+}
+
+export function AdminExamManagementPage() {
+  const queryClient = useQueryClient();
+
+  const { data: categoryPages = [], isFetched: pagesFetched } = useQuery<CategoryPageRecord[]>({
+    queryKey: ['admin-category-pages'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/category-pages`);
+      if (!res.ok) throw new Error('Failed to load category pages');
+      return (await res.json()) as CategoryPageRecord[];
+    },
+  });
+
+  const { data: examLevels = [], isFetched: examsFetched } = useQuery<ExamLevelRecord[]>({
+    queryKey: ['admin-exam-levels'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels`);
+      if (!res.ok) throw new Error('Failed to load exam levels');
+      return (await res.json()) as ExamLevelRecord[];
+    },
+  });
+
+  const subCategoryOptions = useMemo<SubCategoryOption[]>(() => {
+    const list: SubCategoryOption[] = [];
+    for (const page of categoryPages) {
+      for (const sub of page.subCategories ?? []) {
+        const examPath =
+          sub.ctaLink && sub.ctaLink !== '/play/lesson-1' ? sub.ctaLink : `/exam/${sub.id}`;
+        list.push({
+          id: sub.id,
+          title: sub.title,
+          badgeLabel: sub.badgeLabel,
+          categoryPageRoute: page.targetRoute,
+          categoryHeading: page.heading || page.targetRoute,
+          examPath,
+          accentColor: sub.accentColor || '#000000',
+        });
+      }
+    }
+    return list;
+  }, [categoryPages]);
+
+  const [selectedSubCatId, setSelectedSubCatId] = useState('');
+  const [levelNumber, setLevelNumber] = useState(1);
+  const [levelTitle, setLevelTitle] = useState('Level 1');
+  const [xpReward, setXpReward] = useState(15);
+  const [status, setStatus] = useState('PUBLISHED');
+  const [questions, setQuestions] = useState<ExamQuestion[]>([]);
+
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [draftQ, setDraftQ] = useState<Omit<ExamQuestion, 'id'>>(EMPTY_QUESTION);
+  const [tilesInput, setTilesInput] = useState('');
+  const [distractorInput, setDistractorInput] = useState('');
+
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Interactive preview state per question id
+  const [previewSelected, setPreviewSelected] = useState<Record<string, number | boolean>>({});
+  const [previewTiles, setPreviewTiles] = useState<Record<string, string[]>>({});
+  const [previewChecked, setPreviewChecked] = useState<Record<string, boolean>>({});
+
+  const selectedSubCat = useMemo(
+    () => subCategoryOptions.find((s) => s.id === selectedSubCatId) ?? null,
+    [selectedSubCatId, subCategoryOptions],
+  );
+
+  const levelsForSubCat = useMemo(
+    () =>
+      examLevels
+        .filter((e) => e.subCategoryId === selectedSubCatId)
+        .sort((a, b) => a.levelNumber - b.levelNumber),
+    [examLevels, selectedSubCatId],
+  );
+
+  const loadLevelIntoEditor = (level: ExamLevelRecord) => {
+    setLevelNumber(level.levelNumber);
+    setLevelTitle(level.levelTitle);
+    setXpReward(level.xpReward ?? 15);
+    setStatus(level.status ?? 'PUBLISHED');
+    setQuestions(level.questions ?? []);
+    setEditingQuestionId(null);
+    setDraftQ(EMPTY_QUESTION);
+    setTilesInput('');
+    setDistractorInput('');
+    setSavedNotice(null);
+    setSaveError(null);
+  };
+
+  useEffect(() => {
+    if (!pagesFetched || !examsFetched) return;
+    if (!selectedSubCatId && subCategoryOptions.length > 0) {
+      const first = subCategoryOptions[0];
+      if (!first) return;
+      setSelectedSubCatId(first.id);
+      const firstLevels = examLevels
+        .filter((e) => e.subCategoryId === first.id)
+        .sort((a, b) => a.levelNumber - b.levelNumber);
+      if (firstLevels[0]) {
+        loadLevelIntoEditor(firstLevels[0]);
+      } else {
+        setLevelNumber(1);
+        setLevelTitle(`${first.title} — Level 1`);
+        setXpReward(15);
+        setStatus('PUBLISHED');
+        setQuestions([]);
+      }
+    }
+  }, [examLevels, examsFetched, pagesFetched, selectedSubCatId, subCategoryOptions]);
+
+  const handleSelectSubCategory = (subId: string) => {
+    setSelectedSubCatId(subId);
+    setSavedNotice(null);
+    setSaveError(null);
+    setEditingQuestionId(null);
+    setDraftQ(EMPTY_QUESTION);
+    const sub = subCategoryOptions.find((s) => s.id === subId);
+    const matching = examLevels
+      .filter((e) => e.subCategoryId === subId)
+      .sort((a, b) => a.levelNumber - b.levelNumber);
+    if (matching[0]) {
+      loadLevelIntoEditor(matching[0]);
+    } else {
+      setLevelNumber(1);
+      setLevelTitle(sub ? `${sub.title} — Level 1` : 'Level 1');
+      setXpReward(15);
+      setStatus('PUBLISHED');
+      setQuestions([]);
+    }
+  };
+
+  const handleLevelNumberChange = (rawNum: number) => {
+    const nextNum = Math.max(1, rawNum || 1);
+    const existing = levelsForSubCat.find((lvl) => lvl.levelNumber === nextNum);
+    if (existing) {
+      loadLevelIntoEditor(existing);
+      return;
+    }
+    setLevelNumber(nextNum);
+    setLevelTitle(
+      selectedSubCat ? `${selectedSubCat.title} — Level ${nextNum}` : `Level ${nextNum}`,
+    );
+    setXpReward(15);
+    setStatus('PUBLISHED');
+    setQuestions([]);
+    setEditingQuestionId(null);
+    setDraftQ(EMPTY_QUESTION);
+    setTilesInput('');
+    setDistractorInput('');
+    setSavedNotice(null);
+    setSaveError(null);
+  };
+
+  const handleNewLevel = () => {
+    const maxLevel = levelsForSubCat.reduce((acc, item) => Math.max(acc, item.levelNumber), 0);
+    handleLevelNumberChange(maxLevel + 1);
+  };
+
+  const persistExamLevel = async (nextQuestions: ExamQuestion[]) => {
+    if (!selectedSubCat) {
+      setSaveError('Please select a Sub-Category Card first.');
+      return null;
+    }
+    setSaveError(null);
+    const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subCategoryId: selectedSubCat.id,
+        subCategoryTitle: selectedSubCat.title,
+        categoryPageRoute: selectedSubCat.categoryPageRoute,
+        examPath: selectedSubCat.examPath,
+        levelNumber,
+        levelTitle: levelTitle.trim() || `Level ${levelNumber}`,
+        xpReward,
+        questions: nextQuestions,
+        status,
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      const msg = text || `Failed to save exam level (HTTP ${res.status})`;
+      setSaveError(msg);
+      throw new Error(msg);
+    }
+    const saved = (await res.json()) as ExamLevelRecord;
+    setSavedNotice(
+      `Saved ${selectedSubCat.title} — Level ${levelNumber} (${nextQuestions.length} questions)`,
+    );
+    await queryClient.invalidateQueries({ queryKey: ['admin-exam-levels'] });
+    await queryClient.invalidateQueries({ queryKey: ['catalog-exam-levels'] });
+    return saved;
+  };
+
+  const saveLevelMutation = useMutation({
+    mutationFn: async () => persistExamLevel(questions),
+  });
+
+  const deleteLevelMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels/${id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete exam level');
+      return res.json();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-exam-levels'] });
+      handleNewLevel();
+    },
+  });
+
+  const saveQuestion = () => {
+    if (!draftQ.prompt.trim()) {
+      setSaveError('Please enter a question prompt.');
+      return;
+    }
+    const orderedTiles = tilesInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const distractors = distractorInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const trimmedOptions = draftQ.options.map((o) => o.trim());
+    const chosenText = trimmedOptions[draftQ.correctOptionIndex] ?? '';
+    const nonEmptyOptions = trimmedOptions.filter((o) => o.length > 0);
+    const adjustedCorrectIdx = Math.max(0, nonEmptyOptions.indexOf(chosenText));
+
+    const allTiles = [...orderedTiles, ...distractors];
+    for (let i = allTiles.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = allTiles[i];
+      allTiles[i] = allTiles[j] ?? '';
+      allTiles[j] = tmp ?? '';
+    }
+    if (
+      allTiles.length > 1 &&
+      allTiles.every((val, idx) => val === [...orderedTiles, ...distractors][idx])
+    ) {
+      const first = allTiles.shift();
+      if (first !== undefined) allTiles.push(first);
+    }
+
+    const prepared: ExamQuestion = {
+      ...draftQ,
+      id: editingQuestionId ?? `q-${Date.now()}`,
+      options: nonEmptyOptions,
+      correctOptionIndex: adjustedCorrectIdx,
+      correctSentenceOrder: orderedTiles,
+      wordTiles: allTiles,
+      pairs: draftQ.pairs.filter((p) => p.left.trim() || p.right.trim()),
+    };
+
+    const next = editingQuestionId
+      ? questions.map((item) => (item.id === editingQuestionId ? prepared : item))
+      : [...questions, prepared];
+
+    setQuestions(next);
+    setEditingQuestionId(null);
+    setDraftQ({ ...EMPTY_QUESTION, structure: draftQ.structure });
+    setTilesInput('');
+    setDistractorInput('');
+    void persistExamLevel(next).catch(() => undefined);
+  };
+
+  const startEditQuestion = (q: ExamQuestion) => {
+    setEditingQuestionId(q.id);
+    const paddedOptions = [...(q.options ?? [])];
+    while (paddedOptions.length < 4) paddedOptions.push('');
+    setDraftQ({
+      structure: q.structure,
+      prompt: q.prompt,
+      japaneseText: q.japaneseText ?? '',
+      audioText: q.audioText ?? '',
+      options: paddedOptions,
+      correctOptionIndex: q.correctOptionIndex ?? 0,
+      wordTiles: q.wordTiles ?? [],
+      correctSentenceOrder: q.correctSentenceOrder ?? [],
+      pairs: q.pairs?.length
+        ? q.pairs
+        : [
+            { left: '', right: '' },
+            { left: '', right: '' },
+          ],
+      correctBoolean: q.correctBoolean ?? true,
+      explanation: q.explanation ?? '',
+    });
+    const order = q.correctSentenceOrder ?? [];
+    const extras = (q.wordTiles ?? []).filter((t) => !order.includes(t));
+    setTilesInput(order.join(', '));
+    setDistractorInput(extras.join(', '));
+  };
+
+  const deleteQuestion = (qId: string) => {
+    if (editingQuestionId === qId) {
+      setEditingQuestionId(null);
+      setDraftQ(EMPTY_QUESTION);
+    }
+    const next = questions.filter((item) => item.id !== qId);
+    setQuestions(next);
+    void persistExamLevel(next).catch(() => undefined);
+  };
+
+  const moveQuestion = (idx: number, delta: -1 | 1) => {
+    const next = [...questions];
+    const target = idx + delta;
+    if (target < 0 || target >= next.length) return;
+    const [item] = next.splice(idx, 1);
+    if (item) next.splice(target, 0, item);
+    setQuestions(next);
+    void persistExamLevel(next).catch(() => undefined);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Exam Management</h1>
+          <p className="text-sm text-slate-500">
+            Select a Sub-Category Card, choose a Level, and manually build Duolingo-style listening,
+            grammar, word-tile, and matching exam questions.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {selectedSubCat && (
+            <Link
+              to={selectedSubCat.examPath}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl  -slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover: hover:text-[#000000]"
+            >
+              <span>Open Exam Page</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          <Button
+            onClick={() => saveLevelMutation.mutate()}
+            disabled={saveLevelMutation.isPending || !selectedSubCat}
+            className="rounded-xl bg-[#000000] text-xs font-bold text-white hover:bg-[#6844BF]"
+          >
+            <Save className="mr-1.5 h-4 w-4" />
+            {saveLevelMutation.isPending ? 'Saving Exam Level...' : 'Save Exam Level'}
+          </Button>
+        </div>
+      </div>
+
+      {savedNotice && (
+        <div className="flex items-center gap-2 rounded-2xl  -emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-[#2E7D1B]">
+          <CheckCircle2 className="h-4 w-4" />
+          <span>{savedNotice}</span>
+        </div>
+      )}
+
+      {saveError && (
+        <div className="rounded-2xl  -rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+          {saveError}
+        </div>
+      )}
+
+      {/* Step 1: Select Sub-Category & Level */}
+      <div className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+            1. Select Sub-Category Card &amp; Exam Level
+          </h2>
+          {selectedSubCat && (
+            <button
+              type="button"
+              onClick={handleNewLevel}
+              className="inline-flex items-center gap-1 rounded-xl  /30 bg-[#F6FDE8] px-3 py-1.5 text-xs font-bold text-[#000000] hover:bg-[#ADFF2F]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Level
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <label className="text-xs font-bold text-slate-700">Sub-Category Card</label>
+            <select
+              value={selectedSubCatId}
+              onChange={(e) => handleSelectSubCategory(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+            >
+              <option value="">-- Select Sub-Category Card --</option>
+              {subCategoryOptions.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.title} ({sub.categoryPageRoute})
+                </option>
+              ))}
+            </select>
+            {selectedSubCat && (
+              <p className="mt-1.5 text-[11px] font-mono text-[#000000]">
+                Sub-Category Exam Path: <span className="font-bold">{selectedSubCat.examPath}</span>
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">Level Number</label>
+            <input
+              type="number"
+              min={1}
+              value={levelNumber}
+              onChange={(e) => handleLevelNumberChange(Number(e.target.value))}
+              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">Level Title</label>
+            <input
+              value={levelTitle}
+              onChange={(e) => setLevelTitle(e.target.value)}
+              placeholder="Level 1 — Core Grammar"
+              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-bold text-slate-700">XP</label>
+              <input
+                type="number"
+                min={1}
+                value={xpReward}
+                onChange={(e) => setXpReward(Math.max(1, Number(e.target.value) || 15))}
+                className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700">Status</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl  -slate-200 px-2 text-xs font-semibold"
+              >
+                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="DRAFT">DRAFT</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Saved Levels Pills */}
+        {levelsForSubCat.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Saved Levels:
+            </span>
+            {levelsForSubCat.map((lvl) => {
+              const active = lvl.levelNumber === levelNumber;
+              return (
+                <div
+                  key={lvl.id ?? lvl.levelNumber}
+                  className={`inline-flex items-center gap-1.5 rounded-full  px-3 py-1 text-xs font-bold transition ${
+                    active
+                      ? ' bg-[#ADFF2F] text-[#000000]'
+                      : '-slate-200 bg-slate-50 text-slate-700 hover:'
+                  }`}
+                >
+                  <button type="button" onClick={() => loadLevelIntoEditor(lvl)}>
+                    Level {lvl.levelNumber} ({lvl.questions?.length ?? 0} Qs)
+                  </button>
+                  {lvl.id && (
+                    <button
+                      type="button"
+                      onClick={() => lvl.id && deleteLevelMutation.mutate(lvl.id)}
+                      className="text-rose-500 hover:text-rose-700"
+                      aria-label={`Delete Level ${lvl.levelNumber}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Step 2: Question Builder & Live Preview */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Manual Question Builder */}
+        <div className="space-y-4 rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 lg:col-span-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+              {editingQuestionId ? '2. Edit Question' : '2. Add Question'}
+            </h2>
+            {editingQuestionId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingQuestionId(null);
+                  setDraftQ(EMPTY_QUESTION);
+                  setTilesInput('');
+                  setDistractorInput('');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </button>
+            )}
+          </div>
+
+          {/* Structure Selector */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {STRUCTURE_META.map((item) => {
+              const selected = draftQ.structure === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setDraftQ({ ...draftQ, structure: item.value })}
+                  className={`rounded-xl  p-2.5 text-left transition ${
+                    selected
+                      ? ' bg-[#F6FDE8] text-[#000000]'
+                      : '-slate-200 bg-white text-slate-700 hover:-slate-300'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold">{item.label}</div>
+                  <div className="text-[10px] text-slate-500">{item.hint}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">Question Prompt</label>
+            <input
+              value={draftQ.prompt}
+              onChange={(e) => setDraftQ({ ...draftQ, prompt: e.target.value })}
+              placeholder={
+                draftQ.structure === 'LISTENING'
+                  ? 'Listen and select what you hear'
+                  : 'Choose the correct particle for this sentence'
+              }
+              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">
+              Japanese Sentence / Display Text (optional)
+            </label>
+            <input
+              value={draftQ.japaneseText ?? ''}
+              onChange={(e) => setDraftQ({ ...draftQ, japaneseText: e.target.value })}
+              placeholder="わたし（　）学生です。"
+              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs"
+            />
+          </div>
+
+          {draftQ.structure === 'LISTENING' && (
+            <div className="rounded-xl  -black/10 bg-[#F6FDE8] p-3 space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#000000]">
+                <Headphones className="h-3.5 w-3.5" />
+                Spoken Japanese Audio Text
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={draftQ.audioText ?? ''}
+                  onChange={(e) => setDraftQ({ ...draftQ, audioText: e.target.value })}
+                  placeholder="おはようございます"
+                  className="h-9 flex-1 rounded-xl  -slate-200 bg-white px-3 text-xs"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => speakJapanese(draftQ.audioText || draftQ.japaneseText || '')}
+                  className="h-9 rounded-xl text-xs font-bold"
+                >
+                  <Volume2 className="mr-1 h-3.5 w-3.5" />
+                  Test Audio
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {(draftQ.structure === 'MULTIPLE_CHOICE' ||
+            draftQ.structure === 'LISTENING' ||
+            draftQ.structure === 'FILL_BLANK') && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700">
+                  Answer Options &amp; Correct Answer
+                </label>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#2E7D1B]">
+                  Correct: Option {draftQ.correctOptionIndex + 1}
+                </span>
+              </div>
+              {draftQ.options.map((opt, idx) => {
+                const isCorrect = draftQ.correctOptionIndex === idx;
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-2 rounded-xl  p-1.5 transition ${
+                      isCorrect ? '-[#63BF47] bg-emerald-50/50' : '-slate-200 bg-white'
+                    }`}
+                  >
+                    <input
+                      value={opt}
+                      onChange={(e) => {
+                        const nextOpts = [...draftQ.options];
+                        nextOpts[idx] = e.target.value;
+                        setDraftQ({ ...draftQ, options: nextOpts });
+                      }}
+                      placeholder={`Option ${idx + 1}`}
+                      className="h-8 flex-1 rounded-lg bg-transparent px-2.5 text-xs focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDraftQ({ ...draftQ, correctOptionIndex: idx })}
+                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                        isCorrect
+                          ? 'bg-[#63BF47] text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {isCorrect ? '✓ Correct Answer' : 'Set Correct'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {draftQ.structure === 'SENTENCE_BUILDER' && (
+            <div className="space-y-3 rounded-xl  -slate-200 bg-slate-50 p-3">
+              <div>
+                <label className="text-xs font-bold text-slate-700">
+                  Correct Word Tiles (comma-separated in exact order)
+                </label>
+                <input
+                  value={tilesInput}
+                  onChange={(e) => setTilesInput(e.target.value)}
+                  placeholder="わたし, は, 学生, です"
+                  className="mt-1 h-9 w-full rounded-xl  -slate-200 bg-white px-3 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700">
+                  Extra Distractor Tiles (optional, comma-separated)
+                </label>
+                <input
+                  value={distractorInput}
+                  onChange={(e) => setDistractorInput(e.target.value)}
+                  placeholder="を, 先生"
+                  className="mt-1 h-9 w-full rounded-xl  -slate-200 bg-white px-3 text-xs"
+                />
+              </div>
+            </div>
+          )}
+
+          {draftQ.structure === 'MATCHING_PAIRS' && (
+            <div className="space-y-2 rounded-xl  -slate-200 bg-slate-50 p-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700">Matching Pairs</label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftQ({ ...draftQ, pairs: [...draftQ.pairs, { left: '', right: '' }] })
+                  }
+                  className="text-xs font-bold text-[#000000] hover:underline"
+                >
+                  + Add Pair
+                </button>
+              </div>
+              {draftQ.pairs.map((pair, idx) => (
+                <div key={idx} className="grid grid-cols-2 gap-2">
+                  <input
+                    value={pair.left}
+                    onChange={(e) => {
+                      const nextPairs = [...draftQ.pairs];
+                      nextPairs[idx] = { ...pair, left: e.target.value };
+                      setDraftQ({ ...draftQ, pairs: nextPairs });
+                    }}
+                    placeholder="Japanese (e.g. 水)"
+                    className="h-9 rounded-xl  -slate-200 bg-white px-3 text-xs"
+                  />
+                  <input
+                    value={pair.right}
+                    onChange={(e) => {
+                      const nextPairs = [...draftQ.pairs];
+                      nextPairs[idx] = { ...pair, right: e.target.value };
+                      setDraftQ({ ...draftQ, pairs: nextPairs });
+                    }}
+                    placeholder="Meaning (e.g. Water)"
+                    className="h-9 rounded-xl  -slate-200 bg-white px-3 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {draftQ.structure === 'TRUE_FALSE' && (
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-700">Correct Answer:</span>
+              {[true, false].map((val) => (
+                <button
+                  key={String(val)}
+                  type="button"
+                  onClick={() => setDraftQ({ ...draftQ, correctBoolean: val })}
+                  className={`rounded-xl  px-4 py-1.5 text-xs font-bold ${
+                    draftQ.correctBoolean === val
+                      ? '-[#63BF47] bg-emerald-50 text-[#2E7D1B]'
+                      : '-slate-200 text-slate-600'
+                  }`}
+                >
+                  {val ? 'True' : 'False'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">
+              Answer Explanation (shown after Check)
+            </label>
+            <input
+              value={draftQ.explanation ?? ''}
+              onChange={(e) => setDraftQ({ ...draftQ, explanation: e.target.value })}
+              placeholder="Explain why this answer is correct..."
+              className="mt-1 h-9 w-full rounded-xl  -slate-200 px-3 text-xs"
+            />
+          </div>
+
+          <Button
+            type="button"
+            onClick={saveQuestion}
+            className="h-10 w-full rounded-xl bg-[#0B5FFF] text-xs font-bold text-white hover:bg-[#094AD0]"
+          >
+            {editingQuestionId ? (
+              <>
+                <Save className="mr-1.5 h-3.5 w-3.5" />
+                Update Question &amp; Save
+              </>
+            ) : (
+              <>
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                Add Question to Level {levelNumber}
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Duolingo-Style Level Questions Preview */}
+        <div className="space-y-4 rounded-3xl  -black/10 bg-gradient-to-b from-[#F6FDE8] to-white p-5 sm:p-6 lg:col-span-6">
+          <div className="flex items-center justify-between -b -black/10 pb-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+                <Layers className="h-3.5 w-3.5" />
+                {levelTitle || `Level ${levelNumber}`}
+              </span>
+              <p className="text-[11px] text-slate-500">
+                Interactive Duolingo-style preview ({questions.length} question(s))
+              </p>
+            </div>
+            <span className="rounded-full bg-[#ADFF2F] px-3 py-1 text-xs font-extrabold text-[#000000]">
+              +{xpReward} XP
+            </span>
+          </div>
+
+          {questions.length === 0 ? (
+            <div className="rounded-2xl  -dashed -black/15 bg-white/80 p-8 text-center text-xs text-slate-500">
+              No questions in Level {levelNumber} yet. Use the builder on the left to add Listening,
+              Grammar, Word Tile, or Matching questions.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {questions.map((q, idx) => {
+                const picked = previewSelected[q.id];
+                const checked = previewChecked[q.id];
+                const builtTiles = previewTiles[q.id] ?? [];
+                const isCorrect =
+                  q.structure === 'TRUE_FALSE'
+                    ? picked === q.correctBoolean
+                    : q.structure === 'SENTENCE_BUILDER'
+                      ? builtTiles.join(' ') === (q.correctSentenceOrder ?? []).join(' ')
+                      : q.structure === 'MATCHING_PAIRS'
+                        ? true
+                        : picked === q.correctOptionIndex;
+
+                return (
+                  <div
+                    key={q.id}
+                    className={`rounded-2xl  bg-white p-4 shadow-md shadow-black/5 space-y-3 ${
+                      editingQuestionId === q.id ? 'ring-2 ring-[#000000]' : '-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-600">
+                        {q.structure === 'LISTENING' ? (
+                          <Headphones className="h-3 w-3 text-[#000000]" />
+                        ) : q.structure === 'SENTENCE_BUILDER' ? (
+                          <Puzzle className="h-3 w-3 text-[#0B5FFF]" />
+                        ) : (
+                          <ListChecks className="h-3 w-3 text-[#63BF47]" />
+                        )}
+                        Q{idx + 1} · {q.structure.replace('_', ' ')}
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditQuestion(q)}
+                          className="rounded p-1 text-[#000000] hover:bg-[#F6FDE8]"
+                          aria-label="Edit question"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveQuestion(idx, -1)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-50"
+                          aria-label="Move up"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveQuestion(idx, 1)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-50"
+                          aria-label="Move down"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteQuestion(q.id)}
+                          className="rounded p-1 text-[#EA596F] hover:bg-rose-50"
+                          aria-label="Delete question"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-sm font-extrabold text-[#11183C]">{q.prompt}</p>
+                    {q.japaneseText && (
+                      <p className="rounded-xl bg-slate-50 px-3 py-2 text-base font-bold text-[#11183C]">
+                        {q.japaneseText}
+                      </p>
+                    )}
+
+                    {q.structure === 'LISTENING' && (
+                      <button
+                        type="button"
+                        onClick={() => speakJapanese(q.audioText || q.japaneseText || '')}
+                        className="inline-flex items-center gap-2 rounded-2xl -2 -[#1CB0F6] bg-[#E8F7FF] px-4 py-2 text-xs font-extrabold text-[#0B5FFF]"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                        Tap to Listen
+                      </button>
+                    )}
+
+                    {(q.structure === 'MULTIPLE_CHOICE' ||
+                      q.structure === 'LISTENING' ||
+                      q.structure === 'FILL_BLANK') && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {q.options.map((opt, optIdx) => (
+                          <button
+                            key={optIdx}
+                            type="button"
+                            onClick={() => {
+                              setPreviewSelected({ ...previewSelected, [q.id]: optIdx });
+                              setPreviewChecked({ ...previewChecked, [q.id]: false });
+                            }}
+                            className={`flex items-center justify-between gap-2 rounded-xl -2 px-3 py-2 text-left text-xs font-bold transition ${
+                              picked === optIdx
+                                ? ' bg-[#F6FDE8] text-[#000000]'
+                                : '-slate-200 bg-white text-slate-700 hover:-slate-300'
+                            }`}
+                          >
+                            <span>{opt}</span>
+                            {q.correctOptionIndex === optIdx && (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-[#2E7D1B]">
+                                ✓ Correct
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.structure === 'SENTENCE_BUILDER' && (
+                      <div className="space-y-2">
+                        <div className="min-h-10 rounded-xl  -dashed -slate-300 bg-slate-50 p-2 flex flex-wrap gap-1.5">
+                          {builtTiles.map((tile, tIdx) => (
+                            <button
+                              key={`${tile}-${tIdx}`}
+                              type="button"
+                              onClick={() =>
+                                setPreviewTiles({
+                                  ...previewTiles,
+                                  [q.id]: builtTiles.filter((_, i) => i !== tIdx),
+                                })
+                              }
+                              className="rounded-lg   bg-white px-2.5 py-1 text-xs font-bold text-[#000000]"
+                            >
+                              {tile}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {q.wordTiles.map((tile, tIdx) => (
+                            <button
+                              key={`${tile}-${tIdx}`}
+                              type="button"
+                              onClick={() =>
+                                setPreviewTiles({
+                                  ...previewTiles,
+                                  [q.id]: [...builtTiles, tile],
+                                })
+                              }
+                              className="rounded-lg  -slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-md shadow-black/5 hover:"
+                            >
+                              {tile}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {q.structure === 'MATCHING_PAIRS' && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {q.pairs.map((pair, pIdx) => (
+                          <div
+                            key={pIdx}
+                            className="flex items-center justify-between rounded-xl  -slate-200 bg-slate-50 px-3 py-2 text-xs font-bold"
+                          >
+                            <span className="text-[#11183C]">{pair.left}</span>
+                            <span className="text-[#000000]">{pair.right}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.structure === 'TRUE_FALSE' && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {[true, false].map((val) => (
+                          <button
+                            key={String(val)}
+                            type="button"
+                            onClick={() => {
+                              setPreviewSelected({ ...previewSelected, [q.id]: val });
+                              setPreviewChecked({ ...previewChecked, [q.id]: false });
+                            }}
+                            className={`rounded-xl -2 py-2 text-xs font-bold ${
+                              picked === val
+                                ? ' bg-[#F6FDE8] text-[#000000]'
+                                : '-slate-200 bg-white text-slate-700'
+                            }`}
+                          >
+                            {val ? 'True' : 'False'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewChecked({ ...previewChecked, [q.id]: true })}
+                        className="rounded-xl bg-[#58CC02] px-4 py-1.5 text-xs font-extrabold uppercase text-white hover:bg-[#4FB600]"
+                      >
+                        Check
+                      </button>
+
+                      {checked && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-extrabold ${
+                            isCorrect ? 'text-[#2E7D1B]' : 'text-[#EA596F]'
+                          }`}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {isCorrect
+                            ? `Correct! ${q.explanation ?? ''}`
+                            : `Try again. ${q.explanation ?? ''}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

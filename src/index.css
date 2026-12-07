@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+:root {
+  --background: 216 48% 94%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --primary: 228 69% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 216 33% 96%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 216 33% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --border: 214.3 31.8% 91.4%;
+  --radius: 1rem;
+
+  /* Knowmili Brand Tokens */
+  --km-primary: #3b5bdb;
+  --km-success: #63bf47;
+  --km-error: #ea596f;
+  --km-reward: #ffbd45;
+}
+
+.dark {
+  --background: 226 42% 10%;
+  --foreground: 210 40% 98%;
+  --card: 226 36% 14%;
+  --card-foreground: 210 40% 98%;
+  --border: 226 28% 22%;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family:
+    'Plus Jakarta Sans',
+    'Noto Sans JP',
+    system-ui,
+    -apple-system,
+    sans-serif;
+}

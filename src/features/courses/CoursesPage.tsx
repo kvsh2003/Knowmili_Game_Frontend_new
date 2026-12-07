@@ -1,0 +1,367 @@
+import { useMemo, useState } from 'react';
+import { CountryGlobeSelector } from './CountryGlobeSelector';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
+import { env } from '@/config/env';
+import { useAuthStore } from '@/stores/auth.store';
+
+interface PublicCourse {
+  id: string;
+  countryCode: string;
+  code: string;
+  slug: string;
+  englishName: string;
+  japaneseName?: string;
+  shortDescription?: string;
+  category: string;
+  level: string;
+  displayOrder: number;
+  status: string;
+}
+
+interface PublicCategoryCard {
+  id: string;
+  title: string;
+  badgeLabel: string;
+  description: string;
+  ctaText: string;
+  ctaLink: string;
+  accentColor: string;
+  countryCode: string;
+  displayOrder: number;
+  status: string;
+}
+
+interface PublicCountry {
+  id: string;
+  code: string;
+  name: string;
+  nativeName: string;
+  tagline: string;
+  flagEmoji?: string;
+  accentColor?: string;
+  isLocked: boolean;
+  status: string;
+  displayOrder: number;
+}
+
+const DEFAULT_COUNTRIES: PublicCountry[] = [
+  {
+    id: 'default-jp',
+    code: 'JP',
+    name: 'Japan',
+    nativeName: '日本',
+    tagline: 'JLPT, JFT-Basic & SSW Skill Tests',
+    isLocked: false,
+    status: 'PUBLISHED',
+    displayOrder: 1,
+  },
+  {
+    id: 'default-kr',
+    code: 'KR',
+    name: 'South Korea',
+    nativeName: '대한민국',
+    tagline: 'EPS-TOPIK & Korean Language',
+    isLocked: true,
+    status: 'PUBLISHED',
+    displayOrder: 2,
+  },
+  {
+    id: 'default-de',
+    code: 'DE',
+    name: 'Germany',
+    nativeName: 'Deutschland',
+    tagline: 'Goethe A1–B2 & Ausbildung Prep',
+    isLocked: true,
+    status: 'PUBLISHED',
+    displayOrder: 3,
+  },
+  {
+    id: 'default-au',
+    code: 'AU',
+    name: 'Australia',
+    nativeName: 'Australia',
+    tagline: 'IELTS, PTE & Skilled Migration',
+    isLocked: true,
+    status: 'PUBLISHED',
+    displayOrder: 4,
+  },
+  {
+    id: 'default-uk',
+    code: 'UK',
+    name: 'United Kingdom',
+    nativeName: 'United Kingdom',
+    tagline: 'UKVI English & Care Visa Prep',
+    isLocked: true,
+    status: 'PUBLISHED',
+    displayOrder: 5,
+  },
+  {
+    id: 'default-ca',
+    code: 'CA',
+    name: 'Canada',
+    nativeName: 'Canada',
+    tagline: 'CELPIP, IELTS & French TEF',
+    isLocked: true,
+    status: 'PUBLISHED',
+    displayOrder: 6,
+  },
+];
+
+export function CoursesPage() {
+  const user = useAuthStore((s) => s.user);
+  const [selectedCountry, setSelectedCountry] = useState<string>('JP');
+
+  const { data: countries = DEFAULT_COUNTRIES } = useQuery<PublicCountry[]>({
+    queryKey: ['public-catalog-countries'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/countries`);
+      if (!res.ok) throw new Error('Failed to load countries');
+      return (await res.json()) as PublicCountry[];
+    },
+    placeholderData: DEFAULT_COUNTRIES,
+  });
+
+  const { data: courses = [], isLoading: loadingCourses } = useQuery<PublicCourse[]>({
+    queryKey: ['public-catalog-courses'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/courses`);
+      if (!res.ok) throw new Error('Failed to load published courses');
+      return (await res.json()) as PublicCourse[];
+    },
+  });
+
+  const { data: categoryCards = [], isLoading: loadingCategories } = useQuery<PublicCategoryCard[]>(
+    {
+      queryKey: ['public-catalog-course-categories'],
+      queryFn: async () => {
+        const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/course-categories`);
+        if (!res.ok) throw new Error('Failed to load published course categories');
+        return (await res.json()) as PublicCategoryCard[];
+      },
+    },
+  );
+
+  const isLoading = loadingCourses || loadingCategories;
+  const activeCountryCode = useMemo(() => {
+    const match = countries.find((c) => c.code === selectedCountry && !c.isLocked);
+    if (match) return match.code;
+    const firstOpen = countries.find((c) => !c.isLocked);
+    return firstOpen?.code ?? selectedCountry;
+  }, [countries, selectedCountry]);
+
+  const countryCategories = categoryCards.filter(
+    (c) => (c.countryCode || 'JP').toUpperCase() === activeCountryCode,
+  );
+  const countryCourses = courses.filter(
+    (c) => (c.countryCode || 'JP').toUpperCase() === activeCountryCode,
+  );
+  const hasItems = countryCategories.length > 0 || countryCourses.length > 0;
+
+  return (
+    <div className="min-h-screen bg-white pb-20 text-black">
+      {/* Header & 3D Earth Country Selector */}
+      <section className="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 lg:px-8">
+        <CountryGlobeSelector
+          countries={countries.map((country) => ({
+            code: country.code,
+            name: country.name,
+            nativeName: country.nativeName,
+            tagline: country.tagline,
+            isLocked: country.isLocked,
+            publishedCount:
+              courses.filter((c) => (c.countryCode || 'JP').toUpperCase() === country.code).length +
+              categoryCards.filter((c) => (c.countryCode || 'JP').toUpperCase() === country.code)
+                .length,
+          }))}
+          activeCountryCode={activeCountryCode}
+          onSelectCountry={(code) => setSelectedCountry(code)}
+        />
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-4 sm:px-6 lg:px-8">
+        {/* Section 1: Learners Top Favourites */}
+        <section>
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+                <Gamepad2 className="h-3.5 w-3.5" />
+                {activeCountryCode} • Practice Tracks
+              </span>
+              <h2 className="mt-2 text-2xl font-extrabold text-black">Learners Top Favourites</h2>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="mt-5 rounded-2xl  -black/10 bg-[#F6FDE8] p-10 text-center text-sm font-semibold text-neutral-600">
+              Loading published courses...
+            </div>
+          ) : !hasItems ? (
+            <div className="mt-5 rounded-2xl  -dashed -black/20 bg-[#F6FDE8] p-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ADFF2F] text-black">
+                <BookOpen className="h-6 w-6" />
+              </div>
+              <h3 className="mt-3 text-lg font-extrabold text-black">
+                No Published Courses for {activeCountryCode} Yet
+              </h3>
+              <p className="mt-1 text-xs text-neutral-600">
+                Cards added and published in Admin Course Categories or Course Management will
+                appear here automatically.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {/* Real Category Cards from Admin Course Categories */}
+              {countryCategories.map((card) => (
+                <div
+                  key={card.id}
+                  className="flex flex-col justify-between rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
+                  style={{ borderTopWidth: '4px', borderTopColor: card.accentColor }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-lg font-extrabold text-[#11183C]">{card.title}</h3>
+                      <span
+                        className="rounded-full px-3 py-1 text-xs font-bold"
+                        style={{
+                          backgroundColor: `${card.accentColor}1A`,
+                          color: card.accentColor,
+                        }}
+                      >
+                        {card.badgeLabel}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-[#5A6282]">
+                      {card.description}
+                    </p>
+                  </div>
+
+                  <Link
+                    to={(() => {
+                      const rawRoute = card.ctaLink || '/courses';
+                      const normalized = rawRoute.startsWith('/') ? rawRoute : `/${rawRoute}`;
+                      if (!user) {
+                        return `/login?redirect=${encodeURIComponent(normalized)}`;
+                      }
+                      return normalized.startsWith(`/${user.id}/`)
+                        ? normalized
+                        : `/${user.id}${normalized}`;
+                    })()}
+                    className="mt-5 inline-flex items-center text-sm font-bold text-[#000000] hover:underline"
+                  >
+                    <span>{card.ctaText}</span>
+                    <ArrowRight className="ml-1.5 h-4 w-4" />
+                  </Link>
+                </div>
+              ))}
+
+              {/* Real Courses from Admin All Courses */}
+              {countryCourses.map((course) => (
+                <div
+                  key={course.id}
+                  className="flex flex-col justify-between rounded-2xl  -slate-200 -t-4 -t-[#000000] bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-lg font-extrabold text-[#11183C]">
+                        {course.englishName}
+                      </h3>
+                      <span className="rounded-full bg-[#F6FDE8] px-3 py-1 text-xs font-bold text-[#000000]">
+                        {course.level}
+                      </span>
+                    </div>
+                    {course.japaneseName && (
+                      <p className="mt-1 text-xs font-semibold text-[#5A6282]">
+                        {course.japaneseName}
+                      </p>
+                    )}
+                    {course.shortDescription && (
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#5A6282]">
+                        {course.shortDescription}
+                      </p>
+                    )}
+                  </div>
+                  <Link
+                    to={`/play/${course.slug}`}
+                    className="mt-5 inline-flex items-center text-sm font-bold text-[#000000] hover:underline"
+                  >
+                    Start {course.level} <ArrowRight className="ml-1.5 h-4 w-4" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Section 2: Learn with Knowmili */}
+        <section>
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+              <Sparkles className="h-3.5 w-3.5" />
+              Interactive Guided Study
+            </span>
+            <h2 className="mt-2 text-2xl font-extrabold text-black">Learn with Knowmili</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Combine bite-sized theory, native-language explanations, and game-based practice in
+              every course.
+            </p>
+          </div>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            <Link
+              to="/guide"
+              className="group rounded-2xl  -black/10 bg-white p-5 shadow-md shadow-black/5 transition hover:-black hover:shadow-md"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <h3 className="mt-3 text-base font-extrabold text-black">
+                Interactive Learning Guide
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                Explore grammar, vocabulary, kana, and kanji notes with Sinhala &amp; English
+                explanations.
+              </p>
+              <span className="mt-4 inline-flex items-center text-xs font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4">
+                Open Guide <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/dashboard"
+              className="group rounded-2xl  -black/10 bg-white p-5 shadow-md shadow-black/5 transition hover:-black hover:shadow-md"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+                <Gamepad2 className="h-5 w-5" />
+              </div>
+              <h3 className="mt-3 text-base font-extrabold text-black">Gamified Daily Progress</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                Build daily study streaks, earn XP, and review mistakes with smart answer feedback.
+              </p>
+              <span className="mt-4 inline-flex items-center text-xs font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4">
+                Go to Dashboard <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/register"
+              className="group rounded-2xl  -black/10 bg-[#ADFF2F] p-5 text-black shadow-md shadow-black/5 transition hover:bg-[#9BE629] hover:shadow-md"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <h3 className="mt-3 text-base font-extrabold text-black">Start Your Free Account</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-800">
+                Save your course enrollments, track accuracy, and unlock personalized study goals.
+              </p>
+              <span className="mt-4 inline-flex items-center rounded-full bg-black px-3.5 py-1.5 text-xs font-bold text-[#ADFF2F]">
+                Get Started <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </span>
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
