@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|images/|images_hero/|favicon\\.ico).*)",
+      "source": "/api/v1/:path*",
+      "destination": "https://knowmiligamebackendnew-production.up.railway.app/api/v1/:path*"
+    },
+    {
+      "source": "/((?!assets/|images/|images_hero/|favicon\\.ico|api/).*)",
       "destination": "/index.html"
     }
   ]
