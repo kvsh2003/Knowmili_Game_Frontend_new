@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/((?!assets/|images/|images_hero/|favicon\\.ico).*)",
+      "destination": "/index.html"
+    }
   ]
 }
