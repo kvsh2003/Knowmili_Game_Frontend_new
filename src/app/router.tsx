@@ -4,25 +4,56 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { StudentHomePage } from '@/features/student-dashboard/StudentHomePage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
+import { CourseBuyPage } from '@/features/courses/CourseBuyPage';
 import { DynamicCategoryPage } from '@/features/courses/DynamicCategoryPage';
 import { StudentExamPage } from '@/features/courses/StudentExamPage';
+import { StudentAlphabetPracticePage } from '@/features/courses/StudentAlphabetPracticePage';
+import { StudentAlphabetLessonPage } from '@/features/courses/StudentAlphabetLessonPage';
+import { StudentReadingPracticePage } from '@/features/courses/StudentReadingPracticePage';
+import { StudentTheoryLessonPage } from '@/features/courses/StudentTheoryLessonPage';
 import { UserDashboardPage } from '@/features/student-dashboard/UserDashboardPage';
 import { UserDashboardSectionPage } from '@/features/student-dashboard/UserDashboardSectionPage';
+import { StudentTheoryLibraryPage } from '@/features/student-dashboard/StudentTheoryLibraryPage';
+import { StudentVocabularyBankPage } from '@/features/student-dashboard/StudentVocabularyBankPage';
+import { StudentKanjiBankPage } from '@/features/student-dashboard/StudentKanjiBankPage';
+import { StudentLeaderboardsPage } from '@/features/student-dashboard/StudentLeaderboardsPage';
 import { UserSettingsPage } from '@/features/student-dashboard/UserSettingsPage';
 import { TeacherDashboardPage } from '@/features/teacher-dashboard/TeacherDashboardPage';
 import { GamePlayerPage } from '@/features/game-player/GamePlayerPage';
 import { LearningGuidePage } from '@/features/learning-guide/LearningGuidePage';
 import { GamifiedGuideDashboardPage } from '@/features/learning-guide/GamifiedGuideDashboardPage';
 import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
+import {
+  AdminContentAnalyticsPage,
+  AdminCourseAnalyticsPage,
+  AdminLearningAnalyticsPage,
+  AdminQuickActionsPage,
+  AdminRecentActivitiesPage,
+  AdminStudentAnalyticsPage,
+} from '@/features/admin-dashboard/AdminLiveSections';
+import { AdminStudentDetailPage } from '@/features/admin-dashboard/AdminStudentDetailPage';
+import { AdminUserManagementPage } from '@/features/admin-users/AdminUserManagementPage';
+import { AdminSystemSettingsPage } from '@/features/admin-dashboard/AdminSystemSettingsPage';
+import {
+  AdminAdsManagerPage,
+  AdminEmailMarketingPage,
+  AdminSocialMediaPage,
+} from '@/features/admin-marketing/AdminMarketingPages';
+import { AdminPriceDeskPage } from '@/features/admin-marketing/AdminPriceDeskPage';
 import { AdminSectionWorkspace } from '@/features/admin-dashboard/AdminSectionWorkspace';
 import { AdminCoursesPage } from '@/features/admin-courses/AdminCoursesPage';
 import { AdminCountriesPage } from '@/features/admin-courses/AdminCountriesPage';
+import { AdminAlphabetPracticePage } from '@/features/admin-courses/AdminAlphabetPracticePage';
+import { AdminAlphabetLessonArrangerPage } from '@/features/admin-courses/AdminAlphabetLessonArrangerPage';
+import { AdminReadingPracticePage } from '@/features/admin-courses/AdminReadingPracticePage';
 import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseCategoriesPage';
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
+import { AdminCourseDurationPage } from '@/features/admin-courses/AdminCourseDurationPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
 import { AdminCourseTheoryManagementPage } from '@/features/admin-courses/AdminCourseTheoryManagementPage';
 import { AdminAllLearningPathsPage } from '@/features/admin-learning-paths/AdminAllLearningPathsPage';
 import { AdminCreateLearningPathPage } from '@/features/admin-learning-paths/AdminCreateLearningPathPage';
+import { AdminLearningPathOrganizerPage } from '@/features/admin-learning-paths/AdminLearningPathOrganizerPage';
 import { AdminPathTemplatesPage } from '@/features/admin-learning-paths/AdminPathTemplatesPage';
 import { AdminStudentsPage } from '@/features/admin-users/AdminStudentsPage';
 import { AdminEnrollmentsPage } from '@/features/admin-users/AdminEnrollmentsPage';
@@ -31,10 +62,26 @@ import { AdminStaffInvitationsPage } from '@/features/admin-users/AdminStaffInvi
 import { AdminRolesPermissionsPage } from '@/features/admin-users/AdminRolesPermissionsPage';
 import { AdminTheoryPage } from '@/features/admin-theory/AdminTheoryPage';
 import { AdminTheoryEditorPage } from '@/features/admin-theory/AdminTheoryEditorPage';
+import { AdminVocabularyBankPage } from '@/features/admin-vocabulary/AdminVocabularyBankPage';
+import { AdminKanjiBankPage } from '@/features/admin-kanji/AdminKanjiBankPage';
+import { AdminAlphabetBankPage } from '@/features/admin-alphabet-bank/AdminAlphabetBankPage';
 import { AdminTranslationsPage } from '@/features/admin-translations/AdminTranslationsPage';
 import { AdminMediaPage } from '@/features/admin-media/AdminMediaPage';
 import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudioPage';
+import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
+import { AdminShopPage } from '@/features/admin-game-studio/AdminShopPage';
+import { AdminSubscriptionPlansPage } from '@/features/admin-game-studio/AdminSubscriptionPlansPage';
+import { StudentPricingPage } from '@/features/subscriptions/StudentPricingPage';
+import { StudentShopPage } from '@/features/student-dashboard/StudentShopPage';
+import { UserStreakCalendarPage } from '@/features/student-dashboard/UserStreakCalendarPage';
+import { KnowmiliBusinessPage } from '@/features/business/KnowmiliBusinessPage';
+import { PublicPricingPage } from '@/features/subscriptions/PublicPricingPage';
+import { CheckoutPage } from '@/features/subscriptions/CheckoutPage';
+import { AdminWrongAnswerConfigPage } from '@/features/admin-game-studio/AdminWrongAnswerConfigPage';
+import { AdminLeaderboardsPage } from '@/features/admin-game-studio/AdminLeaderboardsPage';
+import { AdminNotificationCenterPage } from '@/features/admin-notifications/AdminNotificationCenterPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { AdminLoginPage } from '@/features/auth/AdminLoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 
 export const router = createBrowserRouter([
@@ -45,8 +92,44 @@ export const router = createBrowserRouter([
       { index: true, element: <StudentHomePage /> },
       { path: 'courses', element: <CoursesPage /> },
       { path: ':userId/courses', element: <CoursesPage /> },
+      { path: 'learning-guide', element: <LearningGuidePage /> },
+      { path: ':userId/learning-guide', element: <LearningGuidePage /> },
+      { path: 'theory', element: <StudentTheoryLibraryPage /> },
+      { path: ':userId/theory', element: <StudentTheoryLibraryPage /> },
       { path: 'exam/:subCategoryId', element: <StudentExamPage /> },
       { path: ':userId/exam/:subCategoryId', element: <StudentExamPage /> },
+      { path: 'foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
+      { path: ':userId/foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
+      {
+        path: 'foundation/alphabet/:practiceId/lesson/:characterId',
+        element: <StudentAlphabetLessonPage />,
+      },
+      {
+        path: ':userId/foundation/alphabet/:practiceId/lesson/:characterId',
+        element: <StudentAlphabetLessonPage />,
+      },
+      {
+        path: 'foundation/reading/:readingId',
+        element: <StudentReadingPracticePage />,
+      },
+      {
+        path: ':userId/foundation/reading/:readingId',
+        element: <StudentReadingPracticePage />,
+      },
+      {
+        path: 'foundation/theory/:theoryId',
+        element: <StudentTheoryLessonPage />,
+      },
+      {
+        path: ':userId/foundation/theory/:theoryId',
+        element: <StudentTheoryLessonPage />,
+      },
+      { path: 'pricing', element: <PublicPricingPage /> },
+      { path: 'knowmili-business', element: <KnowmiliBusinessPage /> },
+      { path: 'buy-course/:subCategoryId', element: <CourseBuyPage /> },
+      { path: ':userId/buy-course/:subCategoryId', element: <CourseBuyPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
+      { path: ':userId/checkout', element: <CheckoutPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: '*', element: <DynamicCategoryPage /> },
@@ -69,11 +152,15 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <UserDashboardSectionPage section="courses" /> },
       { path: 'practice', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'guide', element: <GamifiedGuideDashboardPage /> },
-      { path: 'theory', element: <UserDashboardSectionPage section="theory" /> },
-      { path: 'mocks', element: <UserDashboardSectionPage section="mocks" /> },
+      { path: 'theory', element: <StudentTheoryLibraryPage /> },
+      { path: 'vocabulary', element: <StudentVocabularyBankPage /> },
+      { path: 'kanji', element: <StudentKanjiBankPage /> },
+      { path: 'streak', element: <UserStreakCalendarPage /> },
+      { path: 'leaderboards', element: <StudentLeaderboardsPage /> },
       { path: 'progress', element: <UserDashboardSectionPage section="progress" /> },
       { path: 'bookmarks', element: <UserDashboardSectionPage section="bookmarks" /> },
-      { path: 'achievements', element: <UserDashboardSectionPage section="achievements" /> },
+      { path: 'plans', element: <StudentPricingPage /> },
+      { path: 'shop', element: <StudentShopPage /> },
       { path: 'settings', element: <UserSettingsPage /> },
       { path: 'help', element: <UserDashboardSectionPage section="help" /> },
     ],
@@ -88,119 +175,49 @@ export const router = createBrowserRouter([
     element: <GamePlayerPage />,
   },
   {
+    path: '/admin/login',
+    element: <AdminLoginPage />,
+  },
+  {
     path: '/admin',
     element: <AdminLayout />,
     children: [
       // Overview
       { index: true, element: <AdminHomePage /> },
       { path: 'dashboard', element: <AdminHomePage /> },
-      {
-        path: 'recent-activities',
-        element: (
-          <AdminSectionWorkspace
-            group="Overview"
-            title="Recent Activities"
-            description="Real-time stream of content edits, course publications, and staff actions."
-            capabilities={[
-              'Course & curriculum audit events',
-              'Question creation & review transitions',
-              'Game sequence updates',
-            ]}
-            primaryAction={{ label: 'Back to Platform Overview', to: '/admin/dashboard' }}
-          />
-        ),
-      },
-      {
-        path: 'quick-actions',
-        element: (
-          <AdminSectionWorkspace
-            group="Overview"
-            title="Quick Actions"
-            description="Jump directly into creating courses, questions, theory lessons, or game sequences."
-            capabilities={[
-              'Create Database-Driven Course',
-              'Open 3-Area Dynamic Question Builder',
-              'Open Block-Based Theory Editor',
-              'Launch Game Studio Sequence Builder',
-            ]}
-            primaryAction={{ label: 'Create New Course', to: '/admin/all-courses' }}
-          />
-        ),
-      },
-      {
-        path: 'learning-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Learning Analytics"
-            description="Track daily & weekly learning engagement, lesson completion, and retention."
-            capabilities={[
-              'Daily & weekly active study time',
-              'Lesson completion funnels',
-              'Spaced repetition retention',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'student-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Student Analytics"
-            description="Monitor student enrollment trends, streak distribution, and cohort growth."
-            capabilities={[
-              'Enrollment by country & track',
-              'Active streak distribution',
-              'At-risk learner signals',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'content-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Content Analytics"
-            description="Analyze question accuracy, frequently missed items, and theory helpfulness."
-            capabilities={[
-              'Question accuracy rates',
-              'Frequently incorrect questions',
-              'Translation coverage metrics',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'course-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Course Analytics"
-            description="Compare popularity, completion, and pass readiness across JLPT, JFT-Basic, and SSW."
-            capabilities={[
-              'Course popularity ranking',
-              'Subject mastery heatmaps',
-              'Mock exam readiness',
-            ]}
-          />
-        ),
-      },
+      { path: 'recent-activities', element: <AdminRecentActivitiesPage /> },
+      { path: 'user-management', element: <AdminUserManagementPage /> },
+      { path: 'quick-actions', element: <AdminQuickActionsPage /> },
+      { path: 'learning-analytics', element: <AdminLearningAnalyticsPage /> },
+      { path: 'student-analytics', element: <AdminStudentAnalyticsPage /> },
+      { path: 'student/:userId', element: <AdminStudentDetailPage /> },
+      { path: 'content-analytics', element: <AdminContentAnalyticsPage /> },
+      { path: 'course-analytics', element: <AdminCourseAnalyticsPage /> },
 
       // Academic Management — Course Management
       { path: 'all-courses', element: <AdminCoursesPage /> },
       { path: 'courses', element: <AdminCoursesPage /> },
       { path: 'country-management', element: <AdminCountriesPage /> },
       { path: 'countries', element: <AdminCountriesPage /> },
+      { path: 'foundation/alphabet-practice', element: <AdminAlphabetPracticePage /> },
+      { path: 'alphabet-practice', element: <AdminAlphabetPracticePage /> },
+      {
+        path: 'foundation/alphabet-lesson-arranger',
+        element: <AdminAlphabetLessonArrangerPage />,
+      },
+      { path: 'alphabet-lesson-arranger', element: <AdminAlphabetLessonArrangerPage /> },
+      { path: 'foundation/reading-practice', element: <AdminReadingPracticePage /> },
+      { path: 'reading-practice', element: <AdminReadingPracticePage /> },
       { path: 'course-categories', element: <AdminCourseCategoriesPage /> },
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
+      { path: 'course-duration-management', element: <AdminCourseDurationPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
       { path: 'theory-management', element: <AdminCourseTheoryManagementPage /> },
 
       // Academic Management — Learning Path Builder
       { path: 'all-learning-paths', element: <AdminAllLearningPathsPage /> },
       { path: 'create-learning-path', element: <AdminCreateLearningPathPage /> },
+      { path: 'learning-path-organizer', element: <AdminLearningPathOrganizerPage /> },
       { path: 'path-templates', element: <AdminPathTemplatesPage /> },
 
       // Content Management — Theory Library
@@ -210,66 +227,9 @@ export const router = createBrowserRouter([
       { path: 'learning-guide', element: <LearningGuidePage /> },
 
       // Content Management — Knowledge Bank
-      {
-        path: 'vocabulary-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Vocabulary Bank"
-            description="Manage Japanese words, Hiragana/Katakana readings, Romaji, audio, and native meanings."
-            capabilities={[
-              'Part of speech & tags',
-              'Example sentences & audio',
-              'Reusable in flashcards & questions',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'kanji-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Kanji Bank"
-            description="Manage Kanji characters, Onyomi, Kunyomi, stroke counts, and validated stroke-order data."
-            capabilities={[
-              'Onyomi & Kunyomi readings',
-              'Stroke order & count metadata',
-              'Course level associations',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'alphabet-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Alphabet Bank"
-            description="Configure foundational alphabet & character charts, pronunciation audio, and drills."
-            capabilities={[
-              'Core character & script charts',
-              'Pronunciation audio clips',
-              'Recognition & writing drills',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'technical-glossary',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Technical Glossary"
-            description="Manage occupational terminology for Nursing Care, Food Service, Construction, and other SSW sectors."
-            capabilities={[
-              'Industry-tagged terms',
-              'Safety & hygiene vocabulary',
-              'Multilingual definitions',
-            ]}
-          />
-        ),
-      },
+      { path: 'vocabulary-bank', element: <AdminVocabularyBankPage /> },
+      { path: 'kanji-bank', element: <AdminKanjiBankPage /> },
+      { path: 'alphabet-bank', element: <AdminAlphabetBankPage /> },
 
       // Content Management — Translation Center
       { path: 'all-translations', element: <AdminTranslationsPage initialView="all" /> },
@@ -296,12 +256,13 @@ export const router = createBrowserRouter([
       { path: 'game-preview', element: <AdminGameStudioPage sectionTitle="Game Preview" /> },
       {
         path: 'wrong-answer-behavior',
-        element: <AdminGameStudioPage sectionTitle="Wrong Answer Behavior" />,
+        element: <AdminWrongAnswerConfigPage />,
       },
       {
         path: 'xp-hearts-streaks',
-        element: <AdminGameStudioPage sectionTitle="XP, Hearts & Streaks Configuration" />,
+        element: <AdminEconomyConfigPage />,
       },
+      { path: 'shop', element: <AdminShopPage /> },
       {
         path: 'daily-weekly-challenges',
         element: (
@@ -334,14 +295,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'leaderboards',
-        element: (
-          <AdminSectionWorkspace
-            group="Challenges & Rewards"
-            title="Leaderboards"
-            description="Manage weekly leagues, opt-in privacy rules, and anti-cheat validation."
-            capabilities={['Weekly league tiers', 'Atomic XP ranking', 'Preview session isolation']}
-          />
-        ),
+        element: <AdminLeaderboardsPage />,
       },
 
       // Exam Management — Certificates
@@ -474,33 +428,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'all-announcements',
-        element: (
-          <AdminSectionWorkspace
-            group="Announcements"
-            title="All Announcements"
-            description="Publish platform-wide banners and exam schedule notices for students."
-            capabilities={[
-              'Targeted audience banners',
-              'Scheduled start/end dates',
-              'Dismissible notices',
-            ]}
-          />
-        ),
+        element: <AdminNotificationCenterPage />,
       },
       {
         path: 'subscription-plans',
-        element: (
-          <AdminSectionWorkspace
-            group="Subscriptions"
-            title="Subscription Plans"
-            description="Configure free vs. premium course access rules, plans, and payment records."
-            capabilities={[
-              'Plan tiers & pricing',
-              'Course access rules',
-              'Active subscription ledger',
-            ]}
-          />
-        ),
+        element: <AdminSubscriptionPlansPage />,
       },
 
       // Administration
@@ -521,14 +453,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'notifications',
-        element: (
-          <AdminSectionWorkspace
-            group="Notifications"
-            title="Notification Center"
-            description="Manage email templates, study reminders, and automated notification rules."
-            capabilities={['Email template editor', 'Streak reminder triggers', 'Delivery logs']}
-          />
-        ),
+        element: <AdminNotificationCenterPage />,
       },
       {
         path: 'audit-logs',
@@ -547,19 +472,12 @@ export const router = createBrowserRouter([
       },
       {
         path: 'system-settings',
-        element: (
-          <AdminSectionWorkspace
-            group="System Settings"
-            title="General, Storage & Health"
-            description="Configure branding, supported languages, S3 storage, rate limits, and service health."
-            capabilities={[
-              'MongoDB & PostgreSQL health',
-              'Redis & BullMQ queue status',
-              'S3 bucket configuration',
-            ]}
-          />
-        ),
+        element: <AdminSystemSettingsPage />,
       },
+      { path: 'ads-manager', element: <AdminAdsManagerPage /> },
+      { path: 'email-marketing', element: <AdminEmailMarketingPage /> },
+      { path: 'social-media', element: <AdminSocialMediaPage /> },
+      { path: 'price-discounts', element: <AdminPriceDeskPage /> },
     ],
   },
 ]);

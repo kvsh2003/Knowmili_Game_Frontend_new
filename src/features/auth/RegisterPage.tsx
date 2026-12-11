@@ -8,13 +8,12 @@ import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 import { AuthShell } from './AuthShell';
+import { GoogleAuthButton } from './GoogleAuthButton';
 
 const registerSchema = z
   .object({
     displayName: z.string().min(2, 'Please enter your full name'),
     email: z.string().email('Please enter a valid email address'),
-    targetTrack: z.enum(['JLPT_N5', 'JLPT_N4', 'JFT_BASIC', 'SSW_SKILL_TEST']),
-    locale: z.enum(['en', 'si', 'ta', 'vi', 'id', 'ne']),
     accountType: z.enum(['STUDENT', 'TEACHER']),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string().min(8, 'Please confirm your password'),
@@ -50,9 +49,7 @@ export function RegisterPage() {
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      targetTrack: 'JLPT_N5',
-      locale: 'en',
-      accountType: 'STUDENT',
+      accountType: searchParams.get('as') === 'teacher' ? 'TEACHER' : 'STUDENT',
     },
   });
   const accountType = watch('accountType');
@@ -67,8 +64,6 @@ export function RegisterPage() {
           displayName: values.displayName,
           email: values.email,
           password: values.password,
-          targetTrack: values.targetTrack,
-          locale: values.locale,
           accountType: values.accountType,
         }),
       });
@@ -96,7 +91,7 @@ export function RegisterPage() {
       <div>
         <h1 className="text-2xl font-extrabold text-[#11183C]">Create your free account</h1>
         <p className="mt-1 text-sm text-[#5A6282]">
-          Choose your exam track and preferred language to get started.
+          Enter your details below to get started with your personal learning dashboard.
         </p>
 
         {serverError && (
@@ -126,6 +121,22 @@ export function RegisterPage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="pt-0.5">
+            <GoogleAuthButton
+              mode="register"
+              accountType={accountType}
+              onError={setServerError}
+            />
+          </div>
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-neutral-200" />
+            <span className="mx-3 shrink-0 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              or register with email
+            </span>
+            <div className="flex-grow border-t border-neutral-200" />
           </div>
 
           <div>
@@ -164,42 +175,6 @@ export function RegisterPage() {
             {errors.email && (
               <p className="mt-1 text-xs font-medium text-red-600">{errors.email.message}</p>
             )}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-track">
-                Target Exam Track
-              </label>
-              <select
-                id="reg-track"
-                {...register('targetTrack')}
-                className="mt-1 h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] px-3 text-sm text-[#11183C] focus: focus:bg-white focus:outline-none"
-              >
-                <option value="JLPT_N5">JLPT N5</option>
-                <option value="JLPT_N4">JLPT N4</option>
-                <option value="JFT_BASIC">JFT-Basic</option>
-                <option value="SSW_SKILL_TEST">SSW Skill Test</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-locale">
-                Preferred Language
-              </label>
-              <select
-                id="reg-locale"
-                {...register('locale')}
-                className="mt-1 h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] px-3 text-sm text-[#11183C] focus: focus:bg-white focus:outline-none"
-              >
-                <option value="en">English</option>
-                <option value="si">Sinhala (සිංහල)</option>
-                <option value="ta">Tamil (தமிழ்)</option>
-                <option value="vi">Vietnamese</option>
-                <option value="id">Indonesian</option>
-                <option value="ne">Nepali</option>
-              </select>
-            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -367,16 +342,10 @@ export function RegisterPage() {
                     return;
                   }
                   setSession(pendingAuth.user, pendingAuth.accessToken);
-                  const redirect = searchParams.get('redirect');
-                  if (redirect && redirect.startsWith('/')) {
-                    const finalPath = redirect.startsWith(`/${pendingAuth.user.id}/`)
-                      ? redirect
-                      : `/${pendingAuth.user.id}${redirect}`;
-                    void navigate(finalPath);
-                  } else if (pendingAuth.user.role === 'TEACHER') {
-                    void navigate('/teacher/dashboard');
+                  if (pendingAuth.user.role === 'TEACHER') {
+                    void navigate('/teacher/dashboard', { replace: true });
                   } else {
-                    void navigate(`/${pendingAuth.user.id}/dashboard`);
+                    void navigate(`/${pendingAuth.user.id}/dashboard`, { replace: true });
                   }
                 } catch {
                   setOtpError('Unable to verify email. Please try again.');

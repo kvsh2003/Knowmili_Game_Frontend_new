@@ -47,6 +47,8 @@ interface ExamQuestion {
   pairs: MatchingPair[];
   correctBoolean: boolean;
   explanation?: string;
+  explanationFontSize?: number;
+  theory?: unknown;
 }
 
 interface SubCategoryOption {
@@ -97,6 +99,8 @@ const STRUCTURE_META: Array<{
   { value: 'TRUE_FALSE', label: 'True / False', hint: 'Quick binary check' },
 ];
 
+const EXPLANATION_FONT_SIZE_PRESETS = [12, 14, 16, 18, 20, 24] as const;
+
 const EMPTY_QUESTION: Omit<ExamQuestion, 'id'> = {
   structure: 'MULTIPLE_CHOICE',
   prompt: '',
@@ -112,6 +116,7 @@ const EMPTY_QUESTION: Omit<ExamQuestion, 'id'> = {
   ],
   correctBoolean: true,
   explanation: '',
+  explanationFontSize: 14,
 };
 
 function speakJapanese(text: string) {
@@ -376,10 +381,16 @@ export function AdminExamManagementPage() {
       correctSentenceOrder: orderedTiles,
       wordTiles: allTiles,
       pairs: draftQ.pairs.filter((p) => p.left.trim() || p.right.trim()),
+      explanationFontSize: Math.min(
+        40,
+        Math.max(10, Number(draftQ.explanationFontSize) || 14),
+      ),
     };
 
     const next = editingQuestionId
-      ? questions.map((item) => (item.id === editingQuestionId ? prepared : item))
+      ? questions.map((item) =>
+          item.id === editingQuestionId ? { ...item, ...prepared } : item,
+        )
       : [...questions, prepared];
 
     setQuestions(next);
@@ -411,6 +422,7 @@ export function AdminExamManagementPage() {
           ],
       correctBoolean: q.correctBoolean ?? true,
       explanation: q.explanation ?? '',
+      explanationFontSize: Math.min(40, Math.max(10, Number(q.explanationFontSize) || 14)),
     });
     const order = q.correctSentenceOrder ?? [];
     const extras = (q.wordTiles ?? []).filter((t) => !order.includes(t));
@@ -842,16 +854,79 @@ export function AdminExamManagementPage() {
             </div>
           )}
 
-          <div>
-            <label className="text-xs font-bold text-slate-700">
-              Answer Explanation (shown after Check)
-            </label>
-            <input
+          <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-extrabold text-slate-800">
+                Answer Explanation (shown after Check on User Side)
+              </label>
+
+              {/* User-Side Font Size Selector (Presets + Exact px Input) */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-500">User Font Size:</span>
+                {EXPLANATION_FONT_SIZE_PRESETS.map((sz) => {
+                  const active = (draftQ.explanationFontSize ?? 14) === sz;
+                  return (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setDraftQ({ ...draftQ, explanationFontSize: sz })}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-extrabold transition ${
+                        active
+                          ? 'bg-[#0B5FFF] text-white shadow-2xs'
+                          : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {sz}px
+                    </button>
+                  );
+                })}
+                <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-1.5 py-0.5">
+                  <input
+                    type="number"
+                    min={10}
+                    max={40}
+                    value={draftQ.explanationFontSize ?? 14}
+                    onChange={(e) =>
+                      setDraftQ({
+                        ...draftQ,
+                        explanationFontSize: Math.min(
+                          40,
+                          Math.max(10, Number(e.target.value) || 14),
+                        ),
+                      })
+                    }
+                    className="w-11 bg-transparent text-center text-[11px] font-black text-slate-900 outline-none"
+                    aria-label="Custom explanation font size in pixels"
+                  />
+                  <span className="text-[10px] font-bold text-slate-400">px</span>
+                </div>
+              </div>
+            </div>
+
+            <textarea
+              rows={2}
               value={draftQ.explanation ?? ''}
               onChange={(e) => setDraftQ({ ...draftQ, explanation: e.target.value })}
               placeholder="Explain why this answer is correct..."
-              className="mt-1 h-9 w-full rounded-xl  -slate-200 px-3 text-xs"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[#0B5FFF]"
             />
+
+            {(draftQ.explanation ?? '').trim() && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-[#2E7D1B]">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  User-Side Explanation Preview ({draftQ.explanationFontSize ?? 14}px)
+                </p>
+                <p
+                  className="mt-0.5 whitespace-pre-line font-medium"
+                  style={{
+                    fontSize: `${draftQ.explanationFontSize ?? 14}px`,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {draftQ.explanation}
+                </p>
+              </div>
+            )}
           </div>
 
           <Button
@@ -1087,26 +1162,47 @@ export function AdminExamManagementPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewChecked({ ...previewChecked, [q.id]: true })}
-                        className="rounded-xl bg-[#58CC02] px-4 py-1.5 text-xs font-extrabold uppercase text-white hover:bg-[#4FB600]"
-                      >
-                        Check
-                      </button>
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewChecked({ ...previewChecked, [q.id]: true })}
+                          className="rounded-xl bg-[#58CC02] px-4 py-1.5 text-xs font-extrabold uppercase text-white hover:bg-[#4FB600]"
+                        >
+                          Check
+                        </button>
+
+                        {q.explanation && (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                            Explanation: {q.explanationFontSize ?? 14}px
+                          </span>
+                        )}
+                      </div>
 
                       {checked && (
-                        <span
-                          className={`inline-flex items-center gap-1 text-xs font-extrabold ${
-                            isCorrect ? 'text-[#2E7D1B]' : 'text-[#EA596F]'
+                        <div
+                          className={`rounded-xl p-3 font-extrabold ${
+                            isCorrect
+                              ? 'bg-emerald-50 text-[#2E7D1B]'
+                              : 'bg-rose-50 text-[#EA596F]'
                           }`}
                         >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          {isCorrect
-                            ? `Correct! ${q.explanation ?? ''}`
-                            : `Try again. ${q.explanation ?? ''}`}
-                        </span>
+                          <p className="inline-flex items-center gap-1 text-xs">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{isCorrect ? 'Correct!' : 'Try again.'}</span>
+                          </p>
+                          {q.explanation && (
+                            <p
+                              className="mt-1 whitespace-pre-line font-medium"
+                              style={{
+                                fontSize: `${q.explanationFontSize ?? 14}px`,
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              {q.explanation}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

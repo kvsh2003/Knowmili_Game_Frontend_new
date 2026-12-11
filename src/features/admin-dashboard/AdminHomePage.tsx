@@ -151,7 +151,12 @@ export function AdminHomePage() {
         </div>
 
         <div className="rounded-2xl  -slate-200 bg-white p-6 shadow-md shadow-black/5 lg:col-span-7">
-          <h2 className="text-sm font-extrabold text-slate-900">Recent Admin Activities</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-extrabold text-slate-900">Recent Admin Activities</h2>
+            <Link to="/admin/recent-activities" className="text-xs font-extrabold text-slate-500">
+              View all
+            </Link>
+          </div>
           {!data?.recentActivities?.length ? (
             <p className="mt-4 text-xs text-slate-500">
               No administrative actions recorded yet. Create a course, question, theory, or game

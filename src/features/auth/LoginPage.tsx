@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 import { AuthShell } from './AuthShell';
+import { GoogleAuthButton } from './GoogleAuthButton';
+import { postLoginPath } from './postLoginPath';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -89,19 +91,7 @@ export function LoginPage() {
       }
 
       setSession(data.user, data.accessToken);
-      const redirect = searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/')) {
-        const finalPath = redirect.startsWith(`/${data.user.id}/`)
-          ? redirect
-          : `/${data.user.id}${redirect}`;
-        void navigate(finalPath);
-      } else if (data.user.role === 'TEACHER') {
-        void navigate('/teacher/dashboard');
-      } else if (data.user.role === 'ADMIN') {
-        void navigate('/admin/dashboard');
-      } else {
-        void navigate(`/${data.user.id}/dashboard`);
-      }
+      void navigate(postLoginPath(data.user, searchParams.get('redirect')));
     } catch {
       setServerError('Unable to reach the server. Please make sure the backend is running.');
     }
@@ -121,7 +111,19 @@ export function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+        <div className="mt-5">
+          <GoogleAuthButton mode="login" onError={setServerError} />
+        </div>
+
+        <div className="relative my-5 flex items-center">
+          <div className="flex-grow border-t border-neutral-200" />
+          <span className="mx-3 shrink-0 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            or sign in with email
+          </span>
+          <div className="flex-grow border-t border-neutral-200" />
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#11183C]" htmlFor="login-email">
               Email Address
@@ -315,14 +317,10 @@ export function LoginPage() {
                   };
                   if (loginRes.ok && loginBody.accessToken && loginBody.user) {
                     setSession(loginBody.user, loginBody.accessToken);
-                    const redirect = searchParams.get('redirect');
-                    if (redirect && redirect.startsWith('/')) {
-                      const finalPath = redirect.startsWith(`/${loginBody.user.id}/`)
-                        ? redirect
-                        : `/${loginBody.user.id}${redirect}`;
-                      void navigate(finalPath);
+                    if (loginBody.user.role === 'TEACHER') {
+                      void navigate('/teacher/dashboard', { replace: true });
                     } else {
-                      void navigate(`/${loginBody.user.id}/dashboard`);
+                      void navigate(`/${loginBody.user.id}/dashboard`, { replace: true });
                     }
                   }
                 } catch {

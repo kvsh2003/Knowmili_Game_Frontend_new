@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
@@ -11,6 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { PlacementAd, SocialStrip } from '@/features/marketing/marketingShared';
 
 function ToriiIcon({ className }: { className?: string }) {
   return (
@@ -35,10 +36,10 @@ function ToriiIcon({ className }: { className?: string }) {
 const TRACKS = [
   {
     id: 'n5',
-    title: 'Japanese Language N5',
-    subtitle: 'Beginner • JLPT N5',
+    title: 'Global Languages',
+    subtitle: 'Country-Wise • Fluency',
     description:
-      'Master Hiragana, Katakana, essential Kanji, and everyday grammar through bite-sized interactive games.',
+      'Master alphabets, pronunciation, vocabulary, and grammar across world languages through bite-sized interactive games.',
     badge: 'Most Popular',
     gradient: 'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]',
     cardBg: 'bg-[#EFF6FF] hover:bg-[#DBEAFE]',
@@ -48,11 +49,11 @@ const TRACKS = [
   },
   {
     id: 'n4',
-    title: 'Japanese Language N4',
-    subtitle: 'Elementary • JLPT N4',
+    title: 'Academic Subjects',
+    subtitle: 'STEM • Arts & Humanities',
     description:
-      'Level up your reading, listening, and conversational fluency with real exam-style challenges.',
-    badge: 'Intermediate Prep',
+      'Level up in science, mathematics, technology, and core academic disciplines with guided paths and interactive challenges.',
+    badge: 'Core Mastery',
     gradient: 'from-[#F97316] via-[#EA580C] to-[#9A3412]',
     cardBg: 'bg-[#FFF1E6] hover:bg-[#FFE6D4]',
     iconColor: 'text-[#F97316]',
@@ -61,10 +62,10 @@ const TRACKS = [
   },
   {
     id: 'ssw',
-    title: 'Japan SSW Categories',
-    subtitle: 'Specified Skilled Worker',
+    title: 'Career & Vocational',
+    subtitle: 'Country-Specific Skills',
     description:
-      'Targeted vocabulary, workplace scenarios, and skill-test simulations for every SSW industry track.',
+      'Targeted industry knowledge, workplace scenarios, and practical skill simulations tailored to each country.',
     badge: 'Career Ready',
     gradient: 'from-[#16A34A] via-[#15803D] to-[#14532D]',
     cardBg: 'bg-[#E6F8EE] hover:bg-[#D9F3E4]',
@@ -74,10 +75,10 @@ const TRACKS = [
   },
   {
     id: 'jft',
-    title: 'JFT',
-    subtitle: 'Japan Foundation Test',
+    title: 'Global Certifications',
+    subtitle: 'National & Global Exams',
     description:
-      'Timed mock exams and practical communication drills designed to help you pass JFT-Basic with confidence.',
+      'Timed mock exams, rich theory guides, and spaced-repetition drills built to help you pass any exam with confidence.',
     badge: 'Exam Focused',
     gradient: 'from-[#000000] via-[#171717] to-[#3B0764]',
     cardBg: 'bg-[#F6FDE8] hover:bg-[#ECE1FF]',
@@ -89,7 +90,9 @@ const TRACKS = [
 
 export function StudentHomePage() {
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const activeTrack = TRACKS[activeTrackIndex] ?? TRACKS[0];
 
   const handlePrevTrack = () => {
@@ -120,9 +123,9 @@ export function StudentHomePage() {
             </div>
 
             <div className="hidden h-20 w-20 shrink-0 items-center justify-center rounded-full -2 -dashed -[#ADFF2F] bg-[#ADFF2F]/25 text-center text-[10px] font-extrabold uppercase tracking-wider text-black sm:flex">
-              JLPT • JFT
+              GLOBAL • ANY
               <br />
-              SSW • N5/N4
+              SUBJECT
             </div>
           </div>
 
@@ -133,27 +136,15 @@ export function StudentHomePage() {
               <h1 className="text-5xl font-black uppercase leading-[0.92] tracking-tight text-black sm:text-6xl lg:text-[4.5rem] xl:text-[5.25rem]">
                 LEARN
                 <br />
-                JAPANESE
+                SUBJECTS
               </h1>
-              <div className="mt-4 flex items-center justify-center gap-3 lg:justify-end">
-                <span className="rounded-full  -neutral-200 bg-[#F6FDE8] px-3.5 py-1.5 text-xs font-bold text-black">
-                  Watch Intro
-                </span>
-                <Link
-                  to="/learning-guide"
-                  aria-label="Watch learning guide"
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full -4 -[#ADFF2F]/40 bg-[#ADFF2F] text-black shadow-md transition hover:scale-105"
-                >
-                  <Play className="h-4 w-4 fill-black" />
-                </Link>
-              </div>
             </div>
 
             {/* Center Mascot */}
             <div className="flex justify-center lg:col-span-4">
               <img
                 src="/images_hero/Green Dog Waving Animation.gif"
-                alt="Knowmili Mascot Learning Japanese"
+                alt="Knowmili Mascot Global Learning"
                 className="h-64 w-auto object-contain drop-shadow-[0_20px_32px_rgba(173,255,47,0.4)] transition-transform duration-500 hover:scale-105 sm:h-80 lg:h-[22rem]"
               />
             </div>
@@ -161,12 +152,13 @@ export function StudentHomePage() {
             {/* Right Headline + Description */}
             <div className="text-center lg:col-span-4 lg:text-left">
               <h2 className="text-5xl font-black uppercase leading-[0.92] tracking-tight text-black sm:text-6xl lg:text-[4.5rem] xl:text-[5.25rem]">
-                FOR
+                ANY
                 <br />
-                EXAMS
+                COUNTRY
               </h2>
               <p className="mx-auto mt-4 max-w-sm text-sm font-medium leading-relaxed text-neutral-700 lg:mx-0">
-                A fun, game-based learning platform for Japanese N5, N4, JFT and all SSW categories.
+                A fun, game-based learning platform to master any subject, language, skill, or exam
+                country-wise across the world.
               </p>
             </div>
           </div>
@@ -230,6 +222,11 @@ export function StudentHomePage() {
         </div>
       </section>
 
+      <div className="mx-auto grid max-w-[1520px] gap-4 px-2 py-4 sm:px-4 lg:grid-cols-2">
+        <SocialStrip />
+        <PlacementAd placement="home" />
+      </div>
+
       {/* SECTION 2: Asymmetric Bento Showcase */}
       <section className="mx-auto max-w-[1520px] px-2 py-8 sm:px-4 sm:py-10">
         <div className="grid gap-4 lg:grid-cols-12">
@@ -239,20 +236,20 @@ export function StudentHomePage() {
             <div className="flex flex-1 flex-col justify-between rounded-[28px] bg-white p-7 text-black shadow-md shadow-black/5 sm:p-9">
               <div>
                 <h2 className="text-3xl font-normal leading-[1.12] tracking-tight text-black sm:text-4xl lg:text-[2.65rem]">
-                  Unleash Your
+                  Master Any
                   <br />
-                  Japanese With
+                  Subject With
                   <br />
                   Knowmili
                   <br />
                   Learning
                 </h2>
                 <p className="mt-4 text-sm font-semibold text-neutral-800">
-                  Experience the next frontier of exam preparation.
+                  Experience the next frontier of country-wise learning.
                 </p>
                 <p className="mt-1.5 max-w-md text-xs leading-relaxed text-neutral-600">
-                  Switch between JLPT N5, N4, JFT, and Japan SSW categories. Every track combines
-                  gamified drills with real exam-format questions.
+                  Select your target country and switch effortlessly between languages, academic
+                  subjects, career skills, and certification exams.
                 </p>
               </div>
 
@@ -282,11 +279,11 @@ export function StudentHomePage() {
                 <h3 className="text-base font-bold leading-snug text-black">
                   Game-Based Learning,
                   <br />
-                  Real Exam Practice
+                  Country-Wise Mastery
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Delve into interactive lessons, elevate your Japanese fluency, and pass with
-                  confidence.
+                  Delve into interactive lessons, master any subject step by step, and achieve your
+                  goals with confidence.
                 </p>
                 <Link
                   to="/learning-guide"
@@ -379,7 +376,7 @@ export function StudentHomePage() {
                 </span>
               </div>
               <span className="text-4xl font-normal tracking-tight text-black sm:text-6xl lg:text-[4.25rem] lg:leading-[1.04]">
-                To Pass Exams
+                For Any Subject
               </span>
               <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#ADFF2F] text-center text-[10px] font-bold leading-tight text-black sm:h-16 sm:w-16">
                 New
@@ -396,9 +393,9 @@ export function StudentHomePage() {
               <div>
                 <span className="mb-2 inline-block h-2 w-2 rounded-full bg-black" />
                 <p className="text-xs leading-relaxed text-neutral-600">
-                  Welcome to Knowmili — your ideal platform for Japanese N5, N4, JFT and SSW. We
-                  combine interactive mini-games with real exam-style practice and multilingual
-                  support.
+                  Welcome to Knowmili — your global, country-wise platform to learn any subject in
+                  the world. We combine interactive mini-games with structured learning paths, real
+                  exam-style practice, and multilingual support.
                 </p>
               </div>
 
@@ -415,7 +412,7 @@ export function StudentHomePage() {
                   <p className="text-lg font-semibold leading-snug">
                     Start learning
                     <br />
-                    Japanese free
+                    any subject free
                   </p>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black text-[#ADFF2F] shadow-md shadow-black/5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowRight className="h-4 w-4 -rotate-45" />
@@ -448,16 +445,18 @@ export function StudentHomePage() {
             <div className="lg:col-span-4">
               <div className="relative h-56 overflow-hidden rounded-2xl bg-neutral-100 p-4 sm:h-60">
                 <video
+                  ref={videoRef}
                   src="/images_hero/Knowmili_educational_video_anima…_4a67a6f8.mp4"
-                  autoPlay
                   muted={isVideoMuted}
                   playsInline
+                  preload="metadata"
+                  onEnded={() => setIsVideoPlaying(false)}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                 />
                 <div className="relative z-10 flex h-full flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <span className="inline-block rounded-full  -white/60 bg-white/85 px-3 py-1 text-[10px] font-bold text-black backdrop-blur-sm">
-                      JLPT • JFT • SSW
+                      COUNTRIES • ALL SUBJECTS
                     </span>
                     <button
                       type="button"
@@ -472,6 +471,32 @@ export function StudentHomePage() {
                       )}
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const video = videoRef.current;
+                      if (!video) return;
+                      if (video.paused) {
+                        void video.play();
+                        setIsVideoPlaying(true);
+                      } else {
+                        video.pause();
+                        setIsVideoPlaying(false);
+                      }
+                    }}
+                    aria-label={isVideoPlaying ? 'Pause video' : 'Play video'}
+                    className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ADFF2F] text-black shadow-lg shadow-black/20 transition hover:scale-105"
+                  >
+                    {isVideoPlaying ? (
+                      <span className="flex gap-1" aria-hidden>
+                        <span className="h-4 w-1 rounded-sm bg-black" />
+                        <span className="h-4 w-1 rounded-sm bg-black" />
+                      </span>
+                    ) : (
+                      <Play className="h-5 w-5 fill-black" />
+                    )}
+                  </button>
 
                   <div className="flex items-center justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ADFF2F] text-sm font-bold text-black shadow-md shadow-black/5">
@@ -496,11 +521,11 @@ export function StudentHomePage() {
       <footer className="bg-black pt-16 pb-8 text-center text-white sm:pt-24">
         <div className="mx-auto max-w-[1520px] px-4 sm:px-8">
           <h2 className="mx-auto max-w-3xl text-2xl font-medium leading-tight tracking-tight text-neutral-500 sm:text-4xl lg:text-[2.75rem]">
-            Master Japanese at your own pace
+            Master any subject at your own pace
             <br />
-            with interactive games built to
+            with country-wise interactive games
             <br />
-            <span className="text-white">help you pass with confidence.</span>
+            <span className="text-white">built to help you succeed anywhere.</span>
           </h2>
 
           {/* Centered Lime Pill CTA */}
@@ -522,7 +547,7 @@ export function StudentHomePage() {
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </p>
                 <p className="text-[10px] font-medium text-black/70">
-                  JLPT N5, N4, JFT &amp; SSW Prep
+                  Country-Wise Subjects &amp; Global Tracks
                 </p>
               </div>
             </Link>

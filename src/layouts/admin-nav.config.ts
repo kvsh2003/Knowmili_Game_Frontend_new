@@ -27,9 +27,11 @@ import {
 } from 'lucide-react';
 
 export interface AdminNavChild {
+  id?: string;
   label: string;
-  to: string;
+  to?: string;
   planned?: boolean;
+  children?: AdminNavChild[];
 }
 
 export interface AdminNavGroupItem {
@@ -57,6 +59,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Platform Overview', to: '/admin/dashboard' },
           { label: 'Recent Activities', to: '/admin/recent-activities' },
+          { label: 'User Management', to: '/admin/user-management' },
           { label: 'Quick Actions', to: '/admin/quick-actions' },
         ],
       },
@@ -84,7 +87,20 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
           { label: 'All Courses', to: '/admin/all-courses' },
           { label: 'Country Management', to: '/admin/country-management' },
           { label: 'Course Categories', to: '/admin/course-categories' },
+          {
+            id: 'foundation-level-management',
+            label: 'Foundation Level Management',
+            children: [
+              { label: 'Alphabet Practice', to: '/admin/foundation/alphabet-practice' },
+              {
+                label: 'Alphabet Lesson Arranger',
+                to: '/admin/foundation/alphabet-lesson-arranger',
+              },
+              { label: 'Reading Practice', to: '/admin/foundation/reading-practice' },
+            ],
+          },
           { label: 'Course Levels / Sub-Categories', to: '/admin/course-levels' },
+          { label: 'Course Duration Management', to: '/admin/course-duration-management' },
           { label: 'Exam Management', to: '/admin/exam-management' },
           { label: 'Theory Management', to: '/admin/theory-management' },
         ],
@@ -96,6 +112,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'All Learning Paths', to: '/admin/all-learning-paths' },
           { label: 'Create Learning Path', to: '/admin/create-learning-path' },
+          { label: 'Learning Path Organizer', to: '/admin/learning-path-organizer' },
           { label: 'Path Templates', to: '/admin/path-templates' },
         ],
       },
@@ -122,7 +139,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
           { label: 'Vocabulary Bank', to: '/admin/vocabulary-bank' },
           { label: 'Kanji Bank', to: '/admin/kanji-bank' },
           { label: 'Alphabet Bank', to: '/admin/alphabet-bank' },
-          { label: 'Technical Glossary', to: '/admin/technical-glossary' },
         ],
       },
       {
@@ -167,6 +183,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Wrong Answer Behavior', to: '/admin/wrong-answer-behavior' },
           { label: 'XP, Hearts & Streaks', to: '/admin/xp-hearts-streaks' },
+          { label: 'Shop', to: '/admin/shop' },
         ],
       },
       {
@@ -274,6 +291,22 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
   {
+    section: 'MARKETING',
+    items: [
+      {
+        id: 'marketing',
+        label: 'Marketing',
+        Icon: Megaphone,
+        children: [
+          { label: 'Ads Manager', to: '/admin/ads-manager' },
+          { label: 'Email Marketing', to: '/admin/email-marketing' },
+          { label: 'Social Media', to: '/admin/social-media' },
+          { label: 'Prices & Discounts', to: '/admin/price-discounts' },
+        ],
+      },
+    ],
+  },
+  {
     section: 'ADMINISTRATION',
     items: [
       {
@@ -298,7 +331,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         id: 'system-settings',
         label: 'System Settings',
         Icon: Settings,
-        children: [{ label: 'General, Storage & Health', to: '/admin/system-settings' }],
+        children: [{ label: 'Platform Settings', to: '/admin/system-settings' }],
       },
     ],
   },

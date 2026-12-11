@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   Flame,
+  Gem,
   Headphones,
   Heart,
   Lock,
@@ -13,10 +14,22 @@ import {
   Sparkles,
   Trophy,
   Volume2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ExamAdGate } from '@/features/marketing/marketingShared';
+import { formatStudyTime, localDayKey } from '@/features/courses/studyTime';
 import { env } from '@/config/env';
+import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
+import {
+  deductEconomyHeart,
+  formatCountdownMmSs,
+  rewardEconomyGems,
+  spendQuestionDiamonds,
+  useEconomyWallet,
+  type UserEconomyWallet,
+} from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';
 
 type QuestionStructure =
@@ -67,6 +80,7 @@ interface ExamQuestion {
   pairs: Array<{ left: string; right: string }>;
   correctBoolean: boolean;
   explanation?: string;
+  explanationFontSize?: number;
   theory?: QuestionTheory;
 }
 
@@ -80,6 +94,13 @@ interface PublishedExamLevel {
   levelTitle: string;
   xpReward: number;
   questions: ExamQuestion[];
+}
+
+interface LevelProgressStat {
+  levelNumber: number;
+  questionCount: number;
+  questionsDone: number;
+  repracticeCount: number;
 }
 
 function speakJapanese(text: string) {
@@ -115,6 +136,16 @@ function shuffleArray<T>(items: T[], seed: string): T[] {
   return arr;
 }
 
+function hasQuestionTheory(question: ExamQuestion | null | undefined): boolean {
+  const theory = question?.theory;
+  if (!theory) return false;
+  return Boolean(
+    theory.title?.trim() ||
+      theory.summary?.trim() ||
+      (Array.isArray(theory.blocks) && theory.blocks.length > 0),
+  );
+}
+
 function TheoryDocumentCard({
   theory,
   fallbackText,
@@ -122,10 +153,14 @@ function TheoryDocumentCard({
   theory?: QuestionTheory;
   fallbackText?: string;
 }) {
-  const hasContent = theory && (theory.title || theory.summary || (theory.blocks?.length ?? 0) > 0);
+  const hasContent =
+    theory &&
+    (Boolean(theory.title?.trim()) ||
+      Boolean(theory.summary?.trim()) ||
+      (theory.blocks?.length ?? 0) > 0);
   if (!hasContent) {
     return (
-      <div className="rounded-2xl  -black/15 bg-[#F6FDE8] p-5 space-y-2">
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-[#F6FDE8] p-5">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#000000]">
           <BookOpen className="h-3.5 w-3.5" />
           Theory Guide
@@ -138,28 +173,31 @@ function TheoryDocumentCard({
   }
 
   return (
-    <div className="rounded-2xl  -black/15 bg-[#F6FDE8] p-5 space-y-4">
+    <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-[#F6FDE8]/75 p-5">
       <div>
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#000000]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#ADFF2F]">
           <BookOpen className="h-3.5 w-3.5" />
           Theory Guide
         </div>
         {theory.title && (
-          <h3 className="mt-1 text-base font-extrabold text-[#11183C]">{theory.title}</h3>
+          <h3 className="mt-2.5 text-lg font-extrabold text-[#11183C]">{theory.title}</h3>
         )}
         {theory.summary && (
-          <p className="mt-1 text-xs leading-relaxed text-[#5A6282]">{theory.summary}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#5A6282] sm:text-sm">{theory.summary}</p>
         )}
       </div>
 
       {(theory.blocks ?? []).map((block) => {
         if (block.type === 'paragraph') {
           return (
-            <div key={block.id} className="space-y-1">
+            <div
+              key={block.id}
+              className="space-y-1.5 rounded-2xl border border-slate-200/70 bg-white p-4"
+            >
               {block.heading && (
-                <h4 className="text-xs font-extrabold text-[#11183C]">{block.heading}</h4>
+                <h4 className="text-sm font-extrabold text-[#11183C]">{block.heading}</h4>
               )}
-              <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700">
+              <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 sm:text-sm">
                 {block.text}
               </p>
             </div>
@@ -167,25 +205,32 @@ function TheoryDocumentCard({
         }
         if (block.type === 'callout') {
           return (
-            <div key={block.id} className="rounded-xl  -black/15 bg-white p-3 space-y-1">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#000000]">
-                {block.label || 'Note'}
+            <div
+              key={block.id}
+              className="space-y-1 rounded-2xl border border-[#58CC02]/40 bg-white p-4 shadow-2xs"
+            >
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2E7D1B]">
+                {block.label || 'Key Tip'}
               </p>
-              <p className="whitespace-pre-line text-xs text-[#11183C]">{block.text}</p>
+              <p className="whitespace-pre-line text-xs font-semibold text-[#11183C] sm:text-sm">
+                {block.text}
+              </p>
             </div>
           );
         }
         return (
-          <div key={block.id} className="space-y-1.5">
+          <div key={block.id} className="space-y-2">
             {block.title && (
-              <h4 className="text-xs font-extrabold text-[#11183C]">{block.title}</h4>
+              <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#11183C]">
+                {block.title}
+              </h4>
             )}
-            <div className="overflow-x-auto rounded-xl  -slate-200 bg-white">
-              <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+              <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-[#ADFF2F] text-[#11183C]">
                   <tr>
                     {block.headers.map((h, i) => (
-                      <th key={i} className="px-3 py-2 font-extrabold">
+                      <th key={i} className="px-3.5 py-2.5 font-extrabold">
                         {h}
                       </th>
                     ))}
@@ -195,7 +240,7 @@ function TheoryDocumentCard({
                   {block.rows.map((row, rIdx) => (
                     <tr key={rIdx}>
                       {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="px-3 py-2 text-slate-700">
+                        <td key={cIdx} className="px-3.5 py-2.5 text-slate-700">
                           {cell}
                         </td>
                       ))}
@@ -211,6 +256,100 @@ function TheoryDocumentCard({
   );
 }
 
+function CourseClock({
+  userId,
+  subCategoryId,
+  finished,
+}: {
+  userId: string;
+  subCategoryId: string;
+  finished: boolean;
+}) {
+  const finishedRef = useRef(finished);
+  finishedRef.current = finished;
+  const [tick, setTick] = useState(0);
+  const [clock, setClock] = useState<{
+    courseSpanMs: number;
+    todayMs: number;
+    courseFinishedAt: string | null;
+    receivedAt: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !subCategoryId) return;
+    let stopped = false;
+    const post = (action: 'enter' | 'leave' | 'heartbeat', keepalive = false) =>
+      fetch(`${env.VITE_API_BASE_URL}/catalog/course-time`, {
+        method: 'POST',
+        keepalive,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          subCategoryId,
+          action,
+          dayKey: localDayKey(),
+          finished: finishedRef.current,
+        }),
+      })
+        .then(async (res) => (res.ok ? ((await res.json()) as {
+          courseSpanMs: number;
+          todayMs: number;
+          courseFinishedAt: string | null;
+        }) : null))
+        .then((body) => {
+          if (!stopped && body && action !== 'leave') {
+            setClock({
+              courseSpanMs: body.courseSpanMs,
+              todayMs: body.todayMs,
+              courseFinishedAt: body.courseFinishedAt,
+              receivedAt: Date.now(),
+            });
+          }
+        })
+        .catch(() => undefined);
+
+    void post('enter');
+    const beat = window.setInterval(() => void post('heartbeat'), 15000);
+    const leave = () => {
+      void post('leave', true);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => {
+      stopped = true;
+      window.clearInterval(beat);
+      window.removeEventListener('pagehide', leave);
+      void post('leave', true);
+    };
+  }, [subCategoryId, userId]);
+
+  const extra = clock && !clock.courseFinishedAt ? Date.now() - clock.receivedAt : 0;
+  const courseMs = (clock?.courseSpanMs ?? 0) + extra;
+  const todayMs = (clock?.todayMs ?? 0) + (clock ? Date.now() - clock.receivedAt : 0);
+  void tick;
+
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div className="rounded-2xl bg-black px-4 py-3 text-white">
+        <p className="text-[11px] font-extrabold tracking-wide text-[#ADFF2F]">COURSE TIME</p>
+        <p className="mt-1 font-mono text-2xl font-black">{formatStudyTime(courseMs)}</p>
+        <p className="text-[11px] text-white/60">
+          {clock?.courseFinishedAt ? 'Stopped when the course was finished' : 'Running from the moment this course started'}
+        </p>
+      </div>
+      <div className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+        <p className="text-[11px] font-extrabold tracking-wide text-slate-500">TODAY IN THIS COURSE</p>
+        <p className="mt-1 font-mono text-2xl font-black text-[#11183C]">{formatStudyTime(todayMs)}</p>
+        <p className="text-[11px] text-slate-500">From when you entered until you leave, counted every day</p>
+      </div>
+    </div>
+  );
+}
+
 export function StudentExamPage() {
   const { subCategoryId = '' } = useParams();
   const [searchParams] = useSearchParams();
@@ -218,6 +357,65 @@ export function StudentExamPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const storageUserId = user?.id ?? '';
+
+  const { data: courseAccess, isError: accessError } = useQuery({
+    queryKey: ['free-course-access', storageUserId],
+    enabled: Boolean(storageUserId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/course-access?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) throw new Error('Failed to load course access');
+      return (await res.json()) as {
+        planId: string;
+        unlimitedCourses: boolean;
+        freeCourseId: string | null;
+        freeCourseTitle: string | null;
+        subscribedCourseIds: string[];
+        durations?: Array<{
+          subCategoryId: string;
+          label: string;
+          months: number;
+          pace: string;
+          expiresAt: string | null;
+        }>;
+        dailyGemGift: { enabled: boolean; amount: number; claimedToday: boolean };
+      };
+    },
+  });
+  const courseAllowed =
+    accessError ||
+    Boolean(
+      courseAccess &&
+        (courseAccess.unlimitedCourses ||
+          courseAccess.subscribedCourseIds.includes(subCategoryId) ||
+          !courseAccess.freeCourseId ||
+          courseAccess.freeCourseId === subCategoryId),
+    );
+  const purchasedDuration = courseAccess?.durations?.find((item) => item.subCategoryId === subCategoryId) ?? null;
+  const giftAmount = courseAccess?.dailyGemGift.amount ?? 0;
+  const dailyGiftAvailable = Boolean(
+    courseAllowed &&
+      courseAccess?.planId === 'FREE' &&
+      courseAccess.dailyGemGift.enabled &&
+      giftAmount > 0 &&
+      !courseAccess.dailyGemGift.claimedToday,
+  );
+
+  const { data: courseLevelsSeparate = false } = useQuery({
+    queryKey: ['course-subscription-access', storageUserId, subCategoryId],
+    enabled: Boolean(storageUserId && subCategoryId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/course-subscriptions?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return false;
+      const body = (await res.json()) as { items?: Array<{ subCategoryId?: string }> };
+      return (body.items ?? []).some((item) => item.subCategoryId === subCategoryId);
+    },
+  });
 
   const { data: levels = [], isLoading } = useQuery<PublishedExamLevel[]>({
     queryKey: ['catalog-exam-levels', subCategoryId],
@@ -229,6 +427,29 @@ export function StudentExamPage() {
       return (await res.json()) as PublishedExamLevel[];
     },
     enabled: Boolean(subCategoryId && user),
+  });
+
+  const { data: savedCourse, isFetched: savedCourseFetched } = useQuery<{
+    completedLevelNumbers?: number[];
+    levelProgress?: LevelProgressStat[];
+    xpEarned?: number;
+  } | null>({
+    queryKey: ['exam-course-progress', storageUserId, subCategoryId],
+    enabled: Boolean(storageUserId && subCategoryId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return null;
+      const list = (await res.json()) as Array<{
+        subCategoryId: string;
+        completedLevelNumbers?: number[];
+        levelProgress?: LevelProgressStat[];
+        xpEarned?: number;
+      }>;
+      return list.find((item) => item.subCategoryId === subCategoryId) ?? null;
+    },
   });
 
   const [activeLevelIdx, setActiveLevelIdx] = useState(0);
@@ -252,10 +473,29 @@ export function StudentExamPage() {
   const [pickedTiles, setPickedTiles] = useState<string[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<Record<number, string>>({});
   const [checkedResult, setCheckedResult] = useState<'correct' | 'wrong' | null>(null);
-  const [hearts, setHearts] = useState(5);
   const [xp, setXp] = useState(0);
   const [levelCompleted, setLevelCompleted] = useState(false);
-  const [showTheory, setShowTheory] = useState(false);
+  const [hadAnyMistakeInLevel, setHadAnyMistakeInLevel] = useState(false);
+  const [lastEarnedGems, setLastEarnedGems] = useState(0);
+  const [lastEarnedHearts, setLastEarnedHearts] = useState(0);
+  const [levelStats, setLevelStats] = useState<LevelProgressStat[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
+  const [repracticeSaved, setRepracticeSaved] = useState(false);
+  const [shopModalOpen, setShopModalOpen] = useState(false);
+  const [diamondNotice, setDiamondNotice] = useState<string | null>(null);
+  const [mistakeReplaySplashCount, setMistakeReplaySplashCount] = useState<number | null>(null);
+  const [attemptNonce, setAttemptNonce] = useState(0);
+  const [giftOpen, setGiftOpen] = useState(true);
+  const [claimingGift, setClaimingGift] = useState(false);
+  const [giftNote, setGiftNote] = useState<string | null>(null);
+  const [theoryPopupOpen, setTheoryPopupOpen] = useState(false);
+  const [theoryPopupSource, setTheoryPopupSource] = useState<'auto' | 'manual'>('auto');
+  const {
+    wallet: economyWallet,
+    countdownSeconds,
+    isLoaded: isWalletLoaded,
+    applyWallet,
+  } = useEconomyWallet(storageUserId);
 
   const activeLevel = levels[activeLevelIdx] ?? null;
   const allQuestions = useMemo(() => activeLevel?.questions ?? [], [activeLevel]);
@@ -265,15 +505,44 @@ export function StudentExamPage() {
     const idx = levels.findIndex((l) => l.levelNumber === requestedLevel);
     if (idx >= 0) {
       const isUnlocked =
-        idx === 0 || completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+        courseLevelsSeparate ||
+        idx === 0 ||
+        completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
       if (isUnlocked) {
         setActiveLevelIdx(idx);
       }
     }
-  }, [completedLevelNums, levels, requestedLevel]);
+  }, [completedLevelNums, courseLevelsSeparate, levels, requestedLevel]);
 
   useEffect(() => {
-    if (!activeLevel || !subCategoryId || !storageUserId) return;
+    if (!savedCourseFetched || progressReady) return;
+    if (savedCourse) {
+      const savedDone = savedCourse.completedLevelNumbers ?? [];
+      if (savedDone.length > 0) {
+        setCompletedLevelNums((prev) => Array.from(new Set([...prev, ...savedDone])));
+      }
+      if (savedCourse.levelProgress && savedCourse.levelProgress.length > 0) {
+        setLevelStats((prev) => {
+          const byLevel = new Map(savedCourse.levelProgress?.map((item) => [item.levelNumber, item]));
+          for (const item of prev) {
+            const saved = byLevel.get(item.levelNumber);
+            byLevel.set(item.levelNumber, {
+              levelNumber: item.levelNumber,
+              questionCount: Math.max(item.questionCount, saved?.questionCount ?? 0),
+              questionsDone: Math.max(item.questionsDone, saved?.questionsDone ?? 0),
+              repracticeCount: Math.max(item.repracticeCount, saved?.repracticeCount ?? 0),
+            });
+          }
+          return Array.from(byLevel.values()).sort((a, b) => a.levelNumber - b.levelNumber);
+        });
+      }
+      if ((savedCourse.xpEarned ?? 0) > 0) setXp(savedCourse.xpEarned ?? 0);
+    }
+    setProgressReady(true);
+  }, [progressReady, savedCourse, savedCourseFetched]);
+
+  useEffect(() => {
+    if (!progressReady || !courseAllowed || !activeLevel || !subCategoryId || !storageUserId) return;
     const entry = {
       userId: storageUserId,
       subCategoryId,
@@ -284,6 +553,7 @@ export function StudentExamPage() {
       completedLevelNumbers: completedLevelNums,
       lastLevelNumber: activeLevel.levelNumber,
       xpEarned: xp,
+      levelProgress: levelStats,
     };
     try {
       const key = `knowmili_started_courses_${storageUserId}`;
@@ -306,7 +576,10 @@ export function StudentExamPage() {
   }, [
     activeLevel,
     completedLevelNums,
+    courseAllowed,
+    levelStats,
     levels.length,
+    progressReady,
     queryClient,
     storageUserId,
     subCategoryId,
@@ -319,6 +592,35 @@ export function StudentExamPage() {
       .filter((q): q is ExamQuestion => Boolean(q));
   }, [allQuestions, phase, queueIds]);
   const currentQ = activeQuestions[questionIdx] ?? null;
+  const currentQHasOwnTheory = hasQuestionTheory(currentQ);
+  const levelFallbackTheory = useMemo(
+    () => allQuestions.find((q) => hasQuestionTheory(q))?.theory,
+    [allQuestions],
+  );
+  const effectiveTheory = currentQHasOwnTheory ? currentQ?.theory : levelFallbackTheory;
+  const hasAccessibleTheory = Boolean(
+    effectiveTheory &&
+      (effectiveTheory.title?.trim() ||
+        effectiveTheory.summary?.trim() ||
+        (effectiveTheory.blocks?.length ?? 0) > 0),
+  );
+
+  // Automatically pop up the Theory Modal FIRST whenever entering a question that has attached theory
+  const questionInstanceKey = `${activeLevel?.id ?? ''}:${attemptNonce}:${phase}:${questionIdx}:${currentQ?.id ?? ''}`;
+  useEffect(() => {
+    if (
+      !levelCompleted &&
+      phase === 'main' &&
+      currentQ &&
+      hasQuestionTheory(currentQ)
+    ) {
+      setTheoryPopupSource('auto');
+      setTheoryPopupOpen(true);
+    } else {
+      setTheoryPopupOpen(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelCompleted, questionInstanceKey]);
 
   const shuffledPairs = useMemo(() => {
     if (!currentQ || currentQ.structure !== 'MATCHING_PAIRS') return [];
@@ -343,7 +645,6 @@ export function StudentExamPage() {
     setPickedTiles([]);
     setMatchedPairs({});
     setCheckedResult(null);
-    setShowTheory(false);
   };
 
   const selectLevel = (idx: number) => {
@@ -354,15 +655,54 @@ export function StudentExamPage() {
     setWrongIds([]);
     setQuestionIdx(0);
     setLevelCompleted(false);
-    setHearts(5);
+    setHadAnyMistakeInLevel(false);
+    setLastEarnedGems(0);
+    setLastEarnedHearts(0);
+    setRepracticeSaved(false);
+    setMistakeReplaySplashCount(null);
+    setAttemptNonce((n) => n + 1);
     resetQuestionState();
+  };
+
+  const rememberLevel = (stats: LevelProgressStat[], levelNumber: number, patch: Partial<LevelProgressStat>) => {
+    const current = stats.find((item) => item.levelNumber === levelNumber);
+    const nextItem: LevelProgressStat = {
+      levelNumber,
+      questionCount: patch.questionCount ?? current?.questionCount ?? 0,
+      questionsDone: patch.questionsDone ?? current?.questionsDone ?? 0,
+      repracticeCount: patch.repracticeCount ?? current?.repracticeCount ?? 0,
+    };
+    return [...stats.filter((item) => item.levelNumber !== levelNumber), nextItem].sort(
+      (a, b) => a.levelNumber - b.levelNumber,
+    );
   };
 
   const markLevelCompleted = () => {
     const lvlNum = activeLevel?.levelNumber;
-    if (lvlNum !== undefined && !completedLevelNums.includes(lvlNum)) {
+    const questionCount = allQuestions.length;
+    if (lvlNum !== undefined && completedLevelNums.includes(lvlNum)) {
+      setLevelStats((prev) =>
+        rememberLevel(prev, lvlNum, {
+          questionCount,
+          questionsDone: Math.max(
+            prev.find((item) => item.levelNumber === lvlNum)?.questionsDone ?? 0,
+            questionCount,
+          ),
+          repracticeCount: (prev.find((item) => item.levelNumber === lvlNum)?.repracticeCount ?? 0) + 1,
+        }),
+      );
+      setLastEarnedGems(0);
+      setLastEarnedHearts(0);
+      setRepracticeSaved(true);
+      setLevelCompleted(true);
+      return;
+    }
+    if (lvlNum !== undefined) {
       const next = [...completedLevelNums, lvlNum];
       setCompletedLevelNums(next);
+      setLevelStats((prev) =>
+        rememberLevel(prev, lvlNum, { questionCount, questionsDone: questionCount }),
+      );
       try {
         localStorage.setItem(
           `knowmili_completed_levels_${storageUserId}_${subCategoryId}`,
@@ -372,12 +712,75 @@ export function StudentExamPage() {
         // ignore storage error
       }
     }
+    setRepracticeSaved(false);
     setXp((prev) => prev + (activeLevel?.xpReward ?? 15));
     setLevelCompleted(true);
+    if (storageUserId && lvlNum !== undefined) {
+      void rewardEconomyGems(
+        storageUserId,
+        hadAnyMistakeInLevel ? 'LESSON_COMPLETE' : 'PERFECT_LESSON',
+        `course-level:${subCategoryId}:${lvlNum}`,
+        activeLevel?.xpReward ?? 15,
+      ).then((res) => {
+        applyWallet(res.wallet);
+        setLastEarnedGems(res.gemsAdded);
+        setLastEarnedHearts(res.heartsAdded);
+      });
+    }
   };
 
-  const handleCheck = () => {
-    if (!currentQ) return;
+  const handleCheck = async () => {
+    if (!currentQ || checkedResult) return;
+    const courseIsCovered = Boolean(purchasedDuration);
+    const levelNumber = activeLevel?.levelNumber ?? 0;
+    const repractice = levelNumber > 0 && completedLevelNums.includes(levelNumber);
+    if (
+      isWalletLoaded &&
+      !courseIsCovered &&
+      !repractice &&
+      !economyWallet.hasUnlimitedHearts &&
+      economyWallet.hearts <= 0
+    ) {
+      return;
+    }
+    let questionIsRepractice = repractice;
+    if (storageUserId) {
+      try {
+        const spent = await spendQuestionDiamonds(storageUserId, false, subCategoryId, levelNumber);
+        applyWallet(spent.wallet);
+        questionIsRepractice = spent.repractice;
+        const gemLine = spent.chargedGems > 0 ? `Spent ${spent.chargedGems} Gems. Balance: ${spent.wallet.gems}.` : '';
+        setDiamondNotice(
+          spent.repractice
+            ? 'Repractice. Gems, hearts, and diamonds stay the same.'
+            : spent.coveredByCourse
+            ? 'Included with your course. No Diamonds, hearts, or gems are used.'
+            : spent.lessonFreeTime
+            ? `Lesson free time. No Gems are used.${spent.chargedDiamonds > 0 ? ` Spent ${spent.chargedDiamonds} Diamonds.` : ''}`
+            : [
+                gemLine,
+                spent.usedFreeQuestion
+                  ? `Welcome question used. ${spent.wallet.subscription?.freeQuestionsRemaining ?? 0} free questions left.`
+                  : spent.chargedDiamonds > 0
+                    ? `Spent ${spent.chargedDiamonds} Diamonds. Balance: ${spent.wallet.subscription?.diamonds ?? 0}.`
+                    : '',
+              ]
+                .filter(Boolean)
+                .join(' '),
+        );
+      } catch (err) {
+        setDiamondNotice(err instanceof Error ? err.message : 'Not enough Diamonds or Gems for this question.');
+        return;
+      }
+    }
+    if (!questionIsRepractice && phase === 'main' && levelNumber > 0 && currentQ) {
+      const questionCount = allQuestions.length;
+      setLevelStats((prev) => {
+        const current = prev.find((item) => item.levelNumber === levelNumber);
+        const done = Math.min(questionCount, (current?.questionsDone ?? 0) + 1);
+        return rememberLevel(prev, levelNumber, { questionCount, questionsDone: done });
+      });
+    }
     let isCorrect = false;
     if (currentQ.structure === 'TRUE_FALSE') {
       isCorrect = selectedOption === currentQ.correctBoolean;
@@ -393,8 +796,39 @@ export function StudentExamPage() {
       setCheckedResult('correct');
     } else {
       setCheckedResult('wrong');
-      setHearts((h) => Math.max(0, h - 1));
+      setHadAnyMistakeInLevel(true);
       setWrongIds((prev) => (prev.includes(currentQ.id) ? prev : [...prev, currentQ.id]));
+      if (storageUserId && !questionIsRepractice) {
+        void deductEconomyHeart(storageUserId, {
+          questionId: currentQ.id,
+          levelNumber,
+          structure: currentQ.structure,
+          subCategoryId,
+          subCategoryTitle: activeLevel?.subCategoryTitle || 'Course Exam',
+          prompt: currentQ.prompt,
+          japaneseText: currentQ.japaneseText,
+          audioText: currentQ.audioText,
+          options:
+            currentQ.options && currentQ.options.length >= 2
+              ? currentQ.options
+              : currentQ.structure === 'TRUE_FALSE'
+                ? ['True', 'False']
+                : undefined,
+          correctOptionIndex:
+            currentQ.structure === 'TRUE_FALSE'
+              ? currentQ.correctBoolean
+                ? 0
+                : 1
+              : currentQ.correctOptionIndex,
+          wordTiles: currentQ.wordTiles,
+          correctSentenceOrder: currentQ.correctSentenceOrder,
+          pairs: currentQ.pairs,
+          correctBoolean: currentQ.correctBoolean,
+          explanation: currentQ.explanation,
+          explanationFontSize: currentQ.explanationFontSize,
+          isReplayPhase: phase !== 'main',
+        }).then((updated) => applyWallet(updated));
+      }
     }
   };
 
@@ -410,11 +844,13 @@ export function StudentExamPage() {
 
     if (phase === 'main') {
       if (wrongIds.length > 0) {
+        const countToFix = wrongIds.length;
         setPhase('theory_review');
         setQueueIds(wrongIds);
         setWrongIds([]);
         setQuestionIdx(0);
         setGuidedStep('read_theory');
+        setMistakeReplaySplashCount(countToFix);
         resetQuestionState();
       } else {
         markLevelCompleted();
@@ -432,14 +868,47 @@ export function StudentExamPage() {
 
     // phase === 'blind_retry'
     if (wrongIds.length > 0) {
+      const countToFix = wrongIds.length;
       setPhase('theory_review');
       setQueueIds(wrongIds);
       setWrongIds([]);
       setQuestionIdx(0);
       setGuidedStep('read_theory');
+      setMistakeReplaySplashCount(countToFix);
       resetQuestionState();
     } else {
       markLevelCompleted();
+    }
+  };
+
+  const claimDailyGift = async () => {
+    if (!storageUserId || !subCategoryId || claimingGift) return;
+    setClaimingGift(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/daily-gem-gift`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: storageUserId, subCategoryId }),
+      });
+      const body = (await res.json()) as {
+        message?: string | string[];
+        wallet?: UserEconomyWallet;
+        alreadyClaimed?: boolean;
+      };
+      if (!res.ok) {
+        const raw = body.message;
+        throw new Error(Array.isArray(raw) ? raw.join(', ') : raw || 'Could not claim the gift.');
+      }
+      if (body.wallet) applyWallet(body.wallet);
+      setGiftNote(
+        body.alreadyClaimed ? 'You already claimed today’s gems.' : `${giftAmount} gems added.`,
+      );
+      setGiftOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['free-course-access', storageUserId] });
+    } catch (err) {
+      setGiftNote(err instanceof Error ? err.message : 'Could not claim the gift.');
+    } finally {
+      setClaimingGift(false);
     }
   };
 
@@ -449,7 +918,38 @@ export function StudentExamPage() {
     );
   }
 
-  if (isLoading) {
+  if (courseAccess && !courseAllowed) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="rounded-[28px] bg-white p-8 shadow-md shadow-black/5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6FDE8]">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-2xl font-extrabold text-[#11183C]">One course on the Free plan</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            You are already studying {courseAccess.freeCourseTitle || 'another course'}. A paid Knowmili
+            plan opens more courses. You can also buy this course on its own.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/checkout?kind=knowmili&plan=PRO&billing=month"
+              className="inline-flex h-11 items-center rounded-full bg-black px-5 text-sm font-extrabold text-[#ADFF2F]"
+            >
+              See paid plans
+            </Link>
+            <Link
+              to={`/checkout?kind=course&billing=month&course=${encodeURIComponent(subCategoryId)}`}
+              className="inline-flex h-11 items-center rounded-full bg-[#F6FDE8] px-5 text-sm font-extrabold text-black"
+            >
+              Buy this course
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || (!courseAccess && !accessError)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-slate-500">
         Loading exam levels...
@@ -484,7 +984,50 @@ export function StudentExamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-white to-white py-10 px-4">
+      {dailyGiftAvailable && giftOpen && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
+            <p className="text-xs font-extrabold tracking-[0.16em] text-slate-500">FREE PLAN</p>
+            <h2 className="mt-2 text-2xl font-black text-[#11183C]">Get the daily gems gift</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {giftAmount} gems for today’s study on this course. They are not added until you claim them here.
+            </p>
+            {giftNote && <p className="mt-3 text-sm font-bold text-slate-800">{giftNote}</p>}
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                disabled={claimingGift}
+                onClick={() => void claimDailyGift()}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-black text-sm font-extrabold text-[#ADFF2F] disabled:opacity-60"
+              >
+                {claimingGift ? 'Adding gems…' : `Get ${giftAmount} gems`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGiftOpen(false)}
+                className="inline-flex h-11 items-center justify-center rounded-full bg-slate-100 px-4 text-sm font-extrabold text-slate-700"
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="mx-auto max-w-3xl space-y-6">
+        {purchasedDuration && (
+          <div className="rounded-2xl bg-black px-4 py-3 text-white">
+            <p className="text-xs font-extrabold tracking-wide text-[#ADFF2F]">YOUR COURSE DURATION</p>
+            <p className="mt-1 text-sm font-black">
+              {purchasedDuration.label || `${purchasedDuration.months} months`}
+              {purchasedDuration.expiresAt
+                ? ` · open until ${new Date(purchasedDuration.expiresAt).toLocaleDateString()}`
+                : ''}
+            </p>
+            <p className="mt-1 text-xs text-white/70">
+              Diamonds, hearts, and gems stay with you while this plan is active.
+            </p>
+          </div>
+        )}
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -499,23 +1042,68 @@ export function StudentExamPage() {
             Back to {activeLevel?.subCategoryTitle || 'Sub-Categories'}
           </Link>
 
-          <div className="flex items-center gap-4 text-xs font-extrabold">
-            <span className="inline-flex items-center gap-1 text-[#FF7A00]">
+          <div className="flex items-center gap-2.5 text-xs font-extrabold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[#FF7A00]">
               <Flame className="h-4 w-4" />
               {xp} XP
             </span>
-            <span className="inline-flex items-center gap-1 text-[#EA596F]">
+            {dailyGiftAvailable && (
+              <button
+                type="button"
+                onClick={() => setGiftOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-3 py-1 text-black"
+              >
+                <Gem className="h-3.5 w-3.5" />
+                Daily gems gift
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShopModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sky-800 transition hover:bg-sky-100"
+              title="Gems & Heart Refill Shop"
+            >
+              <Gem className="h-3.5 w-3.5 text-sky-600" />
+              <span>{economyWallet.gems}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShopModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[#EA596F] transition hover:bg-rose-100"
+              title="Hearts & Auto-Refill Timer"
+            >
               <Heart className="h-4 w-4 fill-[#EA596F]" />
-              {hearts}
-            </span>
+              <span>{economyWallet.hasUnlimitedHearts ? '∞' : economyWallet.hearts}</span>
+              {!economyWallet.hasUnlimitedHearts &&
+                economyWallet.rawHearts < economyWallet.maxHearts &&
+                countdownSeconds > 0 && (
+                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-black text-rose-700">
+                    {formatCountdownMmSs(countdownSeconds)}
+                  </span>
+                )}
+            </button>
           </div>
         </div>
+
+        <CourseClock userId={storageUserId} subCategoryId={subCategoryId} finished={levels.length > 0 && completedLevelNums.length >= levels.length} />
+        <ExamAdGate
+          enabled={courseAccess?.planId === 'FREE' && !levelCompleted}
+          levelNumber={activeLevel?.levelNumber ?? 0}
+          questionIdx={questionIdx}
+        />
+        {activeLevel && completedLevelNums.includes(activeLevel.levelNumber) && !levelCompleted && (
+          <div className="rounded-2xl bg-[#F6FDE8] px-4 py-3 text-sm font-bold text-[#11183C]">
+            Repractice. This level is already finished, so gems, hearts, and diamonds stay the same. The session is saved on your progress.
+          </div>
+        )}
 
         {/* Level Selector */}
         <div className="flex flex-wrap items-center gap-2">
           {levels.map((lvl, idx) => {
             const isUnlocked =
-              idx === 0 || completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+              courseLevelsSeparate ||
+              idx === 0 ||
+              completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
             const isDone = completedLevelNums.includes(lvl.levelNumber);
             return (
               <button
@@ -584,13 +1172,44 @@ export function StudentExamPage() {
               <Trophy className="h-8 w-8" />
             </div>
             <h2 className="text-2xl font-extrabold text-[#11183C]">
-              Level {activeLevel?.levelNumber} Complete!
+              {repracticeSaved ? `Level ${activeLevel?.levelNumber} repractice saved` : `Level ${activeLevel?.levelNumber} Complete!`}
             </h2>
-            <p className="text-sm text-[#5A6282]">You earned +{activeLevel?.xpReward ?? 15} XP.</p>
-            <div className="flex justify-center gap-3 pt-2">
+            {repracticeSaved ? (
+              <p className="text-sm font-semibold text-slate-500">
+                Practice {(levelStats.find((item) => item.levelNumber === activeLevel?.levelNumber)?.repracticeCount ?? 1)} time
+                {(levelStats.find((item) => item.levelNumber === activeLevel?.levelNumber)?.repracticeCount ?? 1) === 1 ? '' : 's'}.
+                Gems, hearts, and diamonds stayed the same.
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold">
+              {!repracticeSaved && (
+                <span className="rounded-full bg-amber-100 px-3.5 py-1 text-amber-900">
+                  +{activeLevel?.xpReward ?? 15} XP
+                </span>
+              )}
+              {lastEarnedHearts > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3.5 py-1 text-rose-800">
+                  <Heart className="h-3.5 w-3.5 fill-[#EA596F] text-[#EA596F]" />+{lastEarnedHearts} Hearts
+                </span>
+              )}
+              {lastEarnedGems > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3.5 py-1 text-sky-900">
+                  <Gem className="h-3.5 w-3.5 text-sky-600" />+{lastEarnedGems} Gems
+                  {!hadAnyMistakeInLevel ? ' (Perfect Bonus!)' : ''}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Button variant="outline" onClick={() => selectLevel(activeLevelIdx)}>
                 Replay Level
               </Button>
+              {hadAnyMistakeInLevel && storageUserId && (
+                <Button asChild variant="outline" className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+                  <Link to={`/${storageUserId}/dashboard/practice?tab=mistakes`}>
+                    Review Mistakes Inbox
+                  </Link>
+                </Button>
+              )}
               {activeLevelIdx + 1 < levels.length && (
                 <Button
                   onClick={() => selectLevel(activeLevelIdx + 1)}
@@ -601,59 +1220,171 @@ export function StudentExamPage() {
               )}
             </div>
           </div>
-        ) : currentQ ? (
-          <div className="rounded-3xl  -slate-200 bg-white p-6 sm:p-8 shadow-md shadow-black/5 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400">
-              <span>
-                {phase === 'main'
-                  ? `Question ${questionIdx + 1} of ${activeQuestions.length}`
-                  : phase === 'theory_review'
-                    ? `Theory Review ${questionIdx + 1} of ${activeQuestions.length}`
-                    : `Mastery Check ${questionIdx + 1} of ${activeQuestions.length}`}
+        ) : mistakeReplaySplashCount !== null ? (
+          <div className="space-y-5 rounded-3xl border-2 border-amber-300 bg-white p-8 text-center shadow-lg">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-amber-100 text-amber-700">
+              <RotateCcw className="h-8 w-8" />
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-900">
+                Mistake Replay Required
               </span>
-              <div className="flex items-center gap-2">
-                {phase !== 'blind_retry' &&
-                  !(phase === 'theory_review' && guidedStep === 'read_theory') &&
-                  currentQ.theory &&
-                  (currentQ.theory.title ||
-                    currentQ.theory.summary ||
-                    (currentQ.theory.blocks?.length ?? 0) > 0) && (
+              <h2 className="text-2xl font-black text-[#11183C]">
+                Let&apos;s fix the ones you missed!
+              </h2>
+              <p className="mx-auto max-w-md text-sm font-semibold text-[#5A6282]">
+                You missed{' '}
+                <strong className="text-amber-700">
+                  {mistakeReplaySplashCount} question{mistakeReplaySplashCount > 1 ? 's' : ''}
+                </strong>
+                . Answer {mistakeReplaySplashCount > 1 ? 'them' : 'it'} correctly now to complete
+                Level {activeLevel?.levelNumber} — and we&apos;ve also saved{' '}
+                {mistakeReplaySplashCount > 1 ? 'them' : 'it'} to your Personal Mistakes Inbox for
+                Spaced Repetition review!
+              </p>
+            </div>
+            <div className="pt-2">
+              <Button
+                type="button"
+                onClick={() => setMistakeReplaySplashCount(null)}
+                className="h-12 rounded-2xl bg-[#58CC02] px-8 text-sm font-black text-white shadow-md hover:bg-[#4FB600]"
+              >
+                Fix Missed Questions &rarr;
+              </Button>
+            </div>
+          </div>
+        ) : currentQ ? (
+          <>
+            {/* Theory Popup Modal — Opens automatically before a question with theory, or when clicking "View Theory" */}
+            {theoryPopupOpen && phase !== 'blind_retry' && hasAccessibleTheory && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="exam-theory-modal-title"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs"
+              >
+                <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+                  {/* Modal Header */}
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-black px-6 py-4 text-white">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+                        <BookOpen className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#ADFF2F]">
+                          Question {questionIdx + 1} of {activeQuestions.length} • Theory First
+                        </p>
+                        <h2
+                          id="exam-theory-modal-title"
+                          className="text-sm font-extrabold sm:text-base"
+                        >
+                          {effectiveTheory?.title || 'Read Theory Before Answering'}
+                        </h2>
+                      </div>
+                    </div>
+
+                    {theoryPopupSource === 'manual' && (
+                      <button
+                        type="button"
+                        onClick={() => setTheoryPopupOpen(false)}
+                        aria-label="Close theory popup"
+                        className="rounded-xl bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Scrollable Theory Content */}
+                  <div className="flex-1 overflow-y-auto p-6">
+                    <TheoryDocumentCard theory={effectiveTheory} />
+                  </div>
+
+                  {/* Sticky Modal Footer: "Skip" or "Yes, I Read the Theory" */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
                     <button
                       type="button"
-                      onClick={() => setShowTheory((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 rounded-full  /30 bg-[#F6FDE8] px-3 py-1 text-xs font-extrabold text-[#000000] hover:bg-[#ADFF2F]"
+                      onClick={() => setTheoryPopupOpen(false)}
+                      className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-100"
                     >
-                      <BookOpen className="h-3.5 w-3.5" />
-                      {showTheory ? 'Hide Theory' : 'View Theory'}
+                      Skip
                     </button>
-                  )}
-                <span className="uppercase">{currentQ.structure.replace('_', ' ')}</span>
-              </div>
-            </div>
 
-            {phase === 'theory_review' && guidedStep === 'read_theory' ? (
-              <div className="space-y-5">
-                <TheoryDocumentCard
-                  theory={currentQ.theory}
-                  fallbackText={currentQ.explanation || currentQ.prompt}
-                />
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    onClick={() => setGuidedStep('answer')}
-                    className="rounded-xl bg-[#000000] px-6 text-xs font-extrabold uppercase text-white hover:bg-[#6844BF]"
-                  >
-                    Let&apos;s do the question &rarr;
-                  </Button>
+                    <button
+                      type="button"
+                      onClick={() => setTheoryPopupOpen(false)}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#58CC02] px-6 text-xs font-extrabold text-white shadow-md transition hover:bg-[#4FB600]"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>Yes, I Read the Theory</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <>
-                {showTheory && phase !== 'blind_retry' && currentQ.theory && (
-                  <TheoryDocumentCard theory={currentQ.theory} />
-                )}
+            )}
 
-                <h2 className="text-xl font-extrabold text-[#11183C]">{currentQ.prompt}</h2>
+            <div className="space-y-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-md shadow-black/5 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400">
+                <span>
+                  {phase === 'main'
+                    ? `Question ${questionIdx + 1} of ${activeQuestions.length}`
+                    : phase === 'theory_review'
+                      ? `Theory Review ${questionIdx + 1} of ${activeQuestions.length}`
+                      : `Mastery Check ${questionIdx + 1} of ${activeQuestions.length}`}
+                </span>
+                <span className="uppercase">{currentQ.structure.replace('_', ' ')}</span>
+              </div>
+
+              {phase === 'theory_review' && guidedStep === 'read_theory' ? (
+                <div className="space-y-5">
+                  <TheoryDocumentCard
+                    theory={currentQ.theory}
+                    fallbackText={currentQ.explanation || currentQ.prompt}
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      onClick={() => setGuidedStep('answer')}
+                      className="rounded-xl bg-[#000000] px-6 text-xs font-extrabold uppercase text-white hover:bg-[#6844BF]"
+                    >
+                      Let&apos;s do the question &rarr;
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Prominent "View Theory" Banner & Button whenever this question/level has theory */}
+                  {phase !== 'blind_retry' && hasAccessibleTheory && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#58CC02]/35 bg-[#F6FDE8] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+                          <BookOpen className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#2E7D1B]">
+                            Theory Guide Available
+                          </p>
+                          <p className="truncate text-xs font-extrabold text-[#11183C]">
+                            {effectiveTheory?.title || 'Review grammar & tips for this question'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTheoryPopupSource('manual');
+                          setTheoryPopupOpen(true);
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#000000] px-4 py-2.5 text-xs font-extrabold text-[#ADFF2F] shadow-sm transition hover:scale-[1.02] hover:bg-neutral-800"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        <span>View Theory</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <h2 className="text-xl font-extrabold text-[#11183C]">{currentQ.prompt}</h2>
 
                 {currentQ.japaneseText && (
                   <div className="rounded-2xl bg-[#F6FDE8]  -black/10 px-5 py-4 text-lg font-bold text-[#11183C]">
@@ -789,12 +1520,28 @@ export function StudentExamPage() {
                     <div>
                       <p>{checkedResult === 'correct' ? 'Great job!' : 'Not quite right.'}</p>
                       {currentQ.explanation && (
-                        <p className="mt-0.5 text-xs font-medium">{currentQ.explanation}</p>
+                        <p
+                          className="mt-1 whitespace-pre-line font-medium"
+                          style={{
+                            fontSize: `${Math.min(
+                              40,
+                              Math.max(10, Number(currentQ.explanationFontSize) || 14),
+                            )}px`,
+                            lineHeight: 1.55,
+                          }}
+                        >
+                          {currentQ.explanation}
+                        </p>
                       )}
                     </div>
                   </div>
                 )}
 
+                {diamondNotice && (
+                  <p className="rounded-xl bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">
+                    {diamondNotice}
+                  </p>
+                )}
                 <div className="flex justify-end pt-2">
                   {checkedResult === null ? (
                     <Button
@@ -818,7 +1565,37 @@ export function StudentExamPage() {
               </>
             )}
           </div>
+          </>
         ) : null}
+
+        {/* Out-of-Hearts Blocker OR Manual Hearts/Gems Refill Shop Modal */}
+        <HeartsGemShopModal
+          open={
+            shopModalOpen ||
+            (!purchasedDuration &&
+              !levelCompleted &&
+              isWalletLoaded &&
+              !economyWallet.hasUnlimitedHearts &&
+              economyWallet.hearts <= 0)
+          }
+          mode={
+            !purchasedDuration &&
+            !levelCompleted &&
+            isWalletLoaded &&
+            !economyWallet.hasUnlimitedHearts &&
+            economyWallet.hearts <= 0
+              ? 'out_of_hearts'
+              : 'shop'
+          }
+          wallet={economyWallet}
+          countdownSeconds={countdownSeconds}
+          uid={storageUserId}
+          returnToPath={`/${storageUserId}/exam/${subCategoryId}?level=${activeLevel?.levelNumber ?? 1}`}
+          onWalletUpdated={applyWallet}
+          onClose={() => setShopModalOpen(false)}
+          quitHref={`/${storageUserId}/dashboard/guide`}
+          quitLabel="Return to Learning Guide"
+        />
       </div>
     </div>
   );

@@ -37,10 +37,10 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
     expect(screen.queryByText('Learn • Practice • Pass')).not.toBeInTheDocument();
     expect(screen.queryByText('Watch Demo')).not.toBeInTheDocument();
     expect(screen.getAllByAltText('Knowmili').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Japanese Language N5').length).toBeGreaterThan(0);
-    expect(screen.getByText('Japanese Language N4')).toBeInTheDocument();
-    expect(screen.getByText('Japan SSW Categories')).toBeInTheDocument();
-    expect(screen.getByText('JFT')).toBeInTheDocument();
+    expect(screen.getAllByText('Global Languages').length).toBeGreaterThan(0);
+    expect(screen.getByText('Academic Subjects')).toBeInTheDocument();
+    expect(screen.getByText('Career & Vocational')).toBeInTheDocument();
+    expect(screen.getByText('Global Certifications')).toBeInTheDocument();
     expect(screen.queryByText('50,000+')).not.toBeInTheDocument();
   });
 
@@ -133,6 +133,7 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
       </MemoryRouter>,
     );
     expect(screen.getByText('Welcome back')).toBeInTheDocument();
+    expect(screen.getByText('Sign in with Google')).toBeInTheDocument();
     loginRender.unmount();
 
     render(
@@ -143,6 +144,9 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
       </MemoryRouter>,
     );
     expect(screen.getByText('Create your free account')).toBeInTheDocument();
+    expect(screen.getByText('Sign up with Google')).toBeInTheDocument();
+    expect(screen.queryByText('Target Exam Track')).not.toBeInTheDocument();
+    expect(screen.queryByText('Preferred Language')).not.toBeInTheDocument();
     // mascot gif is rendered in AuthShell
   });
 
@@ -217,9 +221,7 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Essential Japanese & SSW Basics')).toBeInTheDocument();
     expect(screen.getByText('Daily Quests')).toBeInTheDocument();
-    expect(screen.getByText('START')).toBeInTheDocument();
     expect(container.querySelectorAll('img')).toHaveLength(2);
   });
 
