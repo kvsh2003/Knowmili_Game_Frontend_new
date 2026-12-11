@@ -32,7 +32,7 @@ interface CourseOption {
 interface Receipt {
   kind: 'knowmili' | 'course';
   amountUsd: number;
-  billing: 'month' | 'year';
+  billing: 'month' | 'year' | 'duration';
   planName: string;
   courseTitle: string | null;
   coursePath: string | null;

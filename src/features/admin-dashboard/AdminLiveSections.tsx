@@ -150,7 +150,17 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Bars({ rows, valueKey }: { rows: Array<Record<string, string | number>>; valueKey: string }) {
+type BarRow = {
+  day?: string;
+  label?: string;
+  track?: string;
+  planId?: string;
+  role?: string;
+  learners?: number;
+  count?: number;
+};
+
+function Bars<T extends BarRow>({ rows, valueKey }: { rows: T[]; valueKey: keyof T }) {
   const max = Math.max(1, ...rows.map((row) => Number(row[valueKey] ?? 0)));
   return (
     <div className="space-y-2">

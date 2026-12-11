@@ -240,9 +240,10 @@ export function StudentKanjiBankPage() {
   }, [filteredChapters]);
 
   useEffect(() => {
-    if (flatKanjiList.length === 0) return;
+    const firstKanjiItem = flatKanjiList[0];
+    if (!firstKanjiItem) return;
     if (!flatKanjiList.some((item) => item.entry.id === activeKanjiId)) {
-      setActiveKanjiId(flatKanjiList[0].entry.id);
+      setActiveKanjiId(firstKanjiItem.entry.id);
     }
   }, [flatKanjiList, activeKanjiId]);
 
@@ -297,11 +298,12 @@ export function StudentKanjiBankPage() {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       for (const stroke of strokes) {
-        if (stroke.length === 0) continue;
+        const firstPoint = stroke[0];
+        if (!firstPoint) continue;
         ctx.beginPath();
-        ctx.moveTo(stroke[0].x, stroke[0].y);
-        for (let i = 1; i < stroke.length; i += 1) {
-          ctx.lineTo(stroke[i].x, stroke[i].y);
+        ctx.moveTo(firstPoint.x, firstPoint.y);
+        for (const point of stroke.slice(1)) {
+          ctx.lineTo(point.x, point.y);
         }
         ctx.stroke();
       }
@@ -342,7 +344,10 @@ export function StudentKanjiBankPage() {
     setStrokesHistory((prev) => {
       if (prev.length === 0) return [[pt]];
       const copy = [...prev];
-      copy[copy.length - 1] = [...copy[copy.length - 1], pt];
+      const lastStrokeIndex = copy.length - 1;
+      const lastStroke = copy[lastStrokeIndex];
+      if (!lastStroke) return prev;
+      copy[lastStrokeIndex] = [...lastStroke, pt];
       return copy;
     });
   };

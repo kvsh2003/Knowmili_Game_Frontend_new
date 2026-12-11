@@ -152,7 +152,9 @@ interface Campaign {
   createdAt: string;
 }
 
-const emptyCampaign = { id: '', name: '', subject: '', body: '', audience: 'free' as const };
+type CampaignForm = Pick<Campaign, 'id' | 'name' | 'subject' | 'body' | 'audience'>;
+
+const emptyCampaign: CampaignForm = { id: '', name: '', subject: '', body: '', audience: 'free' };
 
 export function AdminEmailMarketingPage() {
   const queryClient = useQueryClient();

@@ -380,7 +380,9 @@ export function AdminKanjiBankPage() {
       const target = idx + dir;
       if (idx < 0 || target < 0 || target >= prev.length) return prev;
       const copy = [...prev];
-      const [item] = copy.splice(idx, 1);
+      const item = copy[idx];
+      if (!item) return prev;
+      copy.splice(idx, 1);
       copy.splice(target, 0, item);
       return copy;
     });
@@ -437,7 +439,8 @@ export function AdminKanjiBankPage() {
         character: ch,
       });
     }
-    if (created.length === 0) {
+    const firstCreated = created[0];
+    if (!firstCreated) {
       setBulkKanjiText('');
       return;
     }
@@ -447,7 +450,7 @@ export function AdminKanjiBankPage() {
     updateActiveChapter({
       kanjiList: [...cleanedExisting, ...created],
     });
-    setSelectedKanjiId(created[0].id);
+    setSelectedKanjiId(firstCreated.id);
     setBulkKanjiText('');
   };
 
@@ -466,7 +469,9 @@ export function AdminKanjiBankPage() {
     const idx = list.findIndex((k) => k.id === kanjiId);
     const target = idx + dir;
     if (idx < 0 || target < 0 || target >= list.length) return;
-    const [moved] = list.splice(idx, 1);
+    const moved = list[idx];
+    if (!moved) return;
+    list.splice(idx, 1);
     list.splice(target, 0, moved);
     updateActiveChapter({ kanjiList: list });
   };

@@ -453,6 +453,7 @@ export async function deductEconomyHeart(
   userId: string,
   mistake?: {
     questionId?: string;
+    levelNumber?: number;
     structure?: string;
     subCategoryId?: string;
     subCategoryTitle?: string;

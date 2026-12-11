@@ -256,7 +256,13 @@ export function StudentVocabularyBankPage() {
         playTimerRef.current = null;
         return;
       }
-      speakVocabularyText(words[idx], activeLocale, audioRate);
+      const word = words[idx];
+      if (word === undefined) {
+        setPlayingTableId(null);
+        playTimerRef.current = null;
+        return;
+      }
+      speakVocabularyText(word, activeLocale, audioRate);
       idx += 1;
       playTimerRef.current = window.setTimeout(speakNext, slowAudio ? 2400 : 1850);
     };
