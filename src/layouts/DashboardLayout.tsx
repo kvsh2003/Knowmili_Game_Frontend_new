@@ -99,10 +99,7 @@ export function DashboardLayout() {
   useEffect(() => {
     if (!notificationsOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
-      if (
-        notificationsRef.current &&
-        !notificationsRef.current.contains(event.target as Node)
-      ) {
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
         setNotificationsOpen(false);
       }
     };
@@ -155,10 +152,7 @@ export function DashboardLayout() {
       }),
     ]);
 
-    const parseJson = async <T,>(
-      res: PromiseSettledResult<Response>,
-      fallback: T,
-    ): Promise<T> => {
+    const parseJson = async <T,>(res: PromiseSettledResult<Response>, fallback: T): Promise<T> => {
       if (res.status === 'fulfilled' && res.value.ok) {
         try {
           return (await res.value.json()) as T;
@@ -697,9 +691,7 @@ export function DashboardLayout() {
                             type="button"
                             onClick={() =>
                               void markAllServerNotificationsRead(
-                                visibleNotifications
-                                  .filter((n) => !n.isRead)
-                                  .map((n) => n.id),
+                                visibleNotifications.filter((n) => !n.isRead).map((n) => n.id),
                               )
                             }
                             className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 transition hover:text-black"
@@ -713,9 +705,7 @@ export function DashboardLayout() {
                             type="button"
                             onClick={() =>
                               void clearAllServerNotifications(
-                                visibleNotifications
-                                  .filter((n) => n.dismissible)
-                                  .map((n) => n.id),
+                                visibleNotifications.filter((n) => n.dismissible).map((n) => n.id),
                               )
                             }
                             className="text-[11px] font-bold text-neutral-500 transition hover:text-rose-600"
@@ -743,9 +733,7 @@ export function DashboardLayout() {
                         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#F6FDE8] text-black">
                           <Bell className="h-4 w-4" />
                         </div>
-                        <p className="mt-2.5 text-xs font-extrabold text-black">
-                          All caught up!
-                        </p>
+                        <p className="mt-2.5 text-xs font-extrabold text-black">All caught up!</p>
                         <p className="mt-1 text-[11px] text-neutral-500">
                           You have no new notifications right now.
                         </p>
@@ -782,9 +770,7 @@ export function DashboardLayout() {
                                     {isUnread && (
                                       <span className="h-2 w-2 shrink-0 rounded-full bg-black" />
                                     )}
-                                    {item.pinned && (
-                                      <Pin className="h-3 w-3 shrink-0 text-black" />
-                                    )}
+                                    {item.pinned && <Pin className="h-3 w-3 shrink-0 text-black" />}
                                     <p className="truncate text-xs font-extrabold text-black">
                                       {item.title}
                                     </p>

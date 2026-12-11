@@ -113,7 +113,7 @@ const DEFAULT_COUNTRIES: PublicCountry[] = [
 
 export function CoursesPage() {
   const user = useAuthStore((s) => s.user);
-  const [selectedCountry, setSelectedCountry] = useState<string>('JP');
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
 
   const { data: countries = DEFAULT_COUNTRIES } = useQuery<PublicCountry[]>({
     queryKey: ['public-catalog-countries'],
@@ -147,11 +147,24 @@ export function CoursesPage() {
 
   const isLoading = loadingCourses || loadingCategories;
   const activeCountryCode = useMemo(() => {
-    const match = countries.find((c) => c.code === selectedCountry && !c.isLocked);
-    if (match) return match.code;
-    const firstOpen = countries.find((c) => !c.isLocked);
-    return firstOpen?.code ?? selectedCountry;
-  }, [countries, selectedCountry]);
+    const orderedCountries = [...countries].sort(
+      (a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999),
+    );
+    if (selectedCountry) {
+      const match = orderedCountries.find((c) => c.code === selectedCountry && !c.isLocked);
+      if (match) return match.code;
+    }
+    const countFor = (code: string) =>
+      courses.filter((c) => (c.countryCode || 'JP').toUpperCase() === code.toUpperCase()).length +
+      categoryCards.filter((c) => (c.countryCode || 'JP').toUpperCase() === code.toUpperCase())
+        .length;
+    const firstOpenWithContent = orderedCountries.find(
+      (c) => !c.isLocked && countFor(c.code) > 0,
+    );
+    if (firstOpenWithContent) return firstOpenWithContent.code;
+    const firstOpen = orderedCountries.find((c) => !c.isLocked);
+    return firstOpen?.code ?? selectedCountry ?? 'JP';
+  }, [countries, selectedCountry, courses, categoryCards]);
 
   const countryCategories = categoryCards.filter(
     (c) => (c.countryCode || 'JP').toUpperCase() === activeCountryCode,
@@ -171,6 +184,7 @@ export function CoursesPage() {
             name: country.name,
             nativeName: country.nativeName,
             tagline: country.tagline,
+            flagEmoji: country.flagEmoji,
             isLocked: country.isLocked,
             publishedCount:
               courses.filter((c) => (c.countryCode || 'JP').toUpperCase() === country.code).length +
@@ -200,11 +214,11 @@ export function CoursesPage() {
           </div>
 
           {isLoading ? (
-            <div className="mt-5 rounded-2xl  -black/10 bg-[#F6FDE8] p-10 text-center text-sm font-semibold text-neutral-600">
+            <div className="mt-5 rounded-2xl border border-black/10 bg-[#F6FDE8] p-10 text-center text-sm font-semibold text-neutral-600">
               Loading published courses...
             </div>
           ) : !hasItems ? (
-            <div className="mt-5 rounded-2xl  -dashed -black/20 bg-[#F6FDE8] p-10 text-center">
+            <div className="mt-5 rounded-2xl border border-dashed border-black/20 bg-[#F6FDE8] p-10 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ADFF2F] text-black">
                 <BookOpen className="h-6 w-6" />
               </div>
@@ -222,7 +236,7 @@ export function CoursesPage() {
               {countryCategories.map((card) => (
                 <div
                   key={card.id}
-                  className="flex flex-col justify-between rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
                   style={{ borderTopWidth: '4px', borderTopColor: card.accentColor }}
                 >
                   <div>
@@ -279,7 +293,7 @@ export function CoursesPage() {
               {countryCourses.map((course) => (
                 <div
                   key={course.id}
-                  className="flex flex-col justify-between rounded-2xl  -slate-200 -t-4 -t-[#000000] bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 border-t-4 border-t-[#000000] bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

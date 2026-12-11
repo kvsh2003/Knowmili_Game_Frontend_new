@@ -19,7 +19,7 @@ import { StudentKanjiBankPage } from '@/features/student-dashboard/StudentKanjiB
 import { StudentLeaderboardsPage } from '@/features/student-dashboard/StudentLeaderboardsPage';
 import { UserSettingsPage } from '@/features/student-dashboard/UserSettingsPage';
 import { TeacherDashboardPage } from '@/features/teacher-dashboard/TeacherDashboardPage';
-import { GamePlayerPage } from '@/features/game-player/GamePlayerPage';
+import { PlayRouteResolver } from '@/features/courses/PlayRouteResolver';
 import { LearningGuidePage } from '@/features/learning-guide/LearningGuidePage';
 import { GamifiedGuideDashboardPage } from '@/features/learning-guide/GamifiedGuideDashboardPage';
 import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
@@ -172,7 +172,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/play/:lessonId',
-    element: <GamePlayerPage />,
+    element: <PlayRouteResolver />,
   },
   {
     path: '/admin/login',

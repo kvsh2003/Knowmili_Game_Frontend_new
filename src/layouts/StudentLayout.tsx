@@ -1,6 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Diamond, Gem, Heart, LayoutDashboard, LogOut, Settings, Zap } from 'lucide-react';
+import {
+  ChevronDown,
+  Diamond,
+  Gem,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Zap,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEconomyWallet, type UserEconomyWallet } from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';
@@ -45,7 +54,7 @@ function EconomyPills({ userId, wallet }: { userId: string; wallet: UserEconomyW
   );
 }
 
-export function StudentLayout() {
+export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   const isPricing = pathname === '/pricing';
@@ -82,116 +91,118 @@ export function StudentLayout() {
       <header className="sticky top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
         <div className="mx-auto max-w-[1520px] rounded-[28px]  -white/60 bg-white/90 px-3 py-2.5 shadow-md shadow-black/5 backdrop-blur-md sm:px-6 lg:rounded-full">
           <div className="flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center gap-2">
-            <img
-              src="/images/knowmili-logo.jpg"
-              alt="Knowmili"
-              className="h-8 w-8 rounded-full object-cover"
-            />
-            <span className="text-base font-extrabold tracking-tight text-slate-900">Knowmili</span>
-          </Link>
-
-          <nav className="hidden items-center gap-1 rounded-full bg-[#F1F5F9] p-1 text-xs font-semibold lg:flex">
-            <Link to="/" className={navLinkClass(isHome)}>
-              {isHome ? '• Home' : 'Home'}
+            <Link to="/" className="flex items-center gap-2">
+              <img
+                src="/images/knowmili-logo.jpg"
+                alt="Knowmili"
+                className="h-8 w-8 rounded-full object-cover"
+              />
+              <span className="text-base font-extrabold tracking-tight text-slate-900">
+                Knowmili
+              </span>
             </Link>
-            <Link to="/courses" className={navLinkClass(pathname.startsWith('/courses'))}>
-              Courses
-            </Link>
-            <Link
-              to="/learning-guide"
-              className={navLinkClass(pathname.startsWith('/learning-guide'))}
-            >
-              Learning Guide
-            </Link>
-            <Link to="/pricing" className={navLinkClass(isPricing)}>
-              {isPricing ? '• Pricing' : 'Pricing'}
-            </Link>
-            <Link to="/knowmili-business" className={navLinkClass(isBusiness)}>
-              {isBusiness ? '• Knowmili Business' : 'Knowmili Business'}
-            </Link>
-          </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {user ? (
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <div className="hidden items-center gap-1 sm:flex">
-                  <EconomyPills userId={user.id} wallet={wallet} />
-                </div>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen((open) => !open)}
-                  className="inline-flex items-center gap-2 rounded-xl  -black/15 bg-[#F6FDE8] py-1.5 pr-3 pl-2 text-sm font-bold text-[#11183C] shadow-md shadow-black/5 transition hover: hover:bg-[#F6FDE8]"
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#000000] to-[#0B5FFF] text-[11px] font-extrabold text-white">
-                    {initials || 'U'}
-                  </span>
-                  <span className="hidden max-w-[9rem] truncate xl:inline">
-                    Hello, {user.displayName}
-                  </span>
-                  <ChevronDown className="hidden h-4 w-4 text-[#000000] sm:block" />
-                </button>
+            <nav className="hidden items-center gap-1 rounded-full bg-[#F1F5F9] p-1 text-xs font-semibold lg:flex">
+              <Link to="/" className={navLinkClass(isHome)}>
+                {isHome ? '• Home' : 'Home'}
+              </Link>
+              <Link to="/courses" className={navLinkClass(pathname.startsWith('/courses'))}>
+                Courses
+              </Link>
+              <Link
+                to="/learning-guide"
+                className={navLinkClass(pathname.startsWith('/learning-guide'))}
+              >
+                Learning Guide
+              </Link>
+              <Link to="/pricing" className={navLinkClass(isPricing)}>
+                {isPricing ? '• Pricing' : 'Pricing'}
+              </Link>
+              <Link to="/knowmili-business" className={navLinkClass(isBusiness)}>
+                {isBusiness ? '• Knowmili Business' : 'Knowmili Business'}
+              </Link>
+            </nav>
 
-                {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 rounded-2xl  -black/10 bg-white p-1.5 shadow-xl shadow-black/10">
-                    <Link
-                      to={`/${user.id}/dashboard`}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#11183C] hover:bg-[#F6FDE8] hover:text-[#000000]"
-                    >
-                      <LayoutDashboard className="h-4 w-4 text-[#000000]" />
-                      <span>My Dashboard</span>
-                    </Link>
-
-                    <Link
-                      to={`/${user.id}/dashboard/settings`}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#11183C] hover:bg-[#F6FDE8] hover:text-[#000000]"
-                    >
-                      <Settings className="h-4 w-4 text-[#5A6282]" />
-                      <span>Settings</span>
-                    </Link>
-
-                    <div className="my-1 -t -slate-100" />
-
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {user ? (
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="hidden items-center gap-1 sm:flex">
+                    <EconomyPills userId={user.id} wallet={wallet} />
+                  </div>
+                  <div className="relative">
                     <button
                       type="button"
-                      onClick={() => {
-                        logout();
-                        setMenuOpen(false);
-                        void navigate('/');
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#EA596F] hover:bg-rose-50"
+                      onClick={() => setMenuOpen((open) => !open)}
+                      className="inline-flex items-center gap-2 rounded-xl  -black/15 bg-[#F6FDE8] py-1.5 pr-3 pl-2 text-sm font-bold text-[#11183C] shadow-md shadow-black/5 transition hover: hover:bg-[#F6FDE8]"
                     >
-                      <LogOut className="h-4 w-4" />
-                      <span>Logout</span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#000000] to-[#0B5FFF] text-[11px] font-extrabold text-white">
+                        {initials || 'U'}
+                      </span>
+                      <span className="hidden max-w-[9rem] truncate xl:inline">
+                        Hello, {user.displayName}
+                      </span>
+                      <ChevronDown className="hidden h-4 w-4 text-[#000000] sm:block" />
                     </button>
-                  </div>
-                )}
-              </div>
-              </div>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  asChild
-                  className="rounded-xl -slate-200 bg-white px-4 font-semibold text-[#11183C] hover:bg-slate-50"
-                >
-                  <Link to="/login">Log In</Link>
-                </Button>
 
-                <Button
-                  size="sm"
-                  asChild
-                  className="hidden rounded-full bg-black px-5 font-semibold text-[#ADFF2F] shadow-md shadow-black/5 transition hover:bg-neutral-900 sm:inline-flex"
-                >
-                  <Link to="/register">Get Started Free</Link>
-                </Button>
-              </>
-            )}
-          </div>
+                    {menuOpen && (
+                      <div className="absolute right-0 mt-2 w-52 rounded-2xl  -black/10 bg-white p-1.5 shadow-xl shadow-black/10">
+                        <Link
+                          to={`/${user.id}/dashboard`}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#11183C] hover:bg-[#F6FDE8] hover:text-[#000000]"
+                        >
+                          <LayoutDashboard className="h-4 w-4 text-[#000000]" />
+                          <span>My Dashboard</span>
+                        </Link>
+
+                        <Link
+                          to={`/${user.id}/dashboard/settings`}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#11183C] hover:bg-[#F6FDE8] hover:text-[#000000]"
+                        >
+                          <Settings className="h-4 w-4 text-[#5A6282]" />
+                          <span>Settings</span>
+                        </Link>
+
+                        <div className="my-1 -t -slate-100" />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            logout();
+                            setMenuOpen(false);
+                            void navigate('/');
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#EA596F] hover:bg-rose-50"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          <span>Logout</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="rounded-xl -slate-200 bg-white px-4 font-semibold text-[#11183C] hover:bg-slate-50"
+                  >
+                    <Link to="/login">Log In</Link>
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    asChild
+                    className="hidden rounded-full bg-black px-5 font-semibold text-[#ADFF2F] shadow-md shadow-black/5 transition hover:bg-neutral-900 sm:inline-flex"
+                  >
+                    <Link to="/register">Get Started Free</Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
 
           {user && (
@@ -223,9 +234,7 @@ export function StudentLayout() {
         </div>
       </header>
 
-      <main className="flex-1">
-        <Outlet />
-      </main>
+      <main className="flex-1">{children ?? <Outlet />}</main>
     </div>
   );
 }

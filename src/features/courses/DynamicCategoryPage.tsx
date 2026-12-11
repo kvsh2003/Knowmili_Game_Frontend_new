@@ -312,13 +312,45 @@ export function DynamicCategoryPage() {
     })
     .sort((a, b) => (Number(a.displayOrder) || 9999) - (Number(b.displayOrder) || 9999));
 
-  if (!user && !loadingPage && !pageConfig && !matchedCourseCategory && alphabetCardsForPage.length === 0) {
+  if (
+    !user &&
+    !loadingPage &&
+    !loadingAlphabets &&
+    !pageConfig &&
+    !matchedCourseCategory &&
+    alphabetCardsForPage.length === 0
+  ) {
     return <Navigate to={`/login?redirect=${encodeURIComponent(pathname)}`} replace />;
   }
 
   const hasContent = Boolean(pageConfig || matchedCourseCategory || alphabetCardsForPage.length > 0);
-  if ((loadingPage && loadingAlphabets) || !hasContent) {
-    return <div className="min-h-[70vh] w-full bg-white" data-dynamic-route={pathname} />;
+  if (!hasContent && (loadingPage || loadingAlphabets)) {
+    return (
+      <div
+        className="mx-auto flex min-h-[60vh] max-w-4xl items-center justify-center px-4 text-sm font-bold text-neutral-600"
+        data-dynamic-route={pathname}
+      >
+        Loading course tracks...
+      </div>
+    );
+  }
+  if (!hasContent) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center" data-dynamic-route={pathname}>
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h1 className="text-2xl font-extrabold text-[#11183C]">No Published Course Found</h1>
+          <p className="mt-2 text-sm text-[#5A6282]">
+            There are no published levels or tracks for this route yet.
+          </p>
+          <Link
+            to="/courses"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-black px-5 py-2.5 text-xs font-extrabold text-[#ADFF2F]"
+          >
+            Back to Courses
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const effectiveWelcome =

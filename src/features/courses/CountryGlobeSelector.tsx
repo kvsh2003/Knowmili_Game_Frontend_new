@@ -5,6 +5,7 @@ export interface GlobeCountryItem {
   name: string;
   nativeName: string;
   tagline: string;
+  flagEmoji?: string;
   isLocked: boolean;
   publishedCount: number;
 }
@@ -16,6 +17,8 @@ interface CountryGlobeSelectorProps {
 }
 
 const COUNTRY_FLAGS: Record<string, string> = {
+  LK: '🇱🇰',
+  SL: '🇱🇰',
   JP: '🇯🇵',
   KR: '🇰🇷',
   DE: '🇩🇪',
@@ -26,9 +29,12 @@ const COUNTRY_FLAGS: Record<string, string> = {
   US: '🇺🇸',
   SG: '🇸🇬',
   FR: '🇫🇷',
+  IN: '🇮🇳',
+  NZ: '🇳🇿',
 };
 
-function getFlag(code: string) {
+function getFlag(code: string, customFlag?: string) {
+  if (customFlag && customFlag.trim()) return customFlag.trim();
   return COUNTRY_FLAGS[code.toUpperCase()] ?? '🌏';
 }
 
@@ -72,6 +78,7 @@ export function CountryGlobeSelector({
   const [showGlobe, setShowGlobe] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(min-width: 1024px)');
     const sync = () => setShowGlobe(media.matches);
     sync();
@@ -193,7 +200,7 @@ export function CountryGlobeSelector({
         ctx.font = `${Math.round(flagSize * 1.25)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(getFlag(item.country.code), px, py);
+        ctx.fillText(getFlag(item.country.code, item.country.flagEmoji), px, py);
 
         ctx.shadowColor = 'transparent';
         ctx.shadowBlur = 0;
@@ -277,9 +284,11 @@ export function CountryGlobeSelector({
 
         {/* Reference-style Pill Bar showing Selected Country */}
         {selectedCountry && (
-          <div className="mt-7 flex max-w-md items-center justify-between gap-3 rounded-full  -black/15 bg-white p-1.5 pl-4 shadow-md shadow-black/5">
+          <div className="mt-7 flex max-w-md items-center justify-between gap-3 rounded-full border border-black/15 bg-white p-1.5 pl-4 shadow-md shadow-black/5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-2xl leading-none">{getFlag(selectedCountry.code)}</span>
+              <span className="text-2xl leading-none">
+                {getFlag(selectedCountry.code, selectedCountry.flagEmoji)}
+              </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-black">
                   {selectedCountry.name}{' '}
@@ -320,12 +329,21 @@ export function CountryGlobeSelector({
                   isSelected
                     ? 'bg-black text-[#ADFF2F]'
                     : isOpen
-                      ? ' -black/15 bg-white text-black hover:bg-[#ADFF2F]/30'
+                      ? 'border border-black/15 bg-white text-black hover:bg-[#ADFF2F]/30'
                       : 'cursor-not-allowed bg-neutral-100 text-neutral-400'
                 }`}
               >
-                <span>{getFlag(country.code)}</span>
+                <span>{getFlag(country.code, country.flagEmoji)}</span>
                 <span>{country.code}</span>
+                {isOpen && country.publishedCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
+                      isSelected ? 'bg-[#ADFF2F] text-black' : 'bg-[#F6FDE8] text-black'
+                    }`}
+                  >
+                    {country.publishedCount}
+                  </span>
+                )}
               </button>
             );
           })}
