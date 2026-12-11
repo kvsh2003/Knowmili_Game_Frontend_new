@@ -1,35 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Copy, Edit3, Plus, Route, Search, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
+import {
+  broadcastLearningPathUpdate,
+  subscribeLearningPathUpdates,
+  type LearningPathNode,
+  type LearningPathRecord,
+} from '@/features/learning-guide/learningPathShared';
 
-export interface LearningPathNode {
-  id: string;
-  levelNumber: number;
-  title: string;
-  nodeType: 'lesson' | 'theory' | 'listening' | 'kanji' | 'practice' | 'checkpoint';
-  nodeIcon?: string;
-  xp: number;
-  nodeColor: string;
-  offsetPx: number;
-}
-
-export interface LearningPathRecord {
-  id: string;
-  title: string;
-  description?: string;
-  categoryId?: string;
-  categoryTitle?: string;
-  subCategoryId?: string;
-  subCategoryTitle?: string;
-  themeColor: string;
-  accentColor: string;
-  nodes: LearningPathNode[];
-  isTemplate?: boolean;
-  status: string;
-}
+export type { LearningPathNode, LearningPathRecord };
 
 export function AdminAllLearningPathsPage() {
   const navigate = useNavigate();
@@ -39,12 +21,22 @@ export function AdminAllLearningPathsPage() {
 
   const { data: allPaths = [], isLoading } = useQuery<LearningPathRecord[]>({
     queryKey: ['admin-learning-paths'],
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: async () => {
-      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/learning-paths`);
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/learning-paths`, {
+        cache: 'no-store',
+      });
       if (!res.ok) throw new Error('Failed to load learning paths');
       return (await res.json()) as LearningPathRecord[];
     },
   });
+
+  useEffect(() => {
+    return subscribeLearningPathUpdates(() => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-learning-paths'] });
+    });
+  }, [queryClient]);
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -57,6 +49,7 @@ export function AdminAllLearningPathsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin-learning-paths'] });
       void queryClient.invalidateQueries({ queryKey: ['catalog-learning-paths'] });
+      broadcastLearningPathUpdate();
     },
   });
 

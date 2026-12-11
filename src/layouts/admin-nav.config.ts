@@ -27,9 +27,11 @@ import {
 } from 'lucide-react';
 
 export interface AdminNavChild {
+  id?: string;
   label: string;
-  to: string;
+  to?: string;
   planned?: boolean;
+  children?: AdminNavChild[];
 }
 
 export interface AdminNavGroupItem {
@@ -84,6 +86,18 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
           { label: 'All Courses', to: '/admin/all-courses' },
           { label: 'Country Management', to: '/admin/country-management' },
           { label: 'Course Categories', to: '/admin/course-categories' },
+          {
+            id: 'foundation-level-management',
+            label: 'Foundation Level Management',
+            children: [
+              { label: 'Alphabet Practice', to: '/admin/foundation/alphabet-practice' },
+              {
+                label: 'Alphabet Lesson Arranger',
+                to: '/admin/foundation/alphabet-lesson-arranger',
+              },
+              { label: 'Reading Practice', to: '/admin/foundation/reading-practice' },
+            ],
+          },
           { label: 'Course Levels / Sub-Categories', to: '/admin/course-levels' },
           { label: 'Exam Management', to: '/admin/exam-management' },
           { label: 'Theory Management', to: '/admin/theory-management' },
@@ -96,6 +110,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'All Learning Paths', to: '/admin/all-learning-paths' },
           { label: 'Create Learning Path', to: '/admin/create-learning-path' },
+          { label: 'Learning Path Organizer', to: '/admin/learning-path-organizer' },
           { label: 'Path Templates', to: '/admin/path-templates' },
         ],
       },
@@ -122,7 +137,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
           { label: 'Vocabulary Bank', to: '/admin/vocabulary-bank' },
           { label: 'Kanji Bank', to: '/admin/kanji-bank' },
           { label: 'Alphabet Bank', to: '/admin/alphabet-bank' },
-          { label: 'Technical Glossary', to: '/admin/technical-glossary' },
         ],
       },
       {

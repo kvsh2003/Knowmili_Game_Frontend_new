@@ -13,6 +13,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { env } from '@/config/env';
+import { HeartPracticeHub } from '@/features/economy/HeartPracticeHub';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface StartedCourseItem {
@@ -222,7 +223,9 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
         </Link>
       </div>
 
-      {section === 'courses' ? (
+      {section === 'practice' ? (
+        <HeartPracticeHub uid={uid} />
+      ) : section === 'courses' ? (
         startedCourses.length === 0 ? (
           <div className="rounded-2xl  -dashed -neutral-200 bg-white p-10 text-center space-y-3">
             <h2 className="text-lg font-extrabold text-black">
@@ -274,13 +277,21 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
                     </div>
                   </div>
 
-                  <Link
-                    to={`/${uid}/exam/${course.subCategoryId}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:underline"
-                  >
-                    <span>Continue Course</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <Link
+                      to={`/${uid}/exam/${course.subCategoryId}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:underline"
+                    >
+                      <span>Continue Course</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <Link
+                      to={`/${uid}/dashboard/guide?subCategoryId=${encodeURIComponent(course.subCategoryId)}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F6FDE8] px-2.5 py-1 text-[11px] font-extrabold text-black hover:bg-[#ADFF2F]/50"
+                    >
+                      <span>Learning Path</span>
+                    </Link>
+                  </div>
                 </div>
               );
             })}

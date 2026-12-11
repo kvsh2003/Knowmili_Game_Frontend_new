@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -8,12 +8,26 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Flame,
   Gamepad2,
+  Pin,
   Plus,
+  Snowflake,
   Sparkles,
+  Target,
   Trophy,
+  X,
 } from 'lucide-react';
 import { env } from '@/config/env';
+import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
+import { StreakCalendarModal } from '@/features/economy/StreakCalendarModal';
+import { useEconomyWallet } from '@/features/economy/economyShared';
+import {
+  getToneBadgeClasses,
+  resolveNotificationDestination,
+  useStudentNotifications,
+  type StudentNotificationItem,
+} from '@/features/notifications/notificationsShared';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface StartedCourseItem {
@@ -30,11 +44,21 @@ interface ProfileData {
 }
 
 export function UserDashboardPage() {
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const uid = user?.id ?? 'user';
   const firstName = (user?.displayName ?? 'John Doe').split(' ')[0] || 'Learner';
 
-  const [notificationsCleared, setNotificationsCleared] = useState(false);
+  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const [economyModalOpen, setEconomyModalOpen] = useState(false);
+  const { wallet: economyWallet, countdownSeconds, applyWallet } = useEconomyWallet(user?.id);
+  const {
+    feed: notificationsFeed,
+    recordClick: recordNotificationClick,
+    dismissOne: dismissNotificationItem,
+    clearAll: clearAllDashboardNotifications,
+    restoreDismissed: restoreDismissedNotifications,
+  } = useStudentNotifications(user?.id);
   const [tasks, setTasks] = useState([
     {
       id: 't1',
@@ -80,10 +104,43 @@ export function UserDashboardPage() {
     },
   });
 
-  const dailyGoalXp = profile?.dailyGoalXp ?? 30;
+  const { streak } = economyWallet;
+  const dailyGoalXp = streak.dailyGoalXp || profile?.dailyGoalXp || 20;
   const targetTrack = (profile?.targetTrack ?? 'JLPT_N5').replace(/_/g, ' ');
   const completedTasks = tasks.filter((t) => t.done).length;
-  const dailyPercent = Math.min(100, Math.round(((completedTasks + 1) / (tasks.length + 1)) * 100));
+  const dailyPercent = Math.min(
+    100,
+    Math.round((streak.todayXp / Math.max(1, dailyGoalXp)) * 100),
+  );
+
+  // Build real 7-day rolling week strip ending today (or Mon-Sun of current week)
+  const currentWeekDays = useMemo(() => {
+    const activeSet = new Set(streak.activeDates);
+    const frozenSet = new Set(streak.frozenDates);
+    const now = new Date();
+    // Monday-based week
+    const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
+    const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    return labels.map((lbl, idx) => {
+      const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${d}`;
+      return {
+        label: lbl,
+        dayNum: dt.getDate(),
+        dateKey: key,
+        isToday: key === streak.todayKey,
+        isActive: activeSet.has(key),
+        isFrozen: frozenSet.has(key),
+        xp: streak.dailyXpByDate[key] ?? 0,
+      };
+    });
+  }, [streak.activeDates, streak.dailyXpByDate, streak.frozenDates, streak.todayKey]);
 
   const toggleTask = (id: string) => {
     setTasks((prev) =>
@@ -167,45 +224,125 @@ export function UserDashboardPage() {
 
       {/* Middle Bento Row */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Notifications */}
+        {/* Notifications (Live Controlled from /admin/notifications) */}
         <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-black">Notifications</h2>
-            <button
-              type="button"
-              onClick={() => setNotificationsCleared(true)}
-              className="text-[11px] font-bold text-neutral-500 hover:text-black"
-            >
-              Clear
-            </button>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold text-black">Notifications</h2>
+              {notificationsFeed.enabled &&
+                notificationsFeed.channels.dashboardCard &&
+                notificationsFeed.dashboardItems.filter((n) => !n.isRead).length > 0 && (
+                  <span className="rounded-full bg-[#ADFF2F] px-2 py-0.5 text-[10px] font-black text-black">
+                    {notificationsFeed.dashboardItems.filter((n) => !n.isRead).length} new
+                  </span>
+                )}
+            </div>
+
+            {notificationsFeed.enabled &&
+              notificationsFeed.channels.dashboardCard &&
+              notificationsFeed.dashboardItems.some((n) => n.dismissible) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void clearAllDashboardNotifications(
+                      notificationsFeed.dashboardItems
+                        .filter((n) => n.dismissible)
+                        .map((n) => n.id),
+                    )
+                  }
+                  className="text-[11px] font-bold text-neutral-500 hover:text-black"
+                >
+                  Clear
+                </button>
+              )}
           </div>
 
-          {notificationsCleared ? (
+          {!notificationsFeed.enabled || !notificationsFeed.channels.dashboardCard ? (
+            <div className="mt-6 rounded-xl bg-neutral-50 p-4 text-center text-xs font-semibold text-neutral-500">
+              Dashboard notifications are currently muted by administrator settings.
+            </div>
+          ) : notificationsFeed.dashboardItems.length === 0 ? (
             <div className="mt-6 rounded-xl bg-[#F6FDE8] p-4 text-center text-xs font-semibold text-neutral-600">
-              All caught up! No new notifications.
+              <p>All caught up! No new notifications.</p>
+              {notificationsFeed.dismissedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void restoreDismissedNotifications()}
+                  className="mt-2 rounded-full border border-neutral-300 bg-white px-3 py-1 text-[11px] font-bold text-black hover:border-black"
+                >
+                  Show recent alerts
+                </button>
+              )}
             </div>
           ) : (
-            <div className="mt-4 space-y-3">
-              <div className="rounded-xl  -[#ADFF2F] bg-[#F6FDE8] p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black">
-                    <Bell className="h-3.5 w-3.5" /> Daily Streak Active
-                  </span>
-                  <span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-bold text-[#ADFF2F]">
-                    23 Days
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-neutral-600">
-                  Complete 15 mins of {targetTrack} practice today to keep your streak.
-                </p>
-              </div>
+            <div className="mt-4 max-h-64 space-y-2.5 overflow-y-auto pr-0.5">
+              {notificationsFeed.dashboardItems.slice(0, 5).map((item: StudentNotificationItem) => {
+                const handleAction = () => {
+                  void recordNotificationClick(item.id);
+                  const dest = resolveNotificationDestination(item.actionTarget, uid);
+                  if (dest.kind === 'modal') {
+                    if (dest.modal === 'STREAK_MODAL') {
+                      setStreakModalOpen(true);
+                    } else {
+                      setEconomyModalOpen(true);
+                    }
+                  } else {
+                    void navigate(dest.to);
+                  }
+                };
 
-              <div className="rounded-xl  -neutral-100 bg-neutral-50 p-3.5">
-                <p className="text-xs font-bold text-black">New {targetTrack} Mock Available</p>
-                <p className="mt-1 text-[11px] text-neutral-500">
-                  Test your listening &amp; vocabulary speed with instant feedback.
-                </p>
-              </div>
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border p-3.5 transition ${
+                      !item.isRead
+                        ? 'border-[#ADFF2F] bg-[#F6FDE8]'
+                        : 'border-neutral-100 bg-neutral-50'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAction}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-black">
+                            {item.pinned ? (
+                              <Pin className="h-3.5 w-3.5 shrink-0" />
+                            ) : (
+                              <Bell className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span className="truncate">{item.title}</span>
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${getToneBadgeClasses(
+                              item.tone,
+                            )}`}
+                          >
+                            {item.badge}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-neutral-600">{item.description}</p>
+                        <span className="mt-1.5 inline-block text-[11px] font-extrabold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-2">
+                          {item.actionLabel} →
+                        </span>
+                      </button>
+
+                      {item.dismissible && (
+                        <button
+                          type="button"
+                          onClick={() => void dismissNotificationItem(item.id)}
+                          aria-label={`Dismiss ${item.title}`}
+                          className="rounded-md p-1 text-neutral-400 hover:bg-black/5 hover:text-black"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -259,36 +396,81 @@ export function UserDashboardPage() {
           </div>
         </div>
 
-        {/* Weekly Study Schedule */}
+        {/* Live Weekly Streak Calendar & Streak Freeze Card */}
         <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-black">Study Schedule</h2>
-            <Calendar className="h-4 w-4 text-neutral-500" />
+            <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-black">
+              <Flame className="h-4 w-4 fill-[#FF7A00] text-[#FF7A00]" />
+              <span>Streak Calendar ({streak.currentStreak}d)</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => setStreakModalOpen(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B5FFF] hover:underline"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              <span>Full Month</span>
+            </button>
           </div>
 
           <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px]">
-            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-              <div
-                key={`${d}-${i}`}
-                className={`rounded-xl py-2 font-bold ${
-                  i === 4 ? 'bg-[#ADFF2F] text-black' : 'bg-neutral-50 text-neutral-600'
-                }`}
-              >
-                <div>{d}</div>
-                <div className="mt-0.5 text-[10px] opacity-75">{14 + i}</div>
-              </div>
-            ))}
+            {currentWeekDays.map((d) => {
+              let cls = 'bg-neutral-50 text-neutral-600';
+              if (d.isActive) {
+                cls = 'bg-[#FF7A00] text-white font-black shadow-2xs';
+              } else if (d.isFrozen) {
+                cls = 'bg-sky-100 text-sky-800 font-black ring-1 ring-sky-300';
+              } else if (d.isToday) {
+                cls = 'bg-[#ADFF2F] text-black font-black';
+              }
+              return (
+                <button
+                  key={d.dateKey}
+                  type="button"
+                  onClick={() => setStreakModalOpen(true)}
+                  title={
+                    d.isActive
+                      ? `${d.dateKey}: Active (${d.xp} XP)`
+                      : d.isFrozen
+                        ? `${d.dateKey}: Protected by Streak Freeze`
+                        : d.dateKey
+                  }
+                  className={`rounded-xl py-2 font-bold transition hover:scale-105 ${cls}`}
+                >
+                  <div>{d.label}</div>
+                  <div className="mt-0.5 text-[10px] opacity-85">{d.dayNum}</div>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-xs">
-              <span className="font-bold text-black">Kanji &amp; Kana Sprint</span>
-              <span className="text-[11px] font-semibold text-neutral-500">15 mins</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-xs">
-              <span className="font-bold text-black">Listening Mock Drill</span>
-              <span className="text-[11px] font-semibold text-neutral-500">20 mins</span>
-            </div>
+          <div className="mt-4 space-y-2">
+            <button
+              type="button"
+              onClick={() => setStreakModalOpen(true)}
+              className="flex w-full items-center justify-between rounded-xl bg-sky-50 px-3 py-2.5 text-xs transition hover:bg-sky-100"
+            >
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-sky-900">
+                <Snowflake className="h-3.5 w-3.5 text-sky-600" />
+                Streak Freeze Shield
+              </span>
+              <span className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-black text-sky-800">
+                {streak.streakFreezes}/{streak.maxStreakFreezes} Equipped
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStreakModalOpen(true)}
+              className="flex w-full items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-xs transition hover:bg-neutral-100"
+            >
+              <span className="inline-flex items-center gap-1.5 font-bold text-black">
+                <Target className="h-3.5 w-3.5 text-[#58CC02]" />
+                Daily Goal ({streak.dailyGoalTier})
+              </span>
+              <span className="text-[11px] font-extrabold text-neutral-700">
+                {streak.todayXp} / {dailyGoalXp} XP
+              </span>
+            </button>
           </div>
         </div>
       </div>
@@ -368,18 +550,24 @@ export function UserDashboardPage() {
 
         {/* Progress Rings */}
         <div className="grid grid-rows-2 gap-3 lg:col-span-3">
-          <div className="flex items-center justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5">
+          <button
+            type="button"
+            onClick={() => setStreakModalOpen(true)}
+            className="flex items-center justify-between rounded-2xl  -neutral-200/70 bg-white p-4 text-left shadow-md shadow-black/5 transition hover:bg-[#F6FDE8]/40"
+          >
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                Daily Goal
+                Daily Goal ({streak.dailyGoalTier})
               </p>
-              <p className="mt-0.5 text-xl font-black text-black">{dailyPercent}%</p>
-              <p className="text-[11px] text-neutral-500">{dailyGoalXp} XP target</p>
+              <p className="mt-0.5 text-xl font-black text-black">
+                {streak.todayXp} / {dailyGoalXp} XP
+              </p>
+              <p className="text-[11px] font-semibold text-[#0B5FFF]">Tap to change goal</p>
             </div>
             <div className="flex h-12 w-12 items-center justify-center rounded-full -4 -[#ADFF2F] bg-[#F6FDE8] text-xs font-black text-black">
               {dailyPercent}%
             </div>
-          </div>
+          </button>
 
           <div className="flex items-center justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5">
             <div>
@@ -398,6 +586,28 @@ export function UserDashboardPage() {
           </div>
         </div>
       </div>
+
+      {user?.id && (
+        <>
+          <StreakCalendarModal
+            open={streakModalOpen}
+            wallet={economyWallet}
+            uid={uid}
+            onWalletUpdated={applyWallet}
+            onClose={() => setStreakModalOpen(false)}
+          />
+          <HeartsGemShopModal
+            open={economyModalOpen}
+            mode="shop"
+            wallet={economyWallet}
+            countdownSeconds={countdownSeconds}
+            uid={uid}
+            returnToPath={`/${uid}/dashboard`}
+            onWalletUpdated={applyWallet}
+            onClose={() => setEconomyModalOpen(false)}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -6,8 +6,16 @@ import { StudentHomePage } from '@/features/student-dashboard/StudentHomePage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
 import { DynamicCategoryPage } from '@/features/courses/DynamicCategoryPage';
 import { StudentExamPage } from '@/features/courses/StudentExamPage';
+import { StudentAlphabetPracticePage } from '@/features/courses/StudentAlphabetPracticePage';
+import { StudentAlphabetLessonPage } from '@/features/courses/StudentAlphabetLessonPage';
+import { StudentReadingPracticePage } from '@/features/courses/StudentReadingPracticePage';
+import { StudentTheoryLessonPage } from '@/features/courses/StudentTheoryLessonPage';
 import { UserDashboardPage } from '@/features/student-dashboard/UserDashboardPage';
 import { UserDashboardSectionPage } from '@/features/student-dashboard/UserDashboardSectionPage';
+import { StudentTheoryLibraryPage } from '@/features/student-dashboard/StudentTheoryLibraryPage';
+import { StudentVocabularyBankPage } from '@/features/student-dashboard/StudentVocabularyBankPage';
+import { StudentKanjiBankPage } from '@/features/student-dashboard/StudentKanjiBankPage';
+import { StudentLeaderboardsPage } from '@/features/student-dashboard/StudentLeaderboardsPage';
 import { UserSettingsPage } from '@/features/student-dashboard/UserSettingsPage';
 import { TeacherDashboardPage } from '@/features/teacher-dashboard/TeacherDashboardPage';
 import { GamePlayerPage } from '@/features/game-player/GamePlayerPage';
@@ -17,12 +25,16 @@ import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
 import { AdminSectionWorkspace } from '@/features/admin-dashboard/AdminSectionWorkspace';
 import { AdminCoursesPage } from '@/features/admin-courses/AdminCoursesPage';
 import { AdminCountriesPage } from '@/features/admin-courses/AdminCountriesPage';
+import { AdminAlphabetPracticePage } from '@/features/admin-courses/AdminAlphabetPracticePage';
+import { AdminAlphabetLessonArrangerPage } from '@/features/admin-courses/AdminAlphabetLessonArrangerPage';
+import { AdminReadingPracticePage } from '@/features/admin-courses/AdminReadingPracticePage';
 import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseCategoriesPage';
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
 import { AdminCourseTheoryManagementPage } from '@/features/admin-courses/AdminCourseTheoryManagementPage';
 import { AdminAllLearningPathsPage } from '@/features/admin-learning-paths/AdminAllLearningPathsPage';
 import { AdminCreateLearningPathPage } from '@/features/admin-learning-paths/AdminCreateLearningPathPage';
+import { AdminLearningPathOrganizerPage } from '@/features/admin-learning-paths/AdminLearningPathOrganizerPage';
 import { AdminPathTemplatesPage } from '@/features/admin-learning-paths/AdminPathTemplatesPage';
 import { AdminStudentsPage } from '@/features/admin-users/AdminStudentsPage';
 import { AdminEnrollmentsPage } from '@/features/admin-users/AdminEnrollmentsPage';
@@ -31,9 +43,16 @@ import { AdminStaffInvitationsPage } from '@/features/admin-users/AdminStaffInvi
 import { AdminRolesPermissionsPage } from '@/features/admin-users/AdminRolesPermissionsPage';
 import { AdminTheoryPage } from '@/features/admin-theory/AdminTheoryPage';
 import { AdminTheoryEditorPage } from '@/features/admin-theory/AdminTheoryEditorPage';
+import { AdminVocabularyBankPage } from '@/features/admin-vocabulary/AdminVocabularyBankPage';
+import { AdminKanjiBankPage } from '@/features/admin-kanji/AdminKanjiBankPage';
+import { AdminAlphabetBankPage } from '@/features/admin-alphabet-bank/AdminAlphabetBankPage';
 import { AdminTranslationsPage } from '@/features/admin-translations/AdminTranslationsPage';
 import { AdminMediaPage } from '@/features/admin-media/AdminMediaPage';
 import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudioPage';
+import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
+import { AdminWrongAnswerConfigPage } from '@/features/admin-game-studio/AdminWrongAnswerConfigPage';
+import { AdminLeaderboardsPage } from '@/features/admin-game-studio/AdminLeaderboardsPage';
+import { AdminNotificationCenterPage } from '@/features/admin-notifications/AdminNotificationCenterPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 
@@ -45,8 +64,38 @@ export const router = createBrowserRouter([
       { index: true, element: <StudentHomePage /> },
       { path: 'courses', element: <CoursesPage /> },
       { path: ':userId/courses', element: <CoursesPage /> },
+      { path: 'learning-guide', element: <LearningGuidePage /> },
+      { path: ':userId/learning-guide', element: <LearningGuidePage /> },
+      { path: 'theory', element: <StudentTheoryLibraryPage /> },
+      { path: ':userId/theory', element: <StudentTheoryLibraryPage /> },
       { path: 'exam/:subCategoryId', element: <StudentExamPage /> },
       { path: ':userId/exam/:subCategoryId', element: <StudentExamPage /> },
+      { path: 'foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
+      { path: ':userId/foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
+      {
+        path: 'foundation/alphabet/:practiceId/lesson/:characterId',
+        element: <StudentAlphabetLessonPage />,
+      },
+      {
+        path: ':userId/foundation/alphabet/:practiceId/lesson/:characterId',
+        element: <StudentAlphabetLessonPage />,
+      },
+      {
+        path: 'foundation/reading/:readingId',
+        element: <StudentReadingPracticePage />,
+      },
+      {
+        path: ':userId/foundation/reading/:readingId',
+        element: <StudentReadingPracticePage />,
+      },
+      {
+        path: 'foundation/theory/:theoryId',
+        element: <StudentTheoryLessonPage />,
+      },
+      {
+        path: ':userId/foundation/theory/:theoryId',
+        element: <StudentTheoryLessonPage />,
+      },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: '*', element: <DynamicCategoryPage /> },
@@ -69,8 +118,11 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <UserDashboardSectionPage section="courses" /> },
       { path: 'practice', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'guide', element: <GamifiedGuideDashboardPage /> },
-      { path: 'theory', element: <UserDashboardSectionPage section="theory" /> },
+      { path: 'theory', element: <StudentTheoryLibraryPage /> },
+      { path: 'vocabulary', element: <StudentVocabularyBankPage /> },
+      { path: 'kanji', element: <StudentKanjiBankPage /> },
       { path: 'mocks', element: <UserDashboardSectionPage section="mocks" /> },
+      { path: 'leaderboards', element: <StudentLeaderboardsPage /> },
       { path: 'progress', element: <UserDashboardSectionPage section="progress" /> },
       { path: 'bookmarks', element: <UserDashboardSectionPage section="bookmarks" /> },
       { path: 'achievements', element: <UserDashboardSectionPage section="achievements" /> },
@@ -193,6 +245,15 @@ export const router = createBrowserRouter([
       { path: 'courses', element: <AdminCoursesPage /> },
       { path: 'country-management', element: <AdminCountriesPage /> },
       { path: 'countries', element: <AdminCountriesPage /> },
+      { path: 'foundation/alphabet-practice', element: <AdminAlphabetPracticePage /> },
+      { path: 'alphabet-practice', element: <AdminAlphabetPracticePage /> },
+      {
+        path: 'foundation/alphabet-lesson-arranger',
+        element: <AdminAlphabetLessonArrangerPage />,
+      },
+      { path: 'alphabet-lesson-arranger', element: <AdminAlphabetLessonArrangerPage /> },
+      { path: 'foundation/reading-practice', element: <AdminReadingPracticePage /> },
+      { path: 'reading-practice', element: <AdminReadingPracticePage /> },
       { path: 'course-categories', element: <AdminCourseCategoriesPage /> },
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
@@ -201,6 +262,7 @@ export const router = createBrowserRouter([
       // Academic Management — Learning Path Builder
       { path: 'all-learning-paths', element: <AdminAllLearningPathsPage /> },
       { path: 'create-learning-path', element: <AdminCreateLearningPathPage /> },
+      { path: 'learning-path-organizer', element: <AdminLearningPathOrganizerPage /> },
       { path: 'path-templates', element: <AdminPathTemplatesPage /> },
 
       // Content Management — Theory Library
@@ -210,66 +272,9 @@ export const router = createBrowserRouter([
       { path: 'learning-guide', element: <LearningGuidePage /> },
 
       // Content Management — Knowledge Bank
-      {
-        path: 'vocabulary-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Vocabulary Bank"
-            description="Manage Japanese words, Hiragana/Katakana readings, Romaji, audio, and native meanings."
-            capabilities={[
-              'Part of speech & tags',
-              'Example sentences & audio',
-              'Reusable in flashcards & questions',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'kanji-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Kanji Bank"
-            description="Manage Kanji characters, Onyomi, Kunyomi, stroke counts, and validated stroke-order data."
-            capabilities={[
-              'Onyomi & Kunyomi readings',
-              'Stroke order & count metadata',
-              'Course level associations',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'alphabet-bank',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Alphabet Bank"
-            description="Configure foundational alphabet & character charts, pronunciation audio, and drills."
-            capabilities={[
-              'Core character & script charts',
-              'Pronunciation audio clips',
-              'Recognition & writing drills',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'technical-glossary',
-        element: (
-          <AdminSectionWorkspace
-            group="Knowledge Bank"
-            title="Technical Glossary"
-            description="Manage occupational terminology for Nursing Care, Food Service, Construction, and other SSW sectors."
-            capabilities={[
-              'Industry-tagged terms',
-              'Safety & hygiene vocabulary',
-              'Multilingual definitions',
-            ]}
-          />
-        ),
-      },
+      { path: 'vocabulary-bank', element: <AdminVocabularyBankPage /> },
+      { path: 'kanji-bank', element: <AdminKanjiBankPage /> },
+      { path: 'alphabet-bank', element: <AdminAlphabetBankPage /> },
 
       // Content Management — Translation Center
       { path: 'all-translations', element: <AdminTranslationsPage initialView="all" /> },
@@ -296,11 +301,11 @@ export const router = createBrowserRouter([
       { path: 'game-preview', element: <AdminGameStudioPage sectionTitle="Game Preview" /> },
       {
         path: 'wrong-answer-behavior',
-        element: <AdminGameStudioPage sectionTitle="Wrong Answer Behavior" />,
+        element: <AdminWrongAnswerConfigPage />,
       },
       {
         path: 'xp-hearts-streaks',
-        element: <AdminGameStudioPage sectionTitle="XP, Hearts & Streaks Configuration" />,
+        element: <AdminEconomyConfigPage />,
       },
       {
         path: 'daily-weekly-challenges',
@@ -334,14 +339,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'leaderboards',
-        element: (
-          <AdminSectionWorkspace
-            group="Challenges & Rewards"
-            title="Leaderboards"
-            description="Manage weekly leagues, opt-in privacy rules, and anti-cheat validation."
-            capabilities={['Weekly league tiers', 'Atomic XP ranking', 'Preview session isolation']}
-          />
-        ),
+        element: <AdminLeaderboardsPage />,
       },
 
       // Exam Management — Certificates
@@ -474,18 +472,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'all-announcements',
-        element: (
-          <AdminSectionWorkspace
-            group="Announcements"
-            title="All Announcements"
-            description="Publish platform-wide banners and exam schedule notices for students."
-            capabilities={[
-              'Targeted audience banners',
-              'Scheduled start/end dates',
-              'Dismissible notices',
-            ]}
-          />
-        ),
+        element: <AdminNotificationCenterPage />,
       },
       {
         path: 'subscription-plans',
@@ -521,14 +508,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'notifications',
-        element: (
-          <AdminSectionWorkspace
-            group="Notifications"
-            title="Notification Center"
-            description="Manage email templates, study reminders, and automated notification rules."
-            capabilities={['Email template editor', 'Streak reminder triggers', 'Delivery logs']}
-          />
-        ),
+        element: <AdminNotificationCenterPage />,
       },
       {
         path: 'audit-logs',

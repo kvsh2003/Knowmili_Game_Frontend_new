@@ -1,0 +1,316 @@
+import {
+  Award,
+  BookOpen,
+  Dumbbell,
+  Flame,
+  GraduationCap,
+  Headphones,
+  MessageSquare,
+  Mic,
+  Sparkles,
+  Star,
+  Target,
+  Trophy,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type LearningPathNodeType =
+  | 'lesson'
+  | 'alphabet'
+  | 'reading'
+  | 'theory'
+  | 'listening'
+  | 'kanji'
+  | 'practice'
+  | 'checkpoint';
+
+export type LearningPathContentType = 'exam_level' | 'alphabet' | 'reading' | 'theory';
+
+export interface LearningPathNode {
+  id: string;
+  levelNumber: number;
+  title: string;
+  contentType?: LearningPathContentType;
+  nodeType: LearningPathNodeType;
+  nodeIcon?: string;
+  examSubCategoryId?: string;
+  examSubCategoryTitle?: string;
+  examLevelId?: string;
+  alphabetPracticeId?: string;
+  alphabetPracticeTitle?: string;
+  alphabetSubTopicId?: string;
+  alphabetSubTopicTitle?: string;
+  readingPracticeId?: string;
+  readingPracticeTitle?: string;
+  theoryId?: string;
+  theoryTitle?: string;
+  xp: number;
+  nodeColor: string;
+  offsetPx: number;
+}
+
+export interface LearningPathRecord {
+  id: string;
+  title: string;
+  description?: string;
+  categoryId?: string;
+  categoryTitle?: string;
+  subCategoryId?: string;
+  subCategoryTitle?: string;
+  themeColor: string;
+  accentColor: string;
+  nodes: LearningPathNode[];
+  isTemplate?: boolean;
+  status: string;
+  updatedAt?: string;
+}
+
+export interface PublishedSubCategoryOption {
+  id: string;
+  title: string;
+  categoryId: string;
+  categoryTitle: string;
+  targetRoute?: string;
+}
+
+export interface LearningPathOrganizerRecord {
+  id: string;
+  categoryId: string;
+  categoryTitle: string;
+  title: string;
+  description?: string;
+  themeColor: string;
+  connectedSubCategoryIds: string[];
+  enforceSequentialLock: boolean;
+  status: string;
+  updatedAt?: string;
+}
+
+export const COLOR_PRESETS = [
+  '#000000',
+  '#58CC02',
+  '#0B5FFF',
+  '#EA596F',
+  '#F59E0B',
+  '#FF7A00',
+] as const;
+
+export const OFFSET_PRESETS = [
+  { label: 'Center', value: 0 },
+  { label: 'Left', value: -44 },
+  { label: 'Far Left', value: -72 },
+  { label: 'Right', value: 44 },
+  { label: 'Far Right', value: 72 },
+] as const;
+
+export const NODE_CONTENT_TYPE_OPTIONS: ReadonlyArray<{
+  value: LearningPathContentType;
+  label: string;
+  defaultNodeType: LearningPathNodeType;
+}> = [
+  { value: 'exam_level', label: 'Exam Level', defaultNodeType: 'lesson' },
+  { value: 'alphabet', label: 'Alphabet Practice', defaultNodeType: 'alphabet' },
+  { value: 'reading', label: 'Reading Practice (Voice)', defaultNodeType: 'reading' },
+  { value: 'theory', label: 'Theory Lesson', defaultNodeType: 'theory' },
+];
+
+export function resolveNodeContentType(
+  node: Pick<
+    LearningPathNode,
+    | 'contentType'
+    | 'nodeType'
+    | 'alphabetPracticeId'
+    | 'readingPracticeId'
+    | 'theoryId'
+  >,
+): LearningPathContentType {
+  if (
+    node.contentType === 'exam_level' ||
+    node.contentType === 'alphabet' ||
+    node.contentType === 'reading' ||
+    node.contentType === 'theory'
+  ) {
+    return node.contentType;
+  }
+  if (node.readingPracticeId || node.nodeType === 'reading') return 'reading';
+  if (node.alphabetPracticeId || node.nodeType === 'alphabet') return 'alphabet';
+  if (node.theoryId) return 'theory';
+  return 'exam_level';
+}
+
+export const NODE_TYPE_OPTIONS: Array<{ value: LearningPathNodeType; label: string }> = [
+  { value: 'lesson', label: 'Lesson / Exam' },
+  { value: 'alphabet', label: 'Alphabet Practice' },
+  { value: 'reading', label: 'Reading Practice (Voice)' },
+  { value: 'theory', label: 'Theory' },
+  { value: 'listening', label: 'Listening' },
+  { value: 'kanji', label: 'Kanji' },
+  { value: 'practice', label: 'Practice' },
+  { value: 'checkpoint', label: 'Checkpoint' },
+];
+
+export const DEFAULT_ICON_BY_NODE_TYPE: Record<LearningPathNodeType, string> = {
+  lesson: 'star',
+  alphabet: 'alphabet',
+  reading: 'mic',
+  theory: 'book',
+  listening: 'headphones',
+  kanji: 'kanji',
+  practice: 'dumbbell',
+  checkpoint: 'trophy',
+};
+
+export const NODE_ICON_OPTIONS: ReadonlyArray<{
+  key: string;
+  label: string;
+  Icon?: LucideIcon;
+  glyph?: string;
+}> = [
+  { key: 'star', label: 'Star', Icon: Star },
+  { key: 'alphabet', label: 'Alphabet', glyph: 'あ' },
+  { key: 'mic', label: 'Voice Read', Icon: Mic },
+  { key: 'book', label: 'Book', Icon: BookOpen },
+  { key: 'headphones', label: 'Audio', Icon: Headphones },
+  { key: 'kanji', label: 'Kanji', glyph: '字' },
+  { key: 'dumbbell', label: 'Practice', Icon: Dumbbell },
+  { key: 'trophy', label: 'Trophy', Icon: Trophy },
+  { key: 'flame', label: 'Flame', Icon: Flame },
+  { key: 'zap', label: 'Zap', Icon: Zap },
+  { key: 'award', label: 'Award', Icon: Award },
+  { key: 'target', label: 'Target', Icon: Target },
+  { key: 'sparkles', label: 'Sparkles', Icon: Sparkles },
+  { key: 'graduation', label: 'Grad', Icon: GraduationCap },
+  { key: 'message', label: 'Chat', Icon: MessageSquare },
+];
+
+export function resolveNodeIconKey(nodeType: LearningPathNodeType, nodeIcon?: string): string {
+  if (nodeIcon && NODE_ICON_OPTIONS.some((opt) => opt.key === nodeIcon)) {
+    return nodeIcon;
+  }
+  return DEFAULT_ICON_BY_NODE_TYPE[nodeType] ?? 'star';
+}
+
+export function LearningPathNodeIcon({
+  nodeType,
+  nodeIcon,
+  className = 'h-6 w-6 text-white',
+}: {
+  nodeType: LearningPathNodeType;
+  nodeIcon?: string;
+  className?: string;
+}) {
+  const resolvedKey = resolveNodeIconKey(nodeType, nodeIcon);
+  const matched = NODE_ICON_OPTIONS.find((opt) => opt.key === resolvedKey);
+
+  if (matched?.glyph) {
+    return <span className="text-xl font-extrabold leading-none text-current">{matched.glyph}</span>;
+  }
+
+  const IconComponent = matched?.Icon ?? Star;
+  const fillClass = resolvedKey === 'star' ? 'fill-current' : '';
+  return <IconComponent className={`${className} ${fillClass}`.trim()} />;
+}
+
+const LEARNING_PATH_SYNC_CHANNEL = 'knowmili-learning-paths-sync';
+const LEARNING_PATH_SYNC_STORAGE_KEY = 'knowmili_learning_paths_updated_at';
+const LEARNING_PATH_CUSTOM_EVENT = 'knowmili:learning-paths-updated';
+
+export function broadcastLearningPathUpdate(subCategoryId?: string): void {
+  const payload = { subCategoryId: subCategoryId ?? '', updatedAt: Date.now() };
+  try {
+    localStorage.setItem(LEARNING_PATH_SYNC_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota / test env errors
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(LEARNING_PATH_SYNC_CHANNEL);
+      channel.postMessage(payload);
+      channel.close();
+    }
+  } catch {
+    // ignore BroadcastChannel unsupported environments
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(LEARNING_PATH_CUSTOM_EVENT, { detail: payload }));
+  }
+}
+
+export function subscribeLearningPathUpdates(onUpdate: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => undefined;
+  }
+
+  let channel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(LEARNING_PATH_SYNC_CHANNEL);
+      channel.onmessage = () => onUpdate();
+    }
+  } catch {
+    channel = null;
+  }
+
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === LEARNING_PATH_SYNC_STORAGE_KEY) {
+      onUpdate();
+    }
+  };
+  const handleCustom = () => onUpdate();
+  const handleFocus = () => onUpdate();
+  const handleVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      onUpdate();
+    }
+  };
+
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener(LEARNING_PATH_CUSTOM_EVENT, handleCustom);
+  window.addEventListener('focus', handleFocus);
+  document.addEventListener('visibilitychange', handleVisibility);
+
+  return () => {
+    if (channel) {
+      channel.close();
+    }
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener('LEARNING_PATH_CUSTOM_EVENT', handleCustom);
+    window.removeEventListener(LEARNING_PATH_CUSTOM_EVENT, handleCustom);
+    window.removeEventListener('focus', handleFocus);
+    document.removeEventListener('visibilitychange', handleVisibility);
+  };
+}
+
+const LOCAL_COMPLETED_PATH_NODES_PREFIX = 'knowmili_completed_path_nodes_';
+
+export function readLocalCompletedPathNodes(userId: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(`${LOCAL_COMPLETED_PATH_NODES_PREFIX}${userId || 'guest'}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markLocalPathNodeCompleted(
+  userId: string,
+  nodeId: string,
+  subCategoryId?: string,
+): void {
+  if (typeof window === 'undefined' || !nodeId) return;
+  try {
+    const prev = readLocalCompletedPathNodes(userId);
+    const next = Array.from(new Set([...prev, nodeId]));
+    localStorage.setItem(
+      `${LOCAL_COMPLETED_PATH_NODES_PREFIX}${userId || 'guest'}`,
+      JSON.stringify(next),
+    );
+  } catch {
+    // ignore storage errors
+  }
+  broadcastLearningPathUpdate(subCategoryId);
+}

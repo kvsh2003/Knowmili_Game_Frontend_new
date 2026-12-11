@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  CheckCheck,
   ChevronDown,
   ChevronRight,
   LogOut,
@@ -14,6 +15,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { env } from '@/config/env';
 import { ADMIN_NAV_SECTIONS } from './admin-nav.config';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -35,9 +37,37 @@ export function AdminLayout() {
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [darkMode, setDarkMode] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [readAdminNotifIds, setReadAdminNotifIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('knowmili_admin_nav_notif_read');
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [dismissedAdminNotifIds, setDismissedAdminNotifIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('knowmili_admin_nav_notif_dismissed');
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [studioSummary, setStudioSummary] = useState<{
+    categoriesCount: number;
+    subCategoriesCount: number;
+    leagueStudentsCount: number;
+  }>({
+    categoriesCount: 0,
+    subCategoriesCount: 0,
+    leagueStudentsCount: 0,
+  });
+  const adminNotifRef = useRef<HTMLDivElement | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     dashboard: true,
     'course-management': true,
+    'foundation-level-management': true,
     'question-bank': true,
     'game-studio': true,
   });
@@ -54,6 +84,79 @@ export function AdminLayout() {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
+  useEffect(() => {
+    setNotificationsOpen(false);
+    setQuickCreateOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (adminNotifRef.current && !adminNotifRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    if (!accessToken || typeof fetch !== 'function') return;
+    let active = true;
+    const base = env.VITE_API_BASE_URL;
+    void Promise.allSettled([
+      fetch(`${base}/catalog/course-categories`, { cache: 'no-store' }),
+      fetch(`${base}/catalog/sub-categories`, { cache: 'no-store' }),
+      fetch(`${base}/admin/leaderboards`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+    ]).then(async ([catsRes, subsRes, lbRes]) => {
+      if (!active) return;
+      const parseCount = async (res: PromiseSettledResult<Response>): Promise<number> => {
+        if (res.status === 'fulfilled' && res.value.ok) {
+          try {
+            const data = (await res.value.json()) as unknown;
+            return Array.isArray(data) ? data.length : 0;
+          } catch {
+            return 0;
+          }
+        }
+        return 0;
+      };
+      const [categoriesCount, subCategoriesCount] = await Promise.all([
+        parseCount(catsRes),
+        parseCount(subsRes),
+      ]);
+      let leagueStudentsCount = 0;
+      if (lbRes.status === 'fulfilled' && lbRes.value.ok) {
+        try {
+          const lbData = (await lbRes.value.json()) as {
+            students?: unknown[];
+          };
+          leagueStudentsCount = Array.isArray(lbData.students) ? lbData.students.length : 0;
+        } catch {
+          leagueStudentsCount = 0;
+        }
+      }
+      if (active) {
+        setStudioSummary({ categoriesCount, subCategoriesCount, leagueStudentsCount });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
   if (!accessToken || !user) {
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
@@ -68,6 +171,55 @@ export function AdminLayout() {
     .map((segment) => segment.replace(/-/g, ' '));
 
   const q = sidebarQuery.trim().toLowerCase();
+
+  const persistAdminRead = (ids: string[]) => {
+    setReadAdminNotifIds(ids);
+    try {
+      localStorage.setItem('knowmili_admin_nav_notif_read', JSON.stringify(ids));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const persistAdminDismissed = (ids: string[]) => {
+    setDismissedAdminNotifIds(ids);
+    try {
+      localStorage.setItem('knowmili_admin_nav_notif_dismissed', JSON.stringify(ids));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const adminNotifications = [
+    {
+      id: 'admin-leagues-live',
+      title: 'Weekly Leagues Live Status',
+      description: `${studioSummary.leagueStudentsCount} registered student${studioSummary.leagueStudentsCount === 1 ? '' : 's'} active across Weekly Leagues.`,
+      badge: 'Leagues',
+      to: '/admin/leaderboards',
+    },
+    {
+      id: 'admin-catalog-status',
+      title: 'Course Catalog Overview',
+      description: `${studioSummary.categoriesCount} course categories and ${studioSummary.subCategoriesCount} sub-categories configured.`,
+      badge: 'Catalog',
+      to: '/admin/course-categories',
+    },
+    {
+      id: 'admin-economy-rules',
+      title: 'Hearts, Gems & Streak Engine',
+      description: 'Review auto-refill timers, Gem shop prices, and Daily XP Streak settings.',
+      badge: 'Economy',
+      to: '/admin/xp-hearts-streaks',
+    },
+  ];
+
+  const visibleAdminNotifications = adminNotifications.filter(
+    (item) => !dismissedAdminNotifIds.includes(item.id),
+  );
+  const unreadAdminCount = visibleAdminNotifications.filter(
+    (item) => !readAdminNotifIds.includes(item.id),
+  ).length;
 
   return (
     <div
@@ -135,7 +287,11 @@ export function AdminLayout() {
               if (!q) return true;
               return (
                 item.label.toLowerCase().includes(q) ||
-                item.children.some((c) => c.label.toLowerCase().includes(q))
+                item.children.some(
+                  (c) =>
+                    c.label.toLowerCase().includes(q) ||
+                    (c.children ?? []).some((sub) => sub.label.toLowerCase().includes(q)),
+                )
               );
             });
             if (visibleItems.length === 0) return null;
@@ -152,7 +308,10 @@ export function AdminLayout() {
                   {visibleItems.map((item) => {
                     const Icon = item.Icon;
                     const isOpen = Boolean(openGroups[item.id]) || Boolean(q);
-                    const firstTarget = item.children[0]?.to ?? '/admin/dashboard';
+                    const firstTarget =
+                      item.children[0]?.to ??
+                      item.children[0]?.children?.[0]?.to ??
+                      '/admin/dashboard';
 
                     return (
                       <div key={item.id}>
@@ -193,23 +352,93 @@ export function AdminLayout() {
                         {!collapsed && isOpen && (
                           <div className="mt-1 ml-4 space-y-0.5 -l -slate-800 pl-3">
                             {item.children
-                              .filter((c) => !q || c.label.toLowerCase().includes(q))
-                              .map((child) => (
-                                <NavLink
-                                  key={child.label}
-                                  to={child.to}
-                                  onClick={() => setMobileOpen(false)}
-                                  className={({ isActive }) =>
-                                    `flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                                      isActive
-                                        ? 'bg-[#000000] text-white'
-                                        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
-                                    }`
-                                  }
-                                >
-                                  <span className="truncate">{child.label}</span>
-                                </NavLink>
-                              ))}
+                              .filter(
+                                (c) =>
+                                  !q ||
+                                  c.label.toLowerCase().includes(q) ||
+                                  (c.children ?? []).some((sub) =>
+                                    sub.label.toLowerCase().includes(q),
+                                  ),
+                              )
+                              .map((child) => {
+                                if (child.children && child.children.length > 0) {
+                                  const subGroupId = child.id ?? child.label;
+                                  const hasActiveSub = child.children.some(
+                                    (sub) => sub.to && location.pathname.startsWith(sub.to),
+                                  );
+                                  const isSubOpen =
+                                    Boolean(openGroups[subGroupId]) || hasActiveSub || Boolean(q);
+                                  const visibleSubChildren = child.children.filter(
+                                    (sub) =>
+                                      !q ||
+                                      child.label.toLowerCase().includes(q) ||
+                                      sub.label.toLowerCase().includes(q),
+                                  );
+
+                                  return (
+                                    <div key={subGroupId} className="py-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleGroup(subGroupId)}
+                                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                                          hasActiveSub
+                                            ? 'bg-slate-800/90 text-[#ADFF2F]'
+                                            : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                                        }`}
+                                      >
+                                        <span className="truncate">{child.label}</span>
+                                        {isSubOpen ? (
+                                          <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
+                                        ) : (
+                                          <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" />
+                                        )}
+                                      </button>
+
+                                      {isSubOpen && (
+                                        <div className="mt-0.5 ml-3 space-y-0.5 pl-2.5">
+                                          {visibleSubChildren.map((sub) =>
+                                            sub.to ? (
+                                              <NavLink
+                                                key={sub.label}
+                                                to={sub.to}
+                                                onClick={() => setMobileOpen(false)}
+                                                className={({ isActive }) =>
+                                                  `flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                                                    isActive
+                                                      ? 'bg-[#000000] text-[#ADFF2F] font-bold'
+                                                      : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+                                                  }`
+                                                }
+                                              >
+                                                <span className="truncate">{sub.label}</span>
+                                              </NavLink>
+                                            ) : null,
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                }
+
+                                if (!child.to) return null;
+
+                                return (
+                                  <NavLink
+                                    key={child.label}
+                                    to={child.to}
+                                    onClick={() => setMobileOpen(false)}
+                                    className={({ isActive }) =>
+                                      `flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                                        isActive
+                                          ? 'bg-[#000000] text-white'
+                                          : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+                                      }`
+                                    }
+                                  >
+                                    <span className="truncate">{child.label}</span>
+                                  </NavLink>
+                                );
+                              })}
                           </div>
                         )}
                       </div>
@@ -339,13 +568,167 @@ export function AdminLayout() {
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            <button
-              type="button"
-              aria-label="Admin notifications"
-              className="flex h-9 w-9 items-center justify-center rounded-xl  -slate-200 text-slate-600 hover:bg-slate-100"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
+            <div ref={adminNotifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickCreateOpen(false);
+                  setNotificationsOpen((prev) => !prev);
+                }}
+                aria-label="Admin notifications"
+                aria-expanded={notificationsOpen}
+                aria-haspopup="dialog"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                  notificationsOpen
+                    ? 'bg-black text-[#ADFF2F]'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadAdminCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ADFF2F] px-1 text-[10px] font-black text-black">
+                    {unreadAdminCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Admin notifications list"
+                  className="absolute top-full right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl shadow-black/15 sm:w-96"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-extrabold text-slate-900">
+                        Studio Notifications
+                      </h3>
+                      {unreadAdminCount > 0 && (
+                        <span className="rounded-full bg-[#ADFF2F] px-2 py-0.5 text-[10px] font-black text-black">
+                          {unreadAdminCount} new
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {unreadAdminCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            persistAdminRead(
+                              Array.from(
+                                new Set([
+                                  ...readAdminNotifIds,
+                                  ...visibleAdminNotifications.map((n) => n.id),
+                                ]),
+                              ),
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-black"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" />
+                          <span>Mark read</span>
+                        </button>
+                      )}
+                      {visibleAdminNotifications.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            persistAdminDismissed(
+                              Array.from(
+                                new Set([
+                                  ...dismissedAdminNotifIds,
+                                  ...visibleAdminNotifications.map((n) => n.id),
+                                ]),
+                              ),
+                            )
+                          }
+                          className="text-[11px] font-bold text-slate-500 hover:text-rose-600"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {visibleAdminNotifications.length === 0 ? (
+                    <div className="px-5 py-7 text-center">
+                      <p className="text-xs font-extrabold text-slate-900">All caught up!</p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        No unread studio alerts right now.
+                      </p>
+                      {dismissedAdminNotifIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => persistAdminDismissed([])}
+                          className="mt-3 rounded-full border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:border-black hover:text-black"
+                        >
+                          Restore alerts
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                      {visibleAdminNotifications.map((item) => {
+                        const isUnread = !readAdminNotifIds.includes(item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            className={`flex items-start justify-between gap-2 px-4 py-3 transition hover:bg-slate-50 ${
+                              isUnread ? 'bg-[#F6FDE8]/55' : 'bg-white'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!readAdminNotifIds.includes(item.id)) {
+                                  persistAdminRead([...readAdminNotifIds, item.id]);
+                                }
+                                setNotificationsOpen(false);
+                                void navigate(item.to);
+                              }}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <div className="flex items-center gap-2">
+                                {isUnread && (
+                                  <span className="h-2 w-2 shrink-0 rounded-full bg-black" />
+                                )}
+                                <p className="truncate text-xs font-extrabold text-slate-900">
+                                  {item.title}
+                                </p>
+                                <span className="ml-auto shrink-0 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-[#ADFF2F]">
+                                  {item.badge}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[11px] text-slate-600">{item.description}</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                persistAdminDismissed([...dismissedAdminNotifIds, item.id])
+                              }
+                              aria-label={`Dismiss ${item.title}`}
+                              className="rounded-md p-1 text-slate-400 hover:bg-slate-200/60 hover:text-black"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5">
+                    <Link
+                      to="/admin/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="block text-center text-[11px] font-extrabold text-black hover:underline"
+                    >
+                      Open Notification Command Center →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="hidden items-center gap-2 rounded-xl  -slate-200 px-2.5 py-1 md:flex">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#000000] text-[11px] font-extrabold text-white">

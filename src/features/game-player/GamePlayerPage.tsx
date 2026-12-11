@@ -1,8 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Heart, Sparkles, X, XCircle } from 'lucide-react';
+import { BookOpen, CheckCircle2, Gem, Heart, RotateCcw, Sparkles, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
+import {
+  deductEconomyHeart,
+  formatCountdownMmSs,
+  rewardEconomyGems,
+  useEconomyWallet,
+} from '@/features/economy/economyShared';
 import { getQuestionRenderer } from '@/features/question-renderers/registry';
+import { useAuthStore } from '@/stores/auth.store';
 
 interface DemoStep {
   id: string;
@@ -60,10 +68,26 @@ const DEMO_STEPS: DemoStep[] = [
 
 export function GamePlayerPage() {
   const { lessonId } = useParams();
-  const [stepIndex, setStepIndex] = useState(0);
+  const authUser = useAuthStore((s) => s.user);
+  const uid = authUser?.id ?? '';
+  const {
+    wallet: economyWallet,
+    countdownSeconds,
+    isLoaded: isWalletLoaded,
+    applyWallet,
+  } = useEconomyWallet(uid);
+  const [stepQueue, setStepQueue] = useState<number[]>(() => DEMO_STEPS.map((_, idx) => idx));
+  const [queueCursor, setQueueCursor] = useState(0);
+  const [missedStepIndexes, setMissedStepIndexes] = useState<number[]>([]);
+  const [isReplayPhase, setIsReplayPhase] = useState(false);
+  const [replaySplashCount, setReplaySplashCount] = useState<number | null>(null);
   const [answer, setAnswer] = useState<unknown>(null);
-  const [lives, setLives] = useState(5);
+  const [localLives, setLocalLives] = useState(5);
   const [xp, setXp] = useState(0);
+  const [hadMistake, setHadMistake] = useState(false);
+  const [earnedGems, setEarnedGems] = useState(0);
+  const [rewardedDone, setRewardedDone] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const [theoryOpen, setTheoryOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
@@ -71,8 +95,30 @@ export function GamePlayerPage() {
     detail: string;
   } | null>(null);
 
-  const currentStep = DEMO_STEPS[stepIndex];
-  const progressPct = Math.round(((stepIndex + (feedback ? 1 : 0)) / DEMO_STEPS.length) * 100);
+  const lives = uid ? economyWallet.hearts : localLives;
+  const activeStepIdx = stepQueue[queueCursor];
+  const currentStep = activeStepIdx !== undefined ? DEMO_STEPS[activeStepIdx] : undefined;
+  const progressPct =
+    stepQueue.length > 0
+      ? Math.round(((queueCursor + (feedback?.isCorrect ? 1 : 0)) / stepQueue.length) * 100)
+      : 100;
+
+  useEffect(() => {
+    if (!currentStep && uid && !rewardedDone) {
+      setRewardedDone(true);
+      void rewardEconomyGems(
+        uid,
+        hadMistake ? 'LESSON_COMPLETE' : 'PERFECT_LESSON',
+        undefined,
+        Math.max(10, xp),
+      ).then(
+        (res) => {
+          applyWallet(res.wallet);
+          setEarnedGems(res.gemsAdded);
+        },
+      );
+    }
+  }, [applyWallet, currentStep, hadMistake, rewardedDone, uid]);
 
   if (!currentStep) {
     return (
@@ -83,14 +129,20 @@ export function GamePlayerPage() {
           </div>
           <h1 className="mt-4 text-2xl font-extrabold text-[#11183C]">Lesson Complete!</h1>
           <p className="mt-2 text-sm text-[#5A6282]">
-            You earned <strong className="text-[#000000]">+{xp} XP</strong> in{' '}
-            {lessonId ?? 'lesson'}.
+            You earned <strong className="text-[#000000]">+{xp} XP</strong>
+            {earnedGems > 0 ? (
+              <>
+                {' '}
+                and <strong className="text-sky-700">+{earnedGems} Gems</strong>
+              </>
+            ) : null}{' '}
+            in {lessonId ?? 'lesson'}.
           </p>
           <Button
             asChild
             className="mt-6 h-11 w-full rounded-2xl bg-[#000000] font-bold text-white hover:bg-[#6844BF]"
           >
-            <Link to="/dashboard">Back to Dashboard</Link>
+            <Link to={uid ? `/${uid}/dashboard` : '/dashboard'}>Back to Dashboard</Link>
           </Button>
         </div>
       </div>
@@ -100,7 +152,10 @@ export function GamePlayerPage() {
   const Renderer = getQuestionRenderer(currentStep.questionType);
 
   const handleCheck = () => {
-    const isDemoCorrect = answer !== null;
+    const isDemoCorrect =
+      currentStep.questionType === 'MULTIPLE_CHOICE'
+        ? answer === 'B'
+        : answer !== null;
     if (isDemoCorrect) {
       setXp((v) => v + currentStep.xpReward);
       setFeedback({
@@ -109,10 +164,32 @@ export function GamePlayerPage() {
         detail: currentStep.theoryBody,
       });
     } else {
-      setLives((v) => Math.max(0, v - 1));
+      setHadMistake(true);
+      if (activeStepIdx !== undefined) {
+        setMissedStepIndexes((prev) =>
+          prev.includes(activeStepIdx) ? prev : [...prev, activeStepIdx],
+        );
+      }
+      if (uid) {
+        void deductEconomyHeart(uid, {
+          questionId: currentStep.id,
+          structure: currentStep.questionType,
+          subCategoryTitle: lessonId ?? 'Game Lesson',
+          prompt: `${currentStep.instruction} ${String(currentStep.prompt.title ?? '')}`.trim(),
+          options:
+            currentStep.options.length >= 2
+              ? currentStep.options.map((o) => String(o.content.label ?? o.optionKey))
+              : undefined,
+          correctOptionIndex: 1,
+          explanation: currentStep.theoryBody,
+          isReplayPhase,
+        }).then((updated) => applyWallet(updated));
+      } else if (!isReplayPhase) {
+        setLocalLives((v) => Math.max(0, v - 1));
+      }
       setFeedback({
         isCorrect: false,
-        message: 'Let’s review this pattern',
+        message: 'We’ll replay this one at the end of the lesson!',
         detail: currentStep.theoryBody,
       });
     }
@@ -121,7 +198,21 @@ export function GamePlayerPage() {
   const handleNext = () => {
     setFeedback(null);
     setAnswer(null);
-    setStepIndex((i) => i + 1);
+    if (queueCursor + 1 < stepQueue.length) {
+      setQueueCursor((i) => i + 1);
+      return;
+    }
+    if (missedStepIndexes.length > 0) {
+      const toReplay = [...missedStepIndexes];
+      setMissedStepIndexes([]);
+      setStepQueue(toReplay);
+      setQueueCursor(0);
+      setIsReplayPhase(true);
+      setReplaySplashCount(toReplay.length);
+      return;
+    }
+    // All steps (including any replayed mistakes) completed!
+    setQueueCursor(stepQueue.length);
   };
 
   return (
@@ -158,22 +249,78 @@ export function GamePlayerPage() {
             <span>{xp} XP</span>
           </div>
 
-          {/* Non-blocking lives indicator */}
-          <div
-            className="flex items-center gap-1 text-sm font-extrabold text-[#EA596F]"
-            title="Hearts (essential learning remains accessible even at 0)"
+          {uid && (
+            <button
+              type="button"
+              onClick={() => setShopOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-800"
+            >
+              <Gem className="h-3.5 w-3.5 text-sky-600" />
+              <span>{economyWallet.gems}</span>
+            </button>
+          )}
+
+          {/* Live Hearts indicator */}
+          <button
+            type="button"
+            onClick={() => {
+              if (uid) setShopOpen(true);
+            }}
+            className="flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-extrabold text-[#EA596F]"
+            title="Hearts & Auto-Refill"
           >
             <Heart className="h-4 w-4 fill-[#EA596F]" />
-            <span>{lives}</span>
-          </div>
+            <span>{uid && economyWallet.hasUnlimitedHearts ? '∞' : lives}</span>
+            {uid &&
+              !economyWallet.hasUnlimitedHearts &&
+              economyWallet.rawHearts < economyWallet.maxHearts &&
+              countdownSeconds > 0 && (
+                <span className="rounded bg-white px-1 text-[10px] font-black text-rose-700">
+                  {formatCountdownMmSs(countdownSeconds)}
+                </span>
+              )}
+          </button>
         </div>
       </header>
 
       {/* Main Question Stage */}
+      {replaySplashCount !== null ? (
+        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8">
+          <div className="space-y-4 rounded-3xl border-2 border-amber-300 bg-white p-8 text-center shadow-lg">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+              <RotateCcw className="h-7 w-7" />
+            </div>
+            <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-black uppercase text-amber-900">
+              Mistake Replay
+            </span>
+            <h2 className="text-2xl font-black text-[#11183C]">
+              Let&apos;s fix the ones you missed!
+            </h2>
+            <p className="text-sm font-semibold text-[#5A6282]">
+              Answer {replaySplashCount} missed question{replaySplashCount > 1 ? 's' : ''}{' '}
+              correctly now to finish this lesson.
+            </p>
+            <Button
+              type="button"
+              onClick={() => setReplaySplashCount(null)}
+              className="h-11 rounded-2xl bg-[#63BF47] px-8 font-extrabold text-white hover:bg-[#52A839]"
+            >
+              Fix Missed Questions &rarr;
+            </Button>
+          </div>
+        </main>
+      ) : (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
-          {currentStep.questionType.replace(/_/g, ' ')}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+            {currentStep.questionType.replace(/_/g, ' ')}
+          </span>
+          {isReplayPhase && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-900">
+              Mistake Replay
+            </span>
+          )}
+        </div>
         <h1 className="mt-2 text-2xl font-extrabold text-[#11183C]">{currentStep.instruction}</h1>
 
         {typeof currentStep.prompt.title === 'string' && (
@@ -198,6 +345,7 @@ export function GamePlayerPage() {
           )}
         </div>
       </main>
+      )}
 
       {/* Bottom Action & Smart Feedback Bar */}
       <footer
@@ -284,6 +432,27 @@ export function GamePlayerPage() {
             </Button>
           </div>
         </div>
+      )}
+      {uid && (
+        <HeartsGemShopModal
+          open={
+            shopOpen ||
+            (isWalletLoaded && !economyWallet.hasUnlimitedHearts && economyWallet.hearts <= 0)
+          }
+          mode={
+            isWalletLoaded && !economyWallet.hasUnlimitedHearts && economyWallet.hearts <= 0
+              ? 'out_of_hearts'
+              : 'shop'
+          }
+          wallet={economyWallet}
+          countdownSeconds={countdownSeconds}
+          uid={uid}
+          returnToPath={`/play/${lessonId ?? 'lesson'}`}
+          onWalletUpdated={applyWallet}
+          onClose={() => setShopOpen(false)}
+          quitHref={`/${uid}/dashboard`}
+          quitLabel="Back to Dashboard"
+        />
       )}
     </div>
   );

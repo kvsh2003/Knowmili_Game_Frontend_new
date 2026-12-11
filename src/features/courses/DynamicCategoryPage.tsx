@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { env } from '@/config/env';
+import { AlphabetCourseCardVisual } from '@/features/admin-courses/AdminAlphabetPracticePage';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface StartedCourseProgress {
@@ -22,6 +24,8 @@ interface SubCategoryCard {
 
 interface PublishedCategoryPage {
   id: string;
+  categoryId?: string;
+  categoryTitle?: string;
   targetRoute: string;
   welcomeMessage: string;
   heading: string;
@@ -29,9 +33,81 @@ interface PublishedCategoryPage {
   subCategories: SubCategoryCard[];
 }
 
+interface PublishedCourseCategory {
+  id: string;
+  title: string;
+  badgeLabel: string;
+  description: string;
+  ctaText: string;
+  ctaLink: string;
+  accentColor: string;
+  countryCode: string;
+}
+
+interface PublishedAlphabetCard {
+  id: string;
+  countryCode: string;
+  categoryId?: string;
+  categoryTitle?: string;
+  categoryRoute?: string;
+  courseId?: string;
+  courseTitle?: string;
+  scriptName: string;
+  scriptBadge?: string;
+  title: string;
+  description: string;
+  cardTitle: string;
+  cardBadge: string;
+  cardDescription: string;
+  cardCtaText: string;
+  accentColor: string;
+  xpReward: number;
+  displayOrder: number;
+  subTopics?: Array<{
+    id: string;
+    title: string;
+    subtitle?: string;
+    tilesPerRow?: number;
+  }>;
+  characters: Array<Record<string, unknown>>;
+}
+
+export const FOUNDATION_SYNC_CHANNEL = 'knowmili-foundation-sync';
+export const FOUNDATION_SYNC_STORAGE_KEY = 'knowmili_foundation_updated_at';
+export const FOUNDATION_SYNC_EVENT = 'knowmili:foundation-updated';
+
+export function broadcastFoundationUpdate(): void {
+  const payload = { updatedAt: Date.now() };
+  try {
+    localStorage.setItem(FOUNDATION_SYNC_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(FOUNDATION_SYNC_CHANNEL);
+      ch.postMessage(payload);
+      ch.close();
+    }
+  } catch {
+    // ignore BroadcastChannel errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FOUNDATION_SYNC_EVENT, { detail: payload }));
+  }
+}
+
+function normalizeRoute(raw?: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withSlash.length > 1 ? withSlash.replace(/\/+$/, '').toLowerCase() : withSlash;
+}
+
 /**
- * Renders the configured Category Page (Top Welcome Message, Heading, and Sub-Category Cards)
- * if configured in Admin -> Course Levels / Sub-Categories; otherwise renders a clean blank page.
+ * Renders the Course Category Page on the User Side:
+ * 1. Shows any published Foundation Alphabet Practice Course Cards for this Course Category FIRST.
+ * 2. Followed by the configured Sub-Category / Course Level Cards below.
  */
 export function DynamicCategoryPage() {
   const { pathname } = useLocation();
@@ -39,21 +115,65 @@ export function DynamicCategoryPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
-  const routeToFetch =
-    user && pathname.startsWith(`/${user.id}/`) ? pathname.slice(`/${user.id}`.length) : pathname;
+  const routeToFetch = (() => {
+    if (user && pathname.startsWith(`/${user.id}/`)) {
+      return pathname.slice(`/${user.id}`.length) || '/';
+    }
+    const segments = pathname.split('/').filter(Boolean);
+    // Strip leading 24-hex userId prefix even if viewing another user-prefixed URL
+    if (segments.length >= 2 && /^[a-f0-9]{24}$/i.test(segments[0] ?? '')) {
+      return `/${segments.slice(1).join('/')}`;
+    }
+    return pathname;
+  })();
 
-  const { data: pageConfig, isLoading } = useQuery<PublishedCategoryPage | null>({
-    queryKey: ['public-category-page', routeToFetch],
+  const normalizedCurrentRoute = normalizeRoute(routeToFetch);
+
+  const { data: pageConfig, isLoading: loadingPage } = useQuery<PublishedCategoryPage | null>({
+    queryKey: ['public-category-page', normalizedCurrentRoute],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const res = await fetch(
-        `${env.VITE_API_BASE_URL}/catalog/category-page?route=${encodeURIComponent(routeToFetch)}`,
+        `${env.VITE_API_BASE_URL}/catalog/category-page?route=${encodeURIComponent(normalizedCurrentRoute)}`,
+        { cache: 'no-store' },
       );
       if (!res.ok) return null;
       const text = await res.text();
       if (!text) return null;
       return JSON.parse(text) as PublishedCategoryPage | null;
     },
-    enabled: Boolean(user),
+  });
+
+  const { data: publishedCategories = [] } = useQuery<PublishedCourseCategory[]>({
+    queryKey: ['public-catalog-course-categories'],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/course-categories`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as PublishedCourseCategory[];
+    },
+  });
+
+  const { data: publishedAlphabets = [], isLoading: loadingAlphabets } = useQuery<
+    PublishedAlphabetCard[]
+  >({
+    queryKey: ['catalog-foundation-alphabet'],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/foundation/alphabet-practice`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as PublishedAlphabetCard[];
+    },
   });
 
   const { data: apiStartedCourses = [] } = useQuery<StartedCourseProgress[]>({
@@ -62,12 +182,43 @@ export function DynamicCategoryPage() {
       if (!user) return [];
       const res = await fetch(
         `${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(user.id)}`,
+        { cache: 'no-store' },
       );
       if (!res.ok) return [];
       return (await res.json()) as StartedCourseProgress[];
     },
     enabled: Boolean(user),
   });
+
+  useEffect(() => {
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: ['catalog-foundation-alphabet'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-category-page'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-catalog-course-categories'] });
+    };
+
+    let ch: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel(FOUNDATION_SYNC_CHANNEL);
+        ch.onmessage = refresh;
+      }
+    } catch {
+      ch = null;
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === FOUNDATION_SYNC_STORAGE_KEY) refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(FOUNDATION_SYNC_EVENT, refresh);
+
+    return () => {
+      if (ch) ch.close();
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(FOUNDATION_SYNC_EVENT, refresh);
+    };
+  }, [queryClient]);
 
   const startedCourses: StartedCourseProgress[] = (() => {
     if (!user) return [];
@@ -80,22 +231,73 @@ export function DynamicCategoryPage() {
     }
   })();
 
-  if (!user) {
+  const matchedCourseCategory =
+    publishedCategories.find(
+      (cat) =>
+        (pageConfig?.categoryId && cat.id === pageConfig.categoryId) ||
+        normalizeRoute(cat.ctaLink) === normalizedCurrentRoute,
+    ) ?? null;
+
+  const resolvedCategoryId = pageConfig?.categoryId || matchedCourseCategory?.id || '';
+  const subCategories = pageConfig?.subCategories ?? [];
+  const subCategoryIdsOnPage = new Set(subCategories.map((s) => s.id));
+
+  const alphabetCardsForPage = publishedAlphabets
+    .filter((item) => {
+      if (resolvedCategoryId && item.categoryId === resolvedCategoryId) return true;
+      if (item.courseId && subCategoryIdsOnPage.has(item.courseId)) return true;
+      const itemRoute = normalizeRoute(item.categoryRoute);
+      if (itemRoute && itemRoute === normalizedCurrentRoute) return true;
+      if (
+        matchedCourseCategory?.title &&
+        item.categoryTitle &&
+        item.categoryTitle.trim().toLowerCase() ===
+          matchedCourseCategory.title.trim().toLowerCase()
+      ) {
+        return true;
+      }
+      return false;
+    })
+    .sort((a, b) => (Number(a.displayOrder) || 9999) - (Number(b.displayOrder) || 9999));
+
+  if (!user && !loadingPage && !pageConfig && !matchedCourseCategory && alphabetCardsForPage.length === 0) {
     return <Navigate to={`/login?redirect=${encodeURIComponent(pathname)}`} replace />;
   }
 
-  if (isLoading || !pageConfig) {
+  const hasContent = Boolean(pageConfig || matchedCourseCategory || alphabetCardsForPage.length > 0);
+  if ((loadingPage && loadingAlphabets) || !hasContent) {
     return <div className="min-h-[70vh] w-full bg-white" data-dynamic-route={pathname} />;
   }
+
+  const effectiveWelcome =
+    pageConfig?.welcomeMessage ||
+    (matchedCourseCategory ? `Welcome to ${matchedCourseCategory.title}` : '');
+  const effectiveHeading =
+    pageConfig?.heading ||
+    matchedCourseCategory?.title ||
+    alphabetCardsForPage[0]?.categoryTitle ||
+    'Course Tracks';
+  const effectiveSubheading =
+    pageConfig?.subheading || matchedCourseCategory?.description || '';
 
   const getTargetPath = (card: SubCategoryCard) => {
     const subPath =
       card.ctaLink && card.ctaLink !== '/play/lesson-1' ? card.ctaLink : `/exam/${card.id}`;
     const normalized = subPath.startsWith('/') ? subPath : `/${subPath}`;
+    if (!user) {
+      return `/login?redirect=${encodeURIComponent(normalized)}`;
+    }
     return normalized.startsWith(`/${user.id}/`) ? normalized : `/${user.id}${normalized}`;
   };
 
+  const getAlphabetTargetPath = (alphabetId: string) => {
+    return user
+      ? `/${user.id}/foundation/alphabet/${alphabetId}`
+      : `/foundation/alphabet/${alphabetId}`;
+  };
+
   const handleUnlockAndRedo = async (card: SubCategoryCard) => {
+    if (!user) return;
     try {
       localStorage.removeItem(`knowmili_completed_levels_${card.id}`);
       localStorage.removeItem(`knowmili_completed_levels_${user.id}_${card.id}`);
@@ -121,7 +323,7 @@ export function DynamicCategoryPage() {
         userId: user.id,
         subCategoryId: card.id,
         subCategoryTitle: card.title,
-        categoryPageRoute: routeToFetch,
+        categoryPageRoute: normalizedCurrentRoute,
         examPath: `/${user.id}/exam/${card.id}`,
         completedLevelNumbers: [],
         lastLevelNumber: 1,
@@ -136,92 +338,162 @@ export function DynamicCategoryPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-[#F6FDE8] to-white pb-20">
       <section className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 lg:px-8">
-        {pageConfig.welcomeMessage && (
+        {effectiveWelcome && (
           <div className="inline-flex items-center gap-2 rounded-full bg-[#ADFF2F] px-3.5 py-1.5 text-xs font-bold text-[#000000]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>{pageConfig.welcomeMessage}</span>
+            <span>{effectiveWelcome}</span>
           </div>
         )}
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#11183C] sm:text-4xl">
-          {pageConfig.heading}
+          {effectiveHeading}
         </h1>
-        {pageConfig.subheading && (
-          <p className="mt-2 max-w-2xl text-sm text-[#475073] sm:text-base">
-            {pageConfig.subheading}
-          </p>
+        {effectiveSubheading && (
+          <p className="mt-2 max-w-2xl text-sm text-[#475073] sm:text-base">{effectiveSubheading}</p>
         )}
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {pageConfig.subCategories.map((card) => {
-            const progress = startedCourses.find((c) => c.subCategoryId === card.id);
-            const totalLevels = progress?.totalLevels ?? 0;
-            const completedCount = progress?.completedLevelNumbers?.length ?? 0;
-            const isFinished = totalLevels > 0 && completedCount >= totalLevels;
+        {/* 1. FIRST: Foundation Level — Alphabet Practice Course Cards for this Course Category */}
+        {alphabetCardsForPage.length > 0 && (
+          <div className="mt-8 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#000000] px-3.5 py-1 text-xs font-extrabold text-[#ADFF2F] shadow-xs">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Foundation Level • Alphabet Practice</span>
+              </span>
+              <span className="text-xs font-bold text-[#5A6282]">
+                Start here to master characters &amp; pronunciation first
+              </span>
+            </div>
 
-            return (
-              <div
-                key={card.id}
-                className={`flex flex-col justify-between rounded-2xl  p-5 shadow-md shadow-black/5 transition ${
-                  isFinished
-                    ? '-emerald-200 bg-slate-50/90'
-                    : '-slate-200 bg-white hover:-translate-y-0.5 hover:shadow-md'
-                }`}
-                style={{
-                  borderTopWidth: '4px',
-                  borderTopColor: isFinished ? '#58CC02' : card.accentColor || '#000000',
-                }}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-extrabold text-[#11183C]">{card.title}</h2>
-                    {isFinished ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-[#2E7D1B]">
-                        <Lock className="h-3 w-3" />
-                        Course Finished
-                      </span>
-                    ) : (
-                      <span
-                        className="rounded-full px-3 py-1 text-xs font-bold"
-                        style={{
-                          backgroundColor: `${card.accentColor || '#000000'}1A`,
-                          color: card.accentColor || '#000000',
-                        }}
-                      >
-                        {card.badgeLabel}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-[#5A6282]">{card.description}</p>
-                </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {alphabetCardsForPage.map((alpha) => {
+                const charsList = alpha.characters ?? [];
+                const previewChars = charsList
+                  .map((c) => ({
+                    character: String(c.character ?? ''),
+                    romaji: String(c.romaji ?? ''),
+                    subTopicId: String(c.subTopicId ?? ''),
+                  }))
+                  .filter((c) => Boolean(c.character));
+                const basePracticeUrl = getAlphabetTargetPath(alpha.id);
+                const subTopicItems = (alpha.subTopics ?? []).map((st) => ({
+                  id: st.id,
+                  title: st.title,
+                  charCount: charsList.filter((c) => String(c.subTopicId ?? '') === st.id).length,
+                  to: `${basePracticeUrl}?topic=${encodeURIComponent(st.id)}`,
+                }));
+                return (
+                  <AlphabetCourseCardVisual
+                    key={alpha.id}
+                    cardTitle={alpha.cardTitle || alpha.title}
+                    cardBadge={alpha.cardBadge || `Foundation • ${alpha.scriptName}`}
+                    cardDescription={alpha.cardDescription || alpha.description}
+                    cardCtaText={alpha.cardCtaText || `Start ${alpha.scriptName} Practice`}
+                    accentColor={alpha.accentColor || '#58CC02'}
+                    scriptBadge={alpha.scriptBadge?.trim() || alpha.scriptName.slice(0, 2) || 'Aa'}
+                    courseLabel={alpha.courseTitle || undefined}
+                    characterCount={charsList.length}
+                    xpReward={alpha.xpReward ?? 15}
+                    characters={previewChars}
+                    subTopicItems={subTopicItems}
+                    ctaTo={basePracticeUrl}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-                {isFinished ? (
-                  <div className="mt-5 flex items-center justify-between gap-3 -t -slate-200 pt-3">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2E7D1B]">
-                      <CheckCircle2 className="h-4 w-4" />
-                      All {totalLevels} level{totalLevels > 1 ? 's' : ''} completed
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleUnlockAndRedo(card)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#000000] px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-black/5 transition hover:bg-[#6844BF]"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Unlock &amp; Redo</span>
-                    </button>
-                  </div>
-                ) : (
-                  <Link
-                    to={getTargetPath(card)}
-                    className="mt-5 inline-flex items-center text-sm font-bold text-[#000000] hover:underline"
-                  >
-                    <span>{card.ctaText || 'Start Practice'}</span>
-                    <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Link>
-                )}
+        {/* 2. SECOND: Course Levels & Sub-Category Cards */}
+        {subCategories.length > 0 && (
+          <div className="mt-10 space-y-4">
+            {alphabetCardsForPage.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-[#11183C] shadow-xs">
+                  <Layers className="h-3.5 w-3.5 text-[#0B5FFF]" />
+                  <span>Course Levels &amp; Exam Practice</span>
+                </span>
               </div>
-            );
-          })}
-        </div>
+            )}
+
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {subCategories.map((card) => {
+                const progress = startedCourses.find((c) => c.subCategoryId === card.id);
+                const totalLevels = progress?.totalLevels ?? 0;
+                const completedCount = progress?.completedLevelNumbers?.length ?? 0;
+                const isFinished = totalLevels > 0 && completedCount >= totalLevels;
+                const barColor = isFinished ? '#58CC02' : card.accentColor || '#000000';
+
+                return (
+                  <div
+                    key={card.id}
+                    className={`flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 shadow-sm transition-all duration-200 ${
+                      isFinished
+                        ? 'bg-slate-50/90'
+                        : 'bg-white hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl'
+                    }`}
+                  >
+                    <div className="h-1.5 w-full shrink-0" style={{ backgroundColor: barColor }} />
+                    <div className="flex flex-1 flex-col justify-between p-6">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <h2 className="text-lg font-extrabold leading-snug text-[#11183C]">
+                            {card.title}
+                          </h2>
+                          {isFinished ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-[#2E7D1B]">
+                              <Lock className="h-3 w-3" />
+                              Course Finished
+                            </span>
+                          ) : (
+                            <span
+                              className="shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold"
+                              style={{
+                                backgroundColor: `${card.accentColor || '#000000'}18`,
+                                color: card.accentColor || '#000000',
+                              }}
+                            >
+                              {card.badgeLabel}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2.5 text-[13px] leading-relaxed text-[#5A6282]">
+                          {card.description}
+                        </p>
+                      </div>
+
+                      {isFinished ? (
+                        <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2E7D1B]">
+                            <CheckCircle2 className="h-4 w-4" />
+                            All {totalLevels} level{totalLevels > 1 ? 's' : ''} completed
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleUnlockAndRedo(card)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#000000] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#6844BF]"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Unlock &amp; Redo</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="mt-5 border-t border-slate-100 pt-4">
+                          <Link
+                            to={getTargetPath(card)}
+                            className="inline-flex items-center text-sm font-extrabold text-[#000000] hover:underline"
+                          >
+                            <span>{card.ctaText || 'Start Practice'}</span>
+                            <ArrowRight className="ml-1.5 h-4 w-4" />
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
