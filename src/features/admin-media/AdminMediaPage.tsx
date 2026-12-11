@@ -23,8 +23,7 @@ export function AdminMediaPage({
               : 'All Media Assets'}
         </h1>
         <p className="text-sm text-slate-500">
-          S3-compatible object storage with PostgreSQL metadata, license tracking, and active
-          reference protection.
+          S3-compatible object storage for platform media.
         </p>
       </div>
 

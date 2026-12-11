@@ -55,6 +55,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/google/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get active Google OAuth 2.0 Web Client ID for frontend sign-in/sign-up */
+        get: operations["AuthController_getGoogleConfig"];
+        /** Configure Google OAuth 2.0 Web Client ID in MongoDB */
+        put: operations["AuthController_saveGoogleConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in or sign up with a verified Google OAuth 2.0 token and return JWT session */
+        post: operations["AuthController_googleAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify user email with 6-digit OTP code */
+        post: operations["AuthController_verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend 6-digit email verification code */
+        post: operations["AuthController_resendVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send 6-digit password reset code to user email */
+        post: operations["AuthController_forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset user password using 6-digit email code */
+        post: operations["AuthController_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/profile/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get user profile and learning preferences */
+        get: operations["AuthController_getProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update user profile and learning preferences */
+        patch: operations["AuthController_updateProfile"];
+        trace?: never;
+    };
+    "/api/v1/auth/change-password/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change account password after verifying current password */
+        post: operations["AuthController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/courses": {
         parameters: {
             query?: never;
@@ -62,10 +200,1951 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List published database-driven courses (JLPT, JFT-Basic, SSW) */
+        /** List published database-driven courses filtered optionally by country */
         get: operations["CatalogController_listCourses"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published course category cards filtered optionally by country */
+        get: operations["CatalogController_listCourseCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/category-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get published category page heading, welcome message, and sub-categories by route */
+        get: operations["CatalogController_getCategoryPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/exam-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published level-wise exams for a sub-category card */
+        get: operations["CatalogController_listExamLevels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/user-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List courses started by a specific user */
+        get: operations["CatalogController_listUserCourses"];
+        /** Record or update a started course for a user */
+        put: operations["CatalogController_saveUserCourse"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free-plan course limit and daily gems gift status */
+        get: operations["CatalogController_getCourseAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/daily-gem-gift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim the Free plan daily 20 gem gift for the open course */
+        post: operations["CatalogController_claimDailyGemGift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Course clocks from the start of a course and each daily visit */
+        get: operations["CatalogController_listCourseTime"];
+        put?: never;
+        /** Start, beat, or stop the clock for a course visit */
+        post: operations["CatalogController_recordCourseTime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/marketing/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every subscription, course, and shop price with its discount */
+        get: operations["CatalogController_listPriceDesk"];
+        /** Save list prices and discounts for every billable price */
+        put: operations["CatalogController_savePriceDesk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/marketing/ads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active ads for a page or the free-plan exam */
+        get: operations["CatalogController_listMarketingAds"];
+        /** Save the ads manager list */
+        put: operations["CatalogController_saveMarketingAds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/marketing/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published social profiles and posts */
+        get: operations["CatalogController_listPublicSocial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/shop/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shop products. Pass all=1 to include hidden products for admin. */
+        get: operations["CatalogController_listShopProducts"];
+        /** Save the shop product list */
+        put: operations["CatalogController_saveShopProducts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/shop/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy one shop product with a card */
+        post: operations["CatalogController_purchaseShopProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-bookmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Courses a user saved to their dashboard bookmarks */
+        get: operations["CatalogController_listCourseBookmarks"];
+        /** Save a course to the user dashboard bookmarks */
+        put: operations["CatalogController_saveCourseBookmark"];
+        post?: never;
+        /** Remove a course from the user dashboard bookmarks */
+        delete: operations["CatalogController_removeCourseBookmark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/sub-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all published sub-categories across published category pages */
+        get: operations["CatalogController_listSubCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published learning paths (optionally filtered by subCategoryIds) */
+        get: operations["CatalogController_listLearningPaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/learning-path-organizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published Course Category connected sub-category learning path orders */
+        get: operations["CatalogController_listLearningPathOrganizers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published destination countries and their lock state */
+        get: operations["CatalogController_listCountries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/foundation/alphabet-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published Foundation Level Alphabet Practice sets */
+        get: operations["CatalogController_listFoundationAlphabet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/foundation/reading-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published Foundation Level Reading Practice passages */
+        get: operations["CatalogController_listFoundationReading"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/foundation/alphabet-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get completed & locked alphabet characters for a user */
+        get: operations["CatalogController_getAlphabetProgress"];
+        /** Record completed & locked alphabet characters for a user */
+        put: operations["CatalogController_saveAlphabetProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/foundation/reading-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get completed voice reading practice sessions for a user */
+        get: operations["CatalogController_getReadingProgress"];
+        /** Record completed voice reading practice session for a user */
+        put: operations["CatalogController_saveReadingProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/theory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List available theory lessons and question theory guides */
+        get: operations["CatalogController_listTheoryLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/vocabulary-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published multi-topic Vocabulary Banks */
+        get: operations["CatalogController_listVocabularyBanks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/kanji-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published thematic multi-chapter Kanji Banks */
+        get: operations["CatalogController_listKanjiBanks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get user live Hearts (with timestamp auto-refill), Gems balance, and Economy rules */
+        get: operations["CatalogController_getEconomyWallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/subscriptions/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public pricing plans shared by the admin subscription studio and the student app */
+        get: operations["CatalogController_getSubscriptionPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/subscriptions/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Student switches plan instantly, or files a pending request when admin requires manual approval */
+        post: operations["CatalogController_switchSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/payments/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay by card for a plan and selected course, then activate the plan and start that course */
+        post: operations["CatalogController_checkoutCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-duration-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Duration prices for buying one course */
+        get: operations["CatalogController_listCourseDurationOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/course-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Course subscriptions that unlock every level of a course on its own */
+        get: operations["CatalogController_listCourseSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/spend-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spend welcome free questions first, then Diamonds, using the student current plan cost */
+        post: operations["CatalogController_spendQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/deduct-heart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deduct 1 Heart on wrong answer and optionally record the missed question for review */
+        post: operations["CatalogController_deductHeart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/buy-hearts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spend Gems to refill +1 Heart, Full Hearts, or 24-hour Unlimited Hearts shield */
+        post: operations["CatalogController_buyHearts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/reward-gems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Award Gems for completing a lesson, perfect run, or claiming a chest */
+        post: operations["CatalogController_rewardGems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/practice-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get mistake-review or foundational practice questions to earn +1 Heart */
+        get: operations["CatalogController_getHeartPracticeQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/complete-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a Practice-for-Hearts session, granting +1 Heart and advancing Spaced Repetition */
+        post: operations["CatalogController_completeHeartPractice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/mistakes-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get user Personal Mistakes Inbox, Weak Words shelf, and Spaced Repetition schedule */
+        get: operations["CatalogController_getMistakesInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/review-mistake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a Spaced Repetition review outcome (advance box or reset on miss) */
+        post: operations["CatalogController_reviewMistake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/mistakes-inbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismiss or remove an item from the Personal Mistakes Inbox */
+        delete: operations["CatalogController_dismissMistake"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/daily-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update user Daily XP Goal tier (10 Casual / 20 Regular / 50 Serious / 100 Intense) */
+        put: operations["CatalogController_updateDailyGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/economy/record-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record earned XP toward today Daily Goal and ignite today Daily Flame Streak */
+        post: operations["CatalogController_recordDailyActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get live 5-League Weekly Leaderboard standings (Bronze, Silver, Gold, Sapphire, Diamond) with Top 10 Promotion Zone */
+        get: operations["CatalogController_getWeeklyLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/leaderboards/opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Toggle student public Weekly Leaderboard participation */
+        put: operations["CatalogController_updateLeaderboardOptIn"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get live admin-controlled student notifications feed (Navbar Bell Dropdown, Dashboard Card, and Top Sticky Banners) */
+        get: operations["CatalogController_getUserNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/notifications/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record student notification read, click, dismiss, clear-all, or restore actions */
+        post: operations["CatalogController_updateUserNotificationState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get real database-backed admin dashboard statistics */
+        get: operations["AdminController_getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List real admin audit activity */
+        get: operations["AdminController_listActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/students/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Full study record for one user */
+        get: operations["AdminController_getStudentDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learning, student, content, and course analytics from live data */
+        get: operations["AdminController_getAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all admin courses */
+        get: operations["AdminController_listCourses"];
+        put?: never;
+        /** Create a new database-driven course */
+        post: operations["AdminController_createCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a course from the database */
+        delete: operations["AdminController_deleteCourse"];
+        options?: never;
+        head?: never;
+        /** Update an existing course or its publication status */
+        patch: operations["AdminController_updateCourse"];
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate a course as a DRAFT */
+        post: operations["AdminController_duplicateCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/course-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all course category cards */
+        get: operations["AdminController_listCourseCategories"];
+        put?: never;
+        /** Create a custom course category card */
+        post: operations["AdminController_createCourseCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/course-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a course category card */
+        delete: operations["AdminController_deleteCourseCategory"];
+        options?: never;
+        head?: never;
+        /** Update a course category card */
+        patch: operations["AdminController_updateCourseCategory"];
+        trace?: never;
+    };
+    "/api/v1/admin/category-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all configured category target pages & sub-categories */
+        get: operations["AdminController_listCategoryPages"];
+        /** Save welcome message, heading, and sub-category cards for a route */
+        put: operations["AdminController_saveCategoryPage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/category-pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a configured category page */
+        delete: operations["AdminController_deleteCategoryPage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all questions in the central question bank */
+        get: operations["AdminController_listQuestions"];
+        put?: never;
+        /** Create a new question in the central question bank */
+        post: operations["AdminController_createQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/theory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all theory library records */
+        get: operations["AdminController_listTheory"];
+        /** Create or update a rich Course Category / Sub-Category theory document */
+        put: operations["AdminController_saveTheory"];
+        /** Create a new theory record */
+        post: operations["AdminController_createTheory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/theory/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a theory document */
+        delete: operations["AdminController_deleteTheory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/game-sequences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all configured game lesson sequences */
+        get: operations["AdminController_listGameSequences"];
+        put?: never;
+        /** Save a lesson sequence and wrong-answer behavior configuration */
+        post: operations["AdminController_saveGameSequence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/course-durations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Course duration plans, question-time estimates, and course prices */
+        get: operations["AdminController_listCourseDurations"];
+        /** Save duration options and prices for one course */
+        put: operations["AdminController_saveCourseDuration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all level-wise exams for sub-category cards */
+        get: operations["AdminController_listExamLevels"];
+        /** Create or update a level-wise exam and its questions */
+        put: operations["AdminController_saveExamLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-levels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an exam level */
+        delete: operations["AdminController_deleteExamLevel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exam-levels/question-theory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save rich theory document (paragraphs, tables) for an exam question */
+        put: operations["AdminController_saveQuestionTheory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all learning paths and path templates */
+        get: operations["AdminController_listLearningPaths"];
+        /** Create or update a learning path or template */
+        put: operations["AdminController_saveLearningPath"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-paths/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a learning path or template */
+        delete: operations["AdminController_deleteLearningPath"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-path-organizers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Course Category learning path connecting orders across sub-categories */
+        get: operations["AdminController_listLearningPathOrganizers"];
+        /** Save Course Category sub-category learning path connecting order */
+        put: operations["AdminController_saveLearningPathOrganizer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-path-organizers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Course Category learning path organizer configuration */
+        delete: operations["AdminController_deleteLearningPathOrganizer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/user-management": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account, with OTP status, approval, and progress */
+        get: operations["AdminController_listUserManagement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/user-management/{userId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending user and clear the email OTP */
+        post: operations["AdminController_approveUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered students or staff/teacher accounts */
+        get: operations["AdminController_listUsers"];
+        put?: never;
+        /** Create a staff, teacher, or student account */
+        post: operations["AdminController_createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a user account */
+        delete: operations["AdminController_deleteUser"];
+        options?: never;
+        head?: never;
+        /** Update user role, track, locale, or active status */
+        patch: operations["AdminController_updateUser"];
+        trace?: never;
+    };
+    "/api/v1/admin/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all student course enrollments and XP progress */
+        get: operations["AdminController_listStudentEnrollments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/enrollments/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset a student course enrollment progress to Level 1 */
+        post: operations["AdminController_resetStudentEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List staff & teacher invitations */
+        get: operations["AdminController_listStaffInvitations"];
+        put?: never;
+        /** Create a time-limited staff/teacher invitation */
+        post: operations["AdminController_createStaffInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff-invitations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Revoke a pending staff invitation */
+        patch: operations["AdminController_revokeStaffInvitation"];
+        trace?: never;
+    };
+    "/api/v1/admin/staff-invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a staff invitation record */
+        delete: operations["AdminController_deleteStaffInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/role-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List RBAC roles and permission policies */
+        get: operations["AdminController_listRolePolicies"];
+        /** Update or create a role permission policy */
+        put: operations["AdminController_saveRolePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all managed countries */
+        get: operations["AdminController_listCountries"];
+        put?: never;
+        /** Create a new country */
+        post: operations["AdminController_createCountry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/countries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a country */
+        delete: operations["AdminController_deleteCountry"];
+        options?: never;
+        head?: never;
+        /** Update country details, lock state, or status */
+        patch: operations["AdminController_updateCountry"];
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/alphabet-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Foundation Level Alphabet Practice sets */
+        get: operations["AdminController_listAlphabetPractices"];
+        /** Create or update a Foundation Level Alphabet Practice set */
+        put: operations["AdminController_saveAlphabetPractice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/alphabet-practice/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update the card arrangement order of Foundation Alphabet Practice sets */
+        put: operations["AdminController_reorderAlphabetPractices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/alphabet-practice/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Foundation Level Alphabet Practice set */
+        delete: operations["AdminController_deleteAlphabetPractice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/alphabet-lesson-arranger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save per-character 5-stage interactive lesson arrangements for an Alphabet Practice */
+        put: operations["AdminController_saveAlphabetLessonArrangements"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/reading-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Foundation Level Reading Practice passages */
+        get: operations["AdminController_listReadingPractices"];
+        /** Create or update a Foundation Level Reading Practice passage */
+        put: operations["AdminController_saveReadingPractice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/foundation/reading-practice/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Foundation Level Reading Practice passage */
+        delete: operations["AdminController_deleteReadingPractice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vocabulary-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all Course Category & Sub-Category Vocabulary Banks */
+        get: operations["AdminController_listVocabularyBanks"];
+        /** Create or update a multi-topic, dynamic-grid Vocabulary Bank for a Course / Sub-Category */
+        put: operations["AdminController_saveVocabularyBank"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vocabulary-banks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Vocabulary Bank */
+        delete: operations["AdminController_deleteVocabularyBank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/kanji-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all Course Category & Sub-Category Kanji Banks */
+        get: operations["AdminController_listKanjiBanks"];
+        /** Create or update a thematic multi-chapter Kanji Bank for a Course / Sub-Category */
+        put: operations["AdminController_saveKanjiBank"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/kanji-banks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Kanji Bank */
+        delete: operations["AdminController_deleteKanjiBank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List email marketing campaigns */
+        get: operations["AdminController_listEmailCampaigns"];
+        put?: never;
+        /** Create or update an email campaign draft */
+        post: operations["AdminController_saveEmailCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an email campaign */
+        delete: operations["AdminController_deleteEmailCampaign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/campaigns/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a campaign to its audience, or to one test address */
+        post: operations["AdminController_sendEmailCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/marketing/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read social profiles and posts for the marketing desk */
+        get: operations["AdminController_getSocialConfig"];
+        /** Save social profiles and posts */
+        put: operations["AdminController_saveSocialConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read platform system settings */
+        get: operations["AdminController_getSystemSettings"];
+        /** Save platform system settings */
+        put: operations["AdminController_saveSystemSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system-settings/remove-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently remove a user after the email is confirmed */
+        post: operations["AdminController_removeSystemUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/economy-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get global Hearts, Auto-Refill, and Gems Economy configuration */
+        get: operations["AdminController_getEconomyConfig"];
+        /** Update global Hearts, Auto-Refill, and Gems Economy configuration */
+        put: operations["AdminController_saveEconomyConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wrong-answer-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mistake Replay & Spaced Repetition rules */
+        get: operations["AdminController_getWrongAnswerConfig"];
+        /** Save Mistake Replay & Spaced Repetition rules */
+        put: operations["AdminController_saveWrongAnswerConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Weekly Leagues config and live 5-league student standings */
+        get: operations["AdminController_getAdminLeaderboardsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/leaderboards/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Weekly Leagues promotion/demotion rules and Gem prizes */
+        put: operations["AdminController_saveLeaderboardConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/leaderboards/user-tier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Manually assign or promote a student into a specific League Tier */
+        put: operations["AdminController_updateUserLeagueTier"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/leaderboards/settle-week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle current week standings: promote Top 10, demote bottom zone, and award Gem prizes */
+        post: operations["AdminController_settleWeeklyLeaguesNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get global notification channels, automated trigger rules, custom broadcast campaigns, audience targets, and delivery analytics */
+        get: operations["AdminController_getNotificationsAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update master notification channels and automated notification rule templates/toggles */
+        put: operations["AdminController_saveNotificationSystemConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create or update a targeted notification campaign, broadcast, or top dashboard banner */
+        put: operations["AdminController_saveNotificationCampaign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/campaigns/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pause, resume, archive, or re-trigger a notification campaign to all eligible students */
+        patch: operations["AdminController_updateNotificationCampaignStatus"];
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a notification campaign and its delivery state records */
+        delete: operations["AdminController_deleteNotificationCampaign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get 4 subscription pricing plans, Diamond question rules, student subscription roster, and ledger */
+        get: operations["AdminController_getAdminSubscriptionsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Manually configure all 4 pricing plans (Free, Pro, Max, Supreme), starter Diamonds, daily Diamonds, question cost, and welcome free questions */
+        put: operations["AdminController_saveGlobalSubscriptionConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/apply-benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give the arranged plan benefits to every user currently on that plan */
+        post: operations["AdminController_applySubscriptionBenefits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/user-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Manually assign a student subscription plan, adjust Diamonds balance, or grant welcome/bonus free questions */
+        put: operations["AdminController_adminManualUpdateUserSubscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/ledger/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a pending student subscription upgrade request */
+        post: operations["AdminController_resolveSubscriptionRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -88,26 +2167,27 @@ export interface components {
             /** @example 2026-12-03T06:54:25.000Z */
             timestamp: string;
             mongodb: components["schemas"]["DependencyStatusDto"];
-            database: components["schemas"]["DependencyStatusDto"];
             redis: components["schemas"]["DependencyStatusDto"];
         };
         RegisterDto: {
-            /** @example Sahan Abeysinghe */
+            /** @example John Doe */
             displayName: string;
-            /** @example sahan@example.com */
+            /** @example john.doe@example.com */
             email: string;
             /** @example StrongPass123! */
             password: string;
-            /**
-             * @default JLPT_N5
-             * @enum {string}
-             */
-            targetTrack: "JLPT_N5" | "JLPT_N4" | "JFT_BASIC" | "SSW_SKILL_TEST";
+            /** @default JLPT_N5 */
+            targetTrack: string;
             /**
              * @default en
              * @enum {string}
              */
             locale: "en" | "si" | "ta" | "vi" | "id" | "ne";
+            /**
+             * @default STUDENT
+             * @enum {string}
+             */
+            accountType: "STUDENT" | "TEACHER";
         };
         AuthUserDto: {
             id: string;
@@ -121,22 +2201,989 @@ export interface components {
         AuthResponseDto: {
             accessToken: string;
             user: components["schemas"]["AuthUserDto"];
+            isNewUser?: boolean;
         };
         LoginDto: {
-            /** @example sahan@example.com */
+            /** @example john.doe@example.com */
             email: string;
             /** @example StrongPass123! */
             password: string;
         };
+        SaveGoogleClientConfigDto: {
+            /** @example 1234567890-abcdefg.apps.googleusercontent.com */
+            clientId: string;
+        };
+        GoogleAuthDto: {
+            /** @description Google OAuth 2.0 access token from GIS Token Client */
+            accessToken?: string;
+            /** @description Google OpenID Connect ID token credential */
+            idToken?: string;
+            /**
+             * @default STUDENT
+             * @enum {string}
+             */
+            accountType: "STUDENT" | "TEACHER";
+        };
+        UpdateProfileDto: {
+            /** @example John Doe */
+            displayName?: string;
+            /** @example JLPT_N5 */
+            targetTrack?: string;
+            /** @example en */
+            locale?: string;
+            /** @example 30 */
+            dailyGoalXp?: number;
+            /** @example true */
+            soundEnabled?: boolean;
+            /** @example true */
+            dailyReminder?: boolean;
+        };
+        ChangePasswordDto: {
+            currentPassword: string;
+            newPassword: string;
+        };
         CourseSummaryDto: {
             id: string;
+            /** @example JP */
+            countryCode: string;
             code: string;
             slug: string;
+            englishName: string;
+            japaneseName?: string;
+            shortDescription?: string;
+            category: string;
+            level: string;
+            displayOrder: number;
+            status: string;
+        };
+        ClaimDailyGemGiftDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example sub-1796355936699 */
+            subCategoryId: string;
+        };
+        CourseTimeEventDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example sub-1 */
+            subCategoryId: string;
+            /** @example enter */
+            action: string;
+            /** @example 2026-12-11 */
+            dayKey?: string;
+            /** @example false */
+            finished?: boolean;
+        };
+        MarketingAdItemDto: {
+            id: string;
+            name: string;
             /** @enum {string} */
-            track: "JLPT_N5" | "JLPT_N4" | "JFT_BASIC" | "SSW_SKILL_TEST";
-            sswIndustryCode?: Record<string, never> | null;
+            mediaType: "image" | "video";
+            mediaUrl: string;
+            clickUrl?: string;
+            /** @enum {string} */
+            placement: "exam" | "home" | "courses" | "dashboard" | "learning-guide";
+            /** @enum {string} */
+            audience: "free" | "all";
+            active: boolean;
+            durationSeconds: number;
+            everyNQuestions: number;
+            sortOrder: number;
+        };
+        SaveMarketingAdsDto: {
+            ads: components["schemas"]["MarketingAdItemDto"][];
+        };
+        ShopProductItemDto: {
+            /** @example shop-diamonds-50 */
+            id: string;
+            /** @example 50 Diamonds */
+            name: string;
+            description?: string;
+            /** @example DIAMONDS */
+            productType: string;
+            /** @example 50 */
+            amount: number;
+            /** @example 1.99 */
+            priceUsd: number;
+            /** @example true */
+            active?: boolean;
+            /** @example 1 */
+            sortOrder?: number;
+        };
+        SaveShopProductsDto: {
+            products: components["schemas"]["ShopProductItemDto"][];
+        };
+        PurchaseShopProductDto: {
+            userId: string;
+            productId: string;
+            lessonId?: string;
+            cardholderName: string;
+            cardNumber: string;
+            expiry: string;
+            cvc: string;
+        };
+        SaveCourseBookmarkDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example sub-1796355936699 */
+            courseId: string;
+            /** @example subcategory */
+            kind: string;
+            /** @example Japanese Language N5 */
             title: string;
-            isPublished: boolean;
+            /** @example JLPT N5 practice */
+            description?: string;
+            /** @example /6b1122f7727cebbf81b6d80a/exam/sub-1796355936699 */
+            path: string;
+        };
+        RemoveCourseBookmarkDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example sub-1796355936699 */
+            courseId: string;
+            /** @example subcategory */
+            kind: string;
+        };
+        UpsertUserCourseDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example sub-1796355936699 */
+            subCategoryId: string;
+            /** @example Japanese Language N5 */
+            subCategoryTitle?: string;
+            /** @example /japanese-language */
+            categoryPageRoute?: string;
+            /** @example /exam/sub-1796355936699 */
+            examPath?: string;
+            /** @example 2 */
+            totalLevels?: number;
+            /**
+             * @example [
+             *       1
+             *     ]
+             */
+            completedLevelNumbers?: string[];
+            /** @example 1 */
+            lastLevelNumber?: number;
+            /** @example 15 */
+            xpEarned?: number;
+            /**
+             * @example [
+             *       {
+             *         "levelNumber": 1,
+             *         "questionCount": 5,
+             *         "questionsDone": 5,
+             *         "repracticeCount": 1
+             *       }
+             *     ]
+             */
+            levelProgress?: string[];
+        };
+        UpsertAlphabetProgressDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example 6b1906b32a2efcda16907386 */
+            practiceId: string;
+            /**
+             * @example [
+             *       "char-1",
+             *       "char-2"
+             *     ]
+             */
+            completedCharacterIds?: string[];
+            /** @example 15 */
+            xpEarned?: number;
+        };
+        UpsertReadingProgressDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example 6b1906b32a2efcda16907399 */
+            readingPracticeId: string;
+            /** @example sub-1796355936699 */
+            subCategoryId?: string;
+            /** @example node-1796355999999 */
+            nodeId?: string;
+            /** @example 94 */
+            accuracyScore?: number;
+            /** @example 20 */
+            xpEarned?: number;
+        };
+        SwitchUserSubscriptionPlanDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example PRO */
+            planId: string;
+        };
+        CheckoutCardPaymentDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example knowmili */
+            kind?: string;
+            /** @example PRO */
+            planId?: string;
+            /** @example month */
+            billing: string;
+            /** @example sub-1 */
+            subCategoryId?: string;
+            /** @example standard-12 */
+            durationPlanId?: string;
+            /** @example Avery Lee */
+            cardholderName: string;
+            /** @example 4242424242424242 */
+            cardNumber: string;
+            /** @example 12/30 */
+            expiry: string;
+            /** @example 123 */
+            cvc: string;
+        };
+        ConsumeQuestionDiamondsDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example q-101 */
+            questionKey?: string;
+            /** @example false */
+            isReplayPhase?: boolean;
+            /** @example sub-1 */
+            subCategoryId?: string;
+            /** @example 1 */
+            levelNumber?: number;
+        };
+        DeductHeartDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            mistake?: Record<string, never>;
+        };
+        BuyHeartsWithGemsDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example ONE_HEART */
+            item: string;
+        };
+        RewardGemsDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example LESSON_COMPLETE */
+            reason: string;
+            /** @example chest-sub-1-node-3 */
+            claimKey?: string;
+            /** @example 15 */
+            xpEarned?: number;
+        };
+        CompleteHeartPracticeDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            resolvedMistakeIds?: string[];
+        };
+        ReviewMistakeSrsDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example 6b1906b32a2efcda16907386 */
+            mistakeId: string;
+            /** @example true */
+            isCorrect: boolean;
+        };
+        UpdateDailyGoalDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example REGULAR */
+            dailyGoalTier: string;
+            /** @example 20 */
+            dailyGoalXp: number;
+        };
+        RecordDailyActivityDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example 15 */
+            xpEarned: number;
+        };
+        UpdateLeaderboardOptInDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example true */
+            optIn: boolean;
+        };
+        UpdateUserNotificationStateDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example MARK_READ */
+            action: string;
+            /** @example camp-123 */
+            notificationId?: string;
+            /**
+             * @example [
+             *       "camp-123"
+             *     ]
+             */
+            notificationIds?: string[];
+        };
+        CreateCourseDto: {
+            /** @example JP */
+            countryCode: string;
+            /** @example JLPT_N5 */
+            code: string;
+            /** @example jlpt-n5 */
+            slug: string;
+            /** @example JLPT N5 Foundation */
+            englishName: string;
+            /** @example 日本語能力試験 N5 */
+            japaneseName?: string;
+            /** @example Hiragana, Katakana, 100+ Kanji & core daily grammar */
+            shortDescription?: string;
+            /** @example JLPT */
+            category: string;
+            /** @example N5 */
+            level: string;
+            /** @example ja */
+            targetLanguage?: string;
+            /** @example 1 */
+            displayOrder?: number;
+            /** @example DRAFT */
+            status?: string;
+        };
+        UpdateCourseDto: {
+            countryCode?: string;
+            code?: string;
+            slug?: string;
+            englishName?: string;
+            japaneseName?: string;
+            shortDescription?: string;
+            category?: string;
+            level?: string;
+            targetLanguage?: string;
+            displayOrder?: number;
+            status?: string;
+        };
+        CreateCourseCategoryDto: {
+            /** @example JLPT N3 */
+            title: string;
+            /** @example Intermediate */
+            badgeLabel: string;
+            /** @example 650+ Kanji, everyday reading & natural listening */
+            description: string;
+            /** @example Start JLPT N3 */
+            ctaText: string;
+            /** @example /jlpt-n3 */
+            ctaLink?: string;
+            /** @example #63BF47 */
+            accentColor: string;
+            /** @example JP */
+            countryCode?: string;
+            /** @example 1 */
+            displayOrder?: number;
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        UpdateCourseCategoryDto: {
+            title?: string;
+            badgeLabel?: string;
+            description?: string;
+            ctaText?: string;
+            ctaLink?: string;
+            accentColor?: string;
+            countryCode?: string;
+            displayOrder?: number;
+            status?: string;
+        };
+        SaveCategoryPageDto: {
+            categoryId?: string;
+            /** @example /jlpt-n3 */
+            targetRoute: string;
+            /** @example Welcome to JLPT N3 */
+            welcomeMessage: string;
+            /** @example Master JLPT N3 Step by Step */
+            heading: string;
+            /** @example Select a sub-category below to start practicing. */
+            subheading?: string;
+            subCategories: string[];
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        CreateQuestionDto: {
+            /** @example Q-N5-001 */
+            code: string;
+            /** @example MULTIPLE_CHOICE */
+            questionType: string;
+            /** @example JLPT_N5 */
+            courseCode: string;
+            /** @example 1 */
+            difficulty: number;
+            /** @example Select the topic particle. */
+            instruction: string;
+            promptJson: Record<string, never>;
+            answerKeyJson: Record<string, never>;
+            explanationJson?: Record<string, never>;
+            /** @example DRAFT */
+            status?: string;
+        };
+        CreateTheoryDto: {
+            id?: string;
+            /** @example TH-WA-001 */
+            code?: string;
+            /** @example Topic Particle は (wa) */
+            title: string;
+            /** @example Core topic marker usage, affirmative & negative patterns. */
+            summary?: string;
+            /** @example GRAMMAR */
+            category?: string;
+            categoryId?: string;
+            categoryTitle?: string;
+            subCategoryId?: string;
+            subCategoryTitle?: string;
+            documentHtml?: string;
+            blocks?: string[];
+            /** @example 1 */
+            displayOrder?: number;
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        SaveGameSequenceDto: {
+            /** @example GAME-N5-L1 */
+            code: string;
+            /** @example JLPT N5 Lesson 1 — Greetings */
+            title: string;
+            /** @example JLPT_N5 */
+            courseCode: string;
+            steps: string[];
+            wrongAnswerBehavior?: Record<string, never>;
+            /** @example DRAFT */
+            status?: string;
+        };
+        CourseDurationPlanDto: {
+            /** @example standard-12 */
+            id: string;
+            /** @example 1 year */
+            label: string;
+            /** @example STANDARD */
+            pace: string;
+            /** @example 12 */
+            months: number;
+            /** @example 59.9 */
+            priceUsd: number;
+            /** @example true */
+            active?: boolean;
+        };
+        SaveCourseDurationDto: {
+            /** @example sub-1 */
+            subCategoryId: string;
+            /** @example 3 */
+            minutesPerQuestion: number;
+            /** @example 25 */
+            minutesPerStudyDay: number;
+            /** @example 5 */
+            studyDaysPerWeek: number;
+            plans: components["schemas"]["CourseDurationPlanDto"][];
+        };
+        SaveExamLevelDto: {
+            /** @example sub-1796340000000 */
+            subCategoryId: string;
+            /** @example Grammar & Particles */
+            subCategoryTitle?: string;
+            /** @example /jlpt-n3 */
+            categoryPageRoute?: string;
+            /** @example /exam/sub-1796340000000 */
+            examPath?: string;
+            /** @example 1 */
+            levelNumber: number;
+            /** @example Level 1 — Core Particles */
+            levelTitle: string;
+            /** @example 15 */
+            xpReward?: number;
+            questions: string[];
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        SaveQuestionTheoryDto: {
+            /** @example 6b121cbc324ecabcb5cdd3d1 */
+            examLevelId: string;
+            /** @example q-1796349115891 */
+            questionId: string;
+            theory: Record<string, never>;
+        };
+        SaveLearningPathDto: {
+            id?: string;
+            /** @example JLPT N5 Complete Gamified Path */
+            title: string;
+            /** @example Step-by-step path for JLPT N5 learners. */
+            description?: string;
+            categoryId?: string;
+            categoryTitle?: string;
+            subCategoryId?: string;
+            subCategoryTitle?: string;
+            /** @example #7956CF */
+            themeColor?: string;
+            /** @example #58CC02 */
+            accentColor?: string;
+            nodes: string[];
+            /** @example false */
+            isTemplate?: boolean;
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        SaveLearningPathOrganizerDto: {
+            id?: string;
+            /** @example 6b11e7be5dfebd1331af69cc */
+            categoryId: string;
+            /** @example Japanese Language Learn & Practice */
+            categoryTitle?: string;
+            /** @example Japanese Language Complete Connected Path */
+            title?: string;
+            /** @example Complete step-by-step progression connecting all sub-category paths. */
+            description?: string;
+            /** @example #000000 */
+            themeColor?: string;
+            /**
+             * @example [
+             *       "sub-1",
+             *       "sub-2"
+             *     ]
+             */
+            connectedSubCategoryIds: string[];
+            /** @example true */
+            enforceSequentialLock?: boolean;
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        CreateAdminUserDto: {
+            /** @example teacher@knowmili.com */
+            email: string;
+            /** @example Kenji Sensei */
+            displayName: string;
+            /** @example StrongPass123! */
+            password: string;
+            /** @example TEACHER */
+            role: string;
+            /** @example JLPT_N5 */
+            targetTrack?: string;
+            /** @example en */
+            locale?: string;
+        };
+        UpdateAdminUserDto: {
+            displayName?: string;
+            role?: string;
+            targetTrack?: string;
+            locale?: string;
+            isActive?: boolean;
+        };
+        CreateStaffInvitationDto: {
+            /** @example new.teacher@knowmili.com */
+            email: string;
+            /** @example TEACHER */
+            role: string;
+            /** @example JLPT N5 & N4 content reviewer */
+            note?: string;
+        };
+        SaveRolePolicyDto: {
+            /** @example TEACHER */
+            role: string;
+            /** @example Teacher */
+            label: string;
+            description?: string;
+            permissions: string[];
+        };
+        CreateCountryDto: {
+            /** @example JP */
+            code: string;
+            /** @example Japan */
+            name: string;
+            /** @example 日本 */
+            nativeName?: string;
+            /** @example JLPT, JFT-Basic & SSW Skill Tests */
+            tagline?: string;
+            /** @example 🇯🇵 */
+            flagEmoji?: string;
+            /** @example #7956CF */
+            accentColor?: string;
+            /** @example false */
+            isLocked?: boolean;
+            /** @example PUBLISHED */
+            status?: string;
+            /** @example 1 */
+            displayOrder?: number;
+        };
+        UpdateCountryDto: {
+            /** @example JP */
+            code?: string;
+            /** @example Japan */
+            name?: string;
+            /** @example 日本 */
+            nativeName?: string;
+            /** @example JLPT, JFT-Basic & SSW Skill Tests */
+            tagline?: string;
+            /** @example 🇯🇵 */
+            flagEmoji?: string;
+            /** @example #7956CF */
+            accentColor?: string;
+            /** @example false */
+            isLocked?: boolean;
+            /** @example PUBLISHED */
+            status?: string;
+            /** @example 1 */
+            displayOrder?: number;
+        };
+        SaveAlphabetPracticeDto: {
+            id?: string;
+            /** @example JP */
+            countryCode: string;
+            /** @example 6b11e7be5dfebd1331af69cc */
+            categoryId?: string;
+            /** @example Japanese Language Learn & Practice */
+            categoryTitle?: string;
+            /** @example /japanese-language */
+            categoryRoute?: string;
+            /** @example sub-1796355936699 */
+            courseId?: string;
+            /** @example Japanese Language N5 */
+            courseTitle?: string;
+            /** @example Hiragana */
+            scriptName: string;
+            /** @example Hiragana Vowels (あ・い・う・え・お) */
+            title: string;
+            /** @example Master the 5 core Japanese vowel sounds and stroke shapes. */
+            description?: string;
+            /** @example Hiragana Master Practice */
+            cardTitle?: string;
+            /** @example Foundation • Alphabet */
+            cardBadge?: string;
+            /** @example Learn & practice Hiragana characters with native audio and example words. */
+            cardDescription?: string;
+            /** @example Start Hiragana Practice */
+            cardCtaText?: string;
+            /** @example /foundation/alphabet */
+            cardCtaLink?: string;
+            /** @example あ */
+            scriptBadge?: string;
+            /** @example ja-JP */
+            ttsLocale?: string;
+            /** @example #58CC02 */
+            accentColor?: string;
+            /** @example 15 */
+            xpReward?: number;
+            /** @example 1 */
+            displayOrder?: number;
+            /** @example 5 */
+            tilesPerRow?: number;
+            /** @example PUBLISHED */
+            status?: string;
+            subTopics?: string[];
+            lessonArrangements?: Record<string, never>;
+            characters: string[];
+        };
+        ReorderAlphabetPracticesDto: {
+            /**
+             * @example [
+             *       "6b1906b32a2efcda16907386",
+             *       "6b1906b32a2efcda16907387"
+             *     ]
+             */
+            orderedIds: string[];
+        };
+        SaveAlphabetLessonArrangementDto: {
+            /** @example 6b1906b32a2efcda16907386 */
+            practiceId: string;
+            lessonArrangements: Record<string, never>;
+        };
+        SaveReadingPracticeDto: {
+            id?: string;
+            /** @example JP */
+            countryCode: string;
+            /** @example Foundation Level 1 */
+            levelLabel?: string;
+            /** @example Self-Introduction (じこしょうかい) */
+            title: string;
+            /** @example はじめまして。わたしは さくらです。にほんごを べんきょうしています。 */
+            passageText: string;
+            /** @example Hajimemashite. Watashi wa Sakura desu. Nihongo o benkyou shiteimasu. */
+            phoneticGuide?: string;
+            /** @example Nice to meet you. I am Sakura. I am studying Japanese. */
+            translationText?: string;
+            /** @example ja-JP */
+            ttsLocale?: string;
+            /** @example #0B5FFF */
+            accentColor?: string;
+            /** @example 20 */
+            xpReward?: number;
+            /** @example 1 */
+            displayOrder?: number;
+            /** @example PUBLISHED */
+            status?: string;
+            /** @example 80 */
+            passThreshold?: number;
+            /**
+             * @example [
+             *       "初めまして。私はさくらです。"
+             *     ]
+             */
+            acceptedVariants?: string[];
+            vocabulary?: string[];
+            questions?: string[];
+        };
+        SaveVocabularyBankDto: {
+            id?: string;
+            /** @example 6b11e7be5dfebd1331af69cc */
+            categoryId: string;
+            /** @example Japanese Language Learn & Practice */
+            categoryTitle?: string;
+            /** @example sub-1796355936699 */
+            subCategoryId?: string;
+            /** @example Japanese Language N5 */
+            subCategoryTitle?: string;
+            /** @example JLPT N5 Complete Vocabulary Bank */
+            title: string;
+            /** @example Structured Nouns, Verbs, Adjectives & Workplace terms grouped by topic and sub-topic. */
+            description?: string;
+            /** @example ja-JP */
+            ttsLocale?: string;
+            /** @example #0B5FFF */
+            accentColor?: string;
+            topics: string[];
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        SaveKanjiBankDto: {
+            id?: string;
+            /** @example 6b11e7be5dfebd1331af69cc */
+            categoryId: string;
+            /** @example Japanese Language Learn & Practice */
+            categoryTitle?: string;
+            /** @example sub-1796355936699 */
+            subCategoryId?: string;
+            /** @example Japanese Language N5 */
+            subCategoryTitle?: string;
+            /** @example JLPT N5 Complete Kanji Bank */
+            title: string;
+            /** @example Essential Kanji grouped by thematic chapters with Onyomi, Kunyomi, radicals, stroke counts, mnemonics, and compound words. */
+            description?: string;
+            /** @example ja-JP */
+            ttsLocale?: string;
+            /** @example #7C3AED */
+            accentColor?: string;
+            chapters: string[];
+            /** @example PUBLISHED */
+            status?: string;
+        };
+        SaveEmailCampaignDto: {
+            id?: string;
+            name: string;
+            subject: string;
+            body: string;
+            /** @enum {string} */
+            audience: "all" | "students" | "free" | "teachers";
+        };
+        SendEmailCampaignDto: {
+            testTo?: string;
+        };
+        SocialProfileItemDto: {
+            id: string;
+            platform: string;
+            name: string;
+            url: string;
+            active: boolean;
+        };
+        SocialPostItemDto: {
+            id: string;
+            caption: string;
+            mediaUrl?: string;
+            /** @enum {string} */
+            status: "draft" | "published";
+            createdAt?: string;
+        };
+        SaveSocialConfigDto: {
+            profiles: components["schemas"]["SocialProfileItemDto"][];
+            posts: components["schemas"]["SocialPostItemDto"][];
+        };
+        SaveSystemSettingsDto: {
+            /** @example Knowmili */
+            platformName?: string;
+            /** @example admin@knowmili.local */
+            supportEmail?: string;
+            maintenanceMode?: boolean;
+            allowRegistration?: boolean;
+            requireEmailVerification?: boolean;
+            /** @example en */
+            defaultLocale?: string;
+            /** @example 5 */
+            maxOtpAttempts?: number;
+        };
+        RemoveSystemUserDto: {
+            userId: string;
+            /** @example student@knowmili.local */
+            confirmEmail: string;
+            actorUserId?: string;
+        };
+        SaveEconomyConfigDto: {
+            /** @example 5 */
+            maxHearts?: number;
+            /** @example 30 */
+            refillMinutesPerHeart?: number;
+            /** @example 250 */
+            welcomeGems?: number;
+            /** @example 100 */
+            gemCostOneHeart?: number;
+            /** @example 350 */
+            gemCostFullRefill?: number;
+            /** @example 600 */
+            gemCostUnlimited24h?: number;
+            /** @example 15 */
+            gemRewardLessonComplete?: number;
+            /** @example 10 */
+            gemRewardPerfectBonus?: number;
+            /** @example 50 */
+            gemRewardChest?: number;
+            /** @example 5 */
+            practiceQuestionsPerHeart?: number;
+            /** @example 200 */
+            gemCostStreakFreeze?: number;
+            /** @example 2 */
+            maxStreakFreezes?: number;
+            /** @example 20 */
+            gemRewardDailyGoalMet?: number;
+            /** @example 50 */
+            gemRewardStreakMilestone7?: number;
+            /** @example true */
+            dailyGemGiftEnabled?: boolean;
+            /** @example 20 */
+            dailyGemGiftAmount?: number;
+            /** @example 4 */
+            heartsOnLevelComplete?: number;
+        };
+        SaveWrongAnswerConfigDto: {
+            /** @example true */
+            enableEndLessonMistakeReplay?: boolean;
+            /** @example false */
+            deductHeartDuringReplay?: boolean;
+            /** @example true */
+            autoSaveToMistakesInbox?: boolean;
+            /** @example true */
+            scheduleSpacedRepetition?: boolean;
+            /** @example 4 */
+            srsBox1Hours?: number;
+            /** @example 24 */
+            srsBox2Hours?: number;
+            /** @example 72 */
+            srsBox3Hours?: number;
+            /** @example 3 */
+            masteryStreakTarget?: number;
+        };
+        SaveLeaderboardConfigDto: {
+            /** @example 10 */
+            promotionZoneCount?: number;
+            /** @example 5 */
+            demotionZoneCount?: number;
+            /** @example 150 */
+            gemPrizeRank1?: number;
+            /** @example 100 */
+            gemPrizeRank2?: number;
+            /** @example 60 */
+            gemPrizeRank3?: number;
+            /** @example 25 */
+            gemPrizePromotion?: number;
+        };
+        UpdateUserLeagueTierDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example GOLD */
+            leagueTier: string;
+        };
+        SaveNotificationSystemConfigDto: {
+            /** @example true */
+            masterNotificationsEnabled?: boolean;
+            /** @example true */
+            enableNavbarBellDropdown?: boolean;
+            /** @example true */
+            enableDashboardFeedCard?: boolean;
+            /** @example true */
+            enableTopStickyBanner?: boolean;
+            /** @example false */
+            enableBrowserPushAlerts?: boolean;
+            /** @example 10 */
+            maxDropdownItems?: number;
+            /** @example true */
+            respectStudentDailyReminderOptOut?: boolean;
+            automatedRules?: Record<string, never>[];
+        };
+        SaveNotificationCampaignDto: {
+            id?: string;
+            /** @example JLPT N5 Live Mock Weekend! */
+            title: string;
+            /** @example Hi {name}, complete our new timed mock exam this weekend to earn bonus XP & Gems! */
+            message: string;
+            /** @example Exam Alert */
+            badge?: string;
+            /** @example lime */
+            tone?: string;
+            /** @example ANNOUNCEMENT */
+            category?: string;
+            /** @example HIGH */
+            priority?: string;
+            /**
+             * @example {
+             *       "navbarDropdown": true,
+             *       "dashboardCard": true,
+             *       "topBanner": false
+             *     }
+             */
+            channels?: Record<string, never>;
+            /** @example ALL_STUDENTS */
+            audienceType?: string;
+            /** @example JLPT_N5 */
+            audienceValue?: string;
+            /** @example [] */
+            audienceUserIds?: string[];
+            /** @example Start Practice */
+            actionLabel?: string;
+            /** @example MOCKS */
+            actionTarget?: string;
+            /** @example false */
+            pinned?: boolean;
+            /** @example true */
+            dismissible?: boolean;
+            /** @example ACTIVE */
+            status?: string;
+            /** @example null */
+            startsAt?: Record<string, never>;
+            /** @example null */
+            expiresAt?: Record<string, never>;
+        };
+        UpdateNotificationCampaignStatusDto: {
+            /** @example ACTIVE */
+            status?: string;
+            /** @example false */
+            retrigger?: boolean;
+        };
+        SaveGlobalSubscriptionConfigDto: {
+            /** @example true */
+            enforceDiamondQuestionCost?: boolean;
+            /** @example false */
+            chargeDiamondsOnMistakeReplay?: boolean;
+            /** @example true */
+            allowInstantStudentPlanSwitch?: boolean;
+            plans?: Record<string, never>[];
+        };
+        ApplySubscriptionBenefitsDto: {
+            /** @example PRO */
+            planId: string;
+        };
+        AdminManualUserSubscriptionDto: {
+            /** @example 6b1122f7727cebbf81b6d80a */
+            userId: string;
+            /** @example PRO */
+            planId?: string;
+            /** @example false */
+            grantPlanBundle?: boolean;
+            /** @example 100 */
+            setDiamonds?: number;
+            /** @example 50 */
+            deltaDiamonds?: number;
+            /** @example 20 */
+            setFreeQuestions?: number;
+            /** @example 10 */
+            deltaFreeQuestions?: number;
+            /** @example Manual admin adjustment */
+            note?: string;
+        };
+        ResolveSubscriptionRequestDto: {
+            /** @example APPROVED */
+            decision: string;
         };
     };
     responses: never;
@@ -212,10 +3259,204 @@ export interface operations {
             };
         };
     };
+    AuthController_getGoogleConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_saveGoogleConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGoogleClientConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_googleAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleAuthDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_resendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CatalogController_listCourses: {
         parameters: {
             query?: {
-                locale?: string;
+                countryCode?: string;
             };
             header?: never;
             path?: never;
@@ -230,6 +3471,2918 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CourseSummaryDto"][];
                 };
+            };
+        };
+    };
+    CatalogController_listCourseCategories: {
+        parameters: {
+            query?: {
+                countryCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getCategoryPage: {
+        parameters: {
+            query: {
+                route: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listExamLevels: {
+        parameters: {
+            query?: {
+                subCategoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listUserCourses: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveUserCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertUserCourseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getCourseAccess: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_claimDailyGemGift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimDailyGemGiftDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listCourseTime: {
+        parameters: {
+            query: {
+                userId: string;
+                dayKey?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_recordCourseTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseTimeEventDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listPriceDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_savePriceDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listMarketingAds: {
+        parameters: {
+            query?: {
+                placement?: string;
+                plan?: string;
+                all?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveMarketingAds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMarketingAdsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listPublicSocial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listShopProducts: {
+        parameters: {
+            query?: {
+                all?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveShopProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveShopProductsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_purchaseShopProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseShopProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listCourseBookmarks: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveCourseBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCourseBookmarkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_removeCourseBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveCourseBookmarkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listSubCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listLearningPaths: {
+        parameters: {
+            query?: {
+                subCategoryIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listLearningPathOrganizers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listFoundationAlphabet: {
+        parameters: {
+            query?: {
+                countryCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listFoundationReading: {
+        parameters: {
+            query?: {
+                countryCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getAlphabetProgress: {
+        parameters: {
+            query: {
+                userId: string;
+                practiceId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveAlphabetProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertAlphabetProgressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getReadingProgress: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_saveReadingProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertReadingProgressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listTheoryLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listVocabularyBanks: {
+        parameters: {
+            query?: {
+                categoryId?: string;
+                subCategoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listKanjiBanks: {
+        parameters: {
+            query?: {
+                categoryId?: string;
+                subCategoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getEconomyWallet: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getSubscriptionPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_switchSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchUserSubscriptionPlanDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_checkoutCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutCardPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listCourseDurationOffers: {
+        parameters: {
+            query?: {
+                subCategoryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_listCourseSubscriptions: {
+        parameters: {
+            query?: {
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_spendQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumeQuestionDiamondsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_deductHeart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeductHeartDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_buyHearts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyHeartsWithGemsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_rewardGems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardGemsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getHeartPracticeQuestions: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_completeHeartPractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteHeartPracticeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getMistakesInbox: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_reviewMistake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewMistakeSrsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_dismissMistake: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_updateDailyGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDailyGoalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_recordDailyActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDailyActivityDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getWeeklyLeaderboard: {
+        parameters: {
+            query: {
+                userId: string;
+                tier?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_updateLeaderboardOptIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeaderboardOptInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_getUserNotifications: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CatalogController_updateUserNotificationState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserNotificationStateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listActivities: {
+        parameters: {
+            query: {
+                limit: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getStudentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getAnalytics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listCourses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_duplicateCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listCourseCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createCourseCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteCourseCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateCourseCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listCategoryPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveCategoryPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCategoryPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteCategoryPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateQuestionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listTheory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveTheory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTheoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createTheory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTheoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteTheory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listGameSequences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveGameSequence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGameSequenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listCourseDurations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveCourseDuration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCourseDurationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listExamLevels: {
+        parameters: {
+            query: {
+                subCategoryId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveExamLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveExamLevelDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteExamLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveQuestionTheory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveQuestionTheoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listLearningPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLearningPathDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listLearningPathOrganizers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveLearningPathOrganizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLearningPathOrganizerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteLearningPathOrganizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listUserManagement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_approveUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listUsers: {
+        parameters: {
+            query: {
+                group: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdminUserDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminUserDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listStudentEnrollments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_resetStudentEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listStaffInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createStaffInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffInvitationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_revokeStaffInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteStaffInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listRolePolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveRolePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRolePolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_createCountry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCountryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteCountry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateCountry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCountryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listAlphabetPractices: {
+        parameters: {
+            query: {
+                countryCode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveAlphabetPractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAlphabetPracticeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_reorderAlphabetPractices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderAlphabetPracticesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteAlphabetPractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveAlphabetLessonArrangements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAlphabetLessonArrangementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listReadingPractices: {
+        parameters: {
+            query: {
+                countryCode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveReadingPractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReadingPracticeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteReadingPractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listVocabularyBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveVocabularyBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVocabularyBankDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteVocabularyBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listKanjiBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveKanjiBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKanjiBankDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteKanjiBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_listEmailCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveEmailCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmailCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteEmailCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_sendEmailCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendEmailCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getSocialConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveSocialConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSocialConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getSystemSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveSystemSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSystemSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_removeSystemUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveSystemUserDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getEconomyConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveEconomyConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEconomyConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getWrongAnswerConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveWrongAnswerConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWrongAnswerConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getAdminLeaderboardsOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveLeaderboardConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLeaderboardConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateUserLeagueTier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserLeagueTierDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_settleWeeklyLeaguesNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getNotificationsAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveNotificationSystemConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNotificationSystemConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveNotificationCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNotificationCampaignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_updateNotificationCampaignStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNotificationCampaignStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_deleteNotificationCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_getAdminSubscriptionsOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_saveGlobalSubscriptionConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGlobalSubscriptionConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_applySubscriptionBenefits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplySubscriptionBenefitsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_adminManualUpdateUserSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminManualUserSubscriptionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_resolveSubscriptionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveSubscriptionRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

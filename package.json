@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "contracts:generate": "openapi-typescript ../KNOWMILI-LEARNING-BACKEND/openapi/openapi.json -o src/api/generated/schema.ts"
+    "contracts:generate": "openapi-typescript ../Knowmili_Game_Backend/openapi/openapi.json -o src/api/generated/schema.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.3",

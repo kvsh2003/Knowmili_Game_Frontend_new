@@ -25,7 +25,7 @@ interface DemoStep {
 }
 
 /**
- * Temporary session step fixtures until PostgreSQL lesson-session endpoints are seeded.
+ * Temporary session step fixtures until lesson-session API endpoints are available.
  * Answer keys are intentionally NOT stored here; evaluation contract mirrors backend SmartFeedback.
  */
 const DEMO_STEPS: DemoStep[] = [

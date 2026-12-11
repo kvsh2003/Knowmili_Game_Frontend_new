@@ -44,7 +44,6 @@ interface ManagedUser {
 interface HealthSnapshot {
   status: string;
   mongodb: { status: string };
-  database: { status: string };
   redis: { status: string };
   timestamp: string;
 }
@@ -53,7 +52,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; hint: string; keywords: st
   { id: 'general', label: 'General', hint: 'Platform name, support, language', keywords: 'name support email locale language general' },
   { id: 'security', label: 'Security and login', hint: 'Registration, OTP, maintenance', keywords: 'otp password login security maintenance register verification' },
   { id: 'accounts', label: 'Accounts', hint: 'Deactivate or permanently remove a user', keywords: 'delete remove user account deactivate people' },
-  { id: 'services', label: 'Services and storage', hint: 'MongoDB, database, Redis', keywords: 'health mongo redis postgres storage database' },
+  { id: 'services', label: 'Services and storage', hint: 'MongoDB and Redis', keywords: 'health mongo redis storage database' },
 ];
 
 const ICONS = {
@@ -399,9 +398,8 @@ export function AdminSystemSettingsPage() {
             <SettingsCard title="Services and storage" subtitle="Live status of the services Knowmili uses.">
               {healthQuery.isLoading && <p className="text-sm text-slate-500">Checking services…</p>}
               {healthQuery.data && (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <ServiceTile icon={Database} name="MongoDB" status={healthQuery.data.mongodb.status} />
-                  <ServiceTile icon={Database} name="PostgreSQL" status={healthQuery.data.database.status} />
                   <ServiceTile icon={Server} name="Redis" status={healthQuery.data.redis.status} />
                 </div>
               )}
