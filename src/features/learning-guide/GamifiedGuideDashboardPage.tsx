@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
-  Clock,
   Flame,
   Gem,
   Heart,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
+import { buildDailyQuests, useEconomyWallet } from '@/features/economy/economyShared';
 import type { AlphabetPracticeRecord } from '@/features/admin-courses/AdminAlphabetPracticePage';
 import { readLocalCompletedCharIds } from '@/features/courses/alphabetLessonShared';
 import {
@@ -77,6 +77,8 @@ export function GamifiedGuideDashboardPage() {
   const navigate = useNavigate();
   const authUser = useAuthStore((s) => s.user);
   const uid = authUser?.id ?? userId ?? 'userID';
+  const { wallet } = useEconomyWallet(uid);
+  const dailyQuests = useMemo(() => buildDailyQuests(wallet.streak), [wallet.streak]);
 
   const requestedSubCategoryId = searchParams.get('subCategoryId') ?? '';
   const requestedCategoryId = searchParams.get('categoryId') ?? '';
@@ -91,6 +93,28 @@ export function GamifiedGuideDashboardPage() {
   const [alphabetProgress, setAlphabetProgress] = useState<UserAlphabetProgressItem[]>([]);
   const [selectedTabKey, setSelectedTabKey] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+  const [courseSubscriptionIds, setCourseSubscriptionIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!uid || uid === 'userID') return;
+    let cancelled = false;
+    void fetch(
+      `${env.VITE_API_BASE_URL}/catalog/course-subscriptions?userId=${encodeURIComponent(uid)}`,
+      { cache: 'no-store' },
+    )
+      .then(async (res) => {
+        if (!res.ok) return [];
+        const body = (await res.json()) as { items?: Array<{ subCategoryId?: string }> };
+        return (body.items ?? []).map((item) => String(item.subCategoryId ?? '')).filter(Boolean);
+      })
+      .then((ids) => {
+        if (!cancelled) setCourseSubscriptionIds(ids);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
 
   const loadGuideData = useCallback(async () => {
     let courses: StartedCourseSummary[] = [];
@@ -543,7 +567,8 @@ export function GamifiedGuideDashboardPage() {
     let allPreviousStagesDone = true;
 
     return activeStages.map((stage) => {
-      const stageUnlocked = !enforceLock || allPreviousStagesDone;
+      const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
+      const stageUnlocked = levelsSeparate || !enforceLock || allPreviousStagesDone;
       const completedInStage = stage.nodes.filter((n) =>
         isPathNodeCompleted(n, stage.subCategoryId),
       ).length;
@@ -561,7 +586,7 @@ export function GamifiedGuideDashboardPage() {
         isStageDone: stage.nodes.length > 0 && completedInStage >= stage.nodes.length,
       };
     });
-  }, [activeOrganizer, activeStages, isPathNodeCompleted]);
+  }, [activeOrganizer, activeStages, courseSubscriptionIds, isPathNodeCompleted]);
 
   const totalNodesAcrossView = useMemo(
     () => evaluatedStages.reduce((sum, s) => sum + s.nodes.length, 0),
@@ -769,7 +794,8 @@ export function GamifiedGuideDashboardPage() {
                                 : prevNode
                                   ? isPathNodeCompleted(prevNode, stage.subCategoryId)
                                   : true;
-                            const isUnlocked = stage.stageUnlocked && prevDone;
+                            const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
+                            const isUnlocked = levelsSeparate || (stage.stageUnlocked && prevDone);
                             const isActive = isUnlocked && !isCompleted;
                             const nodeBg = node.nodeColor || stage.accentColor || '#58CC02';
                             const ct = resolveNodeContentType(node);
@@ -1038,7 +1064,7 @@ export function GamifiedGuideDashboardPage() {
             asChild
             className="mt-4 h-10 w-full rounded-xl bg-[#4F46E5] text-xs font-extrabold tracking-wider text-white hover:bg-[#4338CA]"
           >
-            <Link to="/courses">START MY FREE MONTH</Link>
+            <Link to="/checkout?kind=knowmili&plan=PRO&billing=month">START MY FREE MONTH</Link>
           </Button>
         </div>
 
@@ -1080,52 +1106,41 @@ export function GamifiedGuideDashboardPage() {
           </div>
 
           <div className="mt-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <Zap className="h-5 w-5 shrink-0 fill-[#FFBD45] text-[#FFBD45]" />
-              <div className="flex-1">
-                <div className="flex justify-between text-xs font-bold">
-                  <span>Earn 30 XP</span>
-                  <span className="text-slate-500">{Math.min(30, activeXp)} / 30</span>
+            {dailyQuests.map((quest) => {
+              const icon =
+                quest.id === 'lessons' ? (
+                  <Target className="h-5 w-5 shrink-0 text-[#63BF47]" />
+                ) : quest.id === 'study' ? (
+                  <Flame className="h-5 w-5 shrink-0 fill-[#FF7A00] text-[#FF7A00]" />
+                ) : (
+                  <Zap className="h-5 w-5 shrink-0 fill-[#FFBD45] text-[#FFBD45]" />
+                );
+              const barColor =
+                quest.id === 'lessons'
+                  ? 'bg-[#63BF47]'
+                  : quest.id === 'study'
+                    ? 'bg-[#FF7A00]'
+                    : 'bg-[#FFBD45]';
+              return (
+                <div key={quest.id} className="flex items-center gap-3">
+                  {icon}
+                  <div className="flex-1">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>{quest.title}</span>
+                      <span className="text-slate-500">
+                        {quest.current} / {quest.target}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full transition-all ${barColor}`}
+                        style={{ width: `${quest.progress}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-[#FFBD45] transition-all"
-                    style={{ width: `${Math.min(100, Math.round((activeXp / 30) * 100))}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 shrink-0 text-[#0B5FFF]" />
-              <div className="flex-1">
-                <div className="flex justify-between text-xs font-bold">
-                  <span>Spend 3 minutes learning</span>
-                  <span className="text-slate-500">3 / 3</span>
-                </div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full w-full rounded-full bg-[#FFBD45]" />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Target className="h-5 w-5 shrink-0 text-[#63BF47]" />
-              <div className="flex-1">
-                <div className="flex justify-between text-xs font-bold">
-                  <span>Complete 2 levels</span>
-                  <span className="text-slate-500">{Math.min(2, completedNodesCount)} / 2</span>
-                </div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-[#63BF47] transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.round((completedNodesCount / 2) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

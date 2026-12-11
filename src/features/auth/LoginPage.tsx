@@ -9,6 +9,7 @@ import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 import { AuthShell } from './AuthShell';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { postLoginPath } from './postLoginPath';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -90,19 +91,7 @@ export function LoginPage() {
       }
 
       setSession(data.user, data.accessToken);
-      const redirect = searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/')) {
-        const finalPath = redirect.startsWith(`/${data.user.id}/`)
-          ? redirect
-          : `/${data.user.id}${redirect}`;
-        void navigate(finalPath);
-      } else if (data.user.role === 'TEACHER') {
-        void navigate('/teacher/dashboard');
-      } else if (data.user.role === 'ADMIN') {
-        void navigate('/admin/dashboard');
-      } else {
-        void navigate(`/${data.user.id}/dashboard`);
-      }
+      void navigate(postLoginPath(data.user, searchParams.get('redirect')));
     } catch {
       setServerError('Unable to reach the server. Please make sure the backend is running.');
     }

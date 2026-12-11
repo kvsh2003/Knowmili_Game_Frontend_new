@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,13 +18,17 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ExamAdGate } from '@/features/marketing/marketingShared';
+import { formatStudyTime, localDayKey } from '@/features/courses/studyTime';
 import { env } from '@/config/env';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
 import {
   deductEconomyHeart,
   formatCountdownMmSs,
   rewardEconomyGems,
+  spendQuestionDiamonds,
   useEconomyWallet,
+  type UserEconomyWallet,
 } from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -90,6 +94,13 @@ interface PublishedExamLevel {
   levelTitle: string;
   xpReward: number;
   questions: ExamQuestion[];
+}
+
+interface LevelProgressStat {
+  levelNumber: number;
+  questionCount: number;
+  questionsDone: number;
+  repracticeCount: number;
 }
 
 function speakJapanese(text: string) {
@@ -245,6 +256,100 @@ function TheoryDocumentCard({
   );
 }
 
+function CourseClock({
+  userId,
+  subCategoryId,
+  finished,
+}: {
+  userId: string;
+  subCategoryId: string;
+  finished: boolean;
+}) {
+  const finishedRef = useRef(finished);
+  finishedRef.current = finished;
+  const [tick, setTick] = useState(0);
+  const [clock, setClock] = useState<{
+    courseSpanMs: number;
+    todayMs: number;
+    courseFinishedAt: string | null;
+    receivedAt: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !subCategoryId) return;
+    let stopped = false;
+    const post = (action: 'enter' | 'leave' | 'heartbeat', keepalive = false) =>
+      fetch(`${env.VITE_API_BASE_URL}/catalog/course-time`, {
+        method: 'POST',
+        keepalive,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          subCategoryId,
+          action,
+          dayKey: localDayKey(),
+          finished: finishedRef.current,
+        }),
+      })
+        .then(async (res) => (res.ok ? ((await res.json()) as {
+          courseSpanMs: number;
+          todayMs: number;
+          courseFinishedAt: string | null;
+        }) : null))
+        .then((body) => {
+          if (!stopped && body && action !== 'leave') {
+            setClock({
+              courseSpanMs: body.courseSpanMs,
+              todayMs: body.todayMs,
+              courseFinishedAt: body.courseFinishedAt,
+              receivedAt: Date.now(),
+            });
+          }
+        })
+        .catch(() => undefined);
+
+    void post('enter');
+    const beat = window.setInterval(() => void post('heartbeat'), 15000);
+    const leave = () => {
+      void post('leave', true);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => {
+      stopped = true;
+      window.clearInterval(beat);
+      window.removeEventListener('pagehide', leave);
+      void post('leave', true);
+    };
+  }, [subCategoryId, userId]);
+
+  const extra = clock && !clock.courseFinishedAt ? Date.now() - clock.receivedAt : 0;
+  const courseMs = (clock?.courseSpanMs ?? 0) + extra;
+  const todayMs = (clock?.todayMs ?? 0) + (clock ? Date.now() - clock.receivedAt : 0);
+  void tick;
+
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div className="rounded-2xl bg-black px-4 py-3 text-white">
+        <p className="text-[11px] font-extrabold tracking-wide text-[#ADFF2F]">COURSE TIME</p>
+        <p className="mt-1 font-mono text-2xl font-black">{formatStudyTime(courseMs)}</p>
+        <p className="text-[11px] text-white/60">
+          {clock?.courseFinishedAt ? 'Stopped when the course was finished' : 'Running from the moment this course started'}
+        </p>
+      </div>
+      <div className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+        <p className="text-[11px] font-extrabold tracking-wide text-slate-500">TODAY IN THIS COURSE</p>
+        <p className="mt-1 font-mono text-2xl font-black text-[#11183C]">{formatStudyTime(todayMs)}</p>
+        <p className="text-[11px] text-slate-500">From when you entered until you leave, counted every day</p>
+      </div>
+    </div>
+  );
+}
+
 export function StudentExamPage() {
   const { subCategoryId = '' } = useParams();
   const [searchParams] = useSearchParams();
@@ -252,6 +357,65 @@ export function StudentExamPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const storageUserId = user?.id ?? '';
+
+  const { data: courseAccess, isError: accessError } = useQuery({
+    queryKey: ['free-course-access', storageUserId],
+    enabled: Boolean(storageUserId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/course-access?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) throw new Error('Failed to load course access');
+      return (await res.json()) as {
+        planId: string;
+        unlimitedCourses: boolean;
+        freeCourseId: string | null;
+        freeCourseTitle: string | null;
+        subscribedCourseIds: string[];
+        durations?: Array<{
+          subCategoryId: string;
+          label: string;
+          months: number;
+          pace: string;
+          expiresAt: string | null;
+        }>;
+        dailyGemGift: { enabled: boolean; amount: number; claimedToday: boolean };
+      };
+    },
+  });
+  const courseAllowed =
+    accessError ||
+    Boolean(
+      courseAccess &&
+        (courseAccess.unlimitedCourses ||
+          courseAccess.subscribedCourseIds.includes(subCategoryId) ||
+          !courseAccess.freeCourseId ||
+          courseAccess.freeCourseId === subCategoryId),
+    );
+  const purchasedDuration = courseAccess?.durations?.find((item) => item.subCategoryId === subCategoryId) ?? null;
+  const giftAmount = courseAccess?.dailyGemGift.amount ?? 0;
+  const dailyGiftAvailable = Boolean(
+    courseAllowed &&
+      courseAccess?.planId === 'FREE' &&
+      courseAccess.dailyGemGift.enabled &&
+      giftAmount > 0 &&
+      !courseAccess.dailyGemGift.claimedToday,
+  );
+
+  const { data: courseLevelsSeparate = false } = useQuery({
+    queryKey: ['course-subscription-access', storageUserId, subCategoryId],
+    enabled: Boolean(storageUserId && subCategoryId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/course-subscriptions?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return false;
+      const body = (await res.json()) as { items?: Array<{ subCategoryId?: string }> };
+      return (body.items ?? []).some((item) => item.subCategoryId === subCategoryId);
+    },
+  });
 
   const { data: levels = [], isLoading } = useQuery<PublishedExamLevel[]>({
     queryKey: ['catalog-exam-levels', subCategoryId],
@@ -263,6 +427,29 @@ export function StudentExamPage() {
       return (await res.json()) as PublishedExamLevel[];
     },
     enabled: Boolean(subCategoryId && user),
+  });
+
+  const { data: savedCourse, isFetched: savedCourseFetched } = useQuery<{
+    completedLevelNumbers?: number[];
+    levelProgress?: LevelProgressStat[];
+    xpEarned?: number;
+  } | null>({
+    queryKey: ['exam-course-progress', storageUserId, subCategoryId],
+    enabled: Boolean(storageUserId && subCategoryId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(storageUserId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return null;
+      const list = (await res.json()) as Array<{
+        subCategoryId: string;
+        completedLevelNumbers?: number[];
+        levelProgress?: LevelProgressStat[];
+        xpEarned?: number;
+      }>;
+      return list.find((item) => item.subCategoryId === subCategoryId) ?? null;
+    },
   });
 
   const [activeLevelIdx, setActiveLevelIdx] = useState(0);
@@ -290,9 +477,17 @@ export function StudentExamPage() {
   const [levelCompleted, setLevelCompleted] = useState(false);
   const [hadAnyMistakeInLevel, setHadAnyMistakeInLevel] = useState(false);
   const [lastEarnedGems, setLastEarnedGems] = useState(0);
+  const [lastEarnedHearts, setLastEarnedHearts] = useState(0);
+  const [levelStats, setLevelStats] = useState<LevelProgressStat[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
+  const [repracticeSaved, setRepracticeSaved] = useState(false);
   const [shopModalOpen, setShopModalOpen] = useState(false);
+  const [diamondNotice, setDiamondNotice] = useState<string | null>(null);
   const [mistakeReplaySplashCount, setMistakeReplaySplashCount] = useState<number | null>(null);
   const [attemptNonce, setAttemptNonce] = useState(0);
+  const [giftOpen, setGiftOpen] = useState(true);
+  const [claimingGift, setClaimingGift] = useState(false);
+  const [giftNote, setGiftNote] = useState<string | null>(null);
   const [theoryPopupOpen, setTheoryPopupOpen] = useState(false);
   const [theoryPopupSource, setTheoryPopupSource] = useState<'auto' | 'manual'>('auto');
   const {
@@ -310,15 +505,44 @@ export function StudentExamPage() {
     const idx = levels.findIndex((l) => l.levelNumber === requestedLevel);
     if (idx >= 0) {
       const isUnlocked =
-        idx === 0 || completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+        courseLevelsSeparate ||
+        idx === 0 ||
+        completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
       if (isUnlocked) {
         setActiveLevelIdx(idx);
       }
     }
-  }, [completedLevelNums, levels, requestedLevel]);
+  }, [completedLevelNums, courseLevelsSeparate, levels, requestedLevel]);
 
   useEffect(() => {
-    if (!activeLevel || !subCategoryId || !storageUserId) return;
+    if (!savedCourseFetched || progressReady) return;
+    if (savedCourse) {
+      const savedDone = savedCourse.completedLevelNumbers ?? [];
+      if (savedDone.length > 0) {
+        setCompletedLevelNums((prev) => Array.from(new Set([...prev, ...savedDone])));
+      }
+      if (savedCourse.levelProgress && savedCourse.levelProgress.length > 0) {
+        setLevelStats((prev) => {
+          const byLevel = new Map(savedCourse.levelProgress?.map((item) => [item.levelNumber, item]));
+          for (const item of prev) {
+            const saved = byLevel.get(item.levelNumber);
+            byLevel.set(item.levelNumber, {
+              levelNumber: item.levelNumber,
+              questionCount: Math.max(item.questionCount, saved?.questionCount ?? 0),
+              questionsDone: Math.max(item.questionsDone, saved?.questionsDone ?? 0),
+              repracticeCount: Math.max(item.repracticeCount, saved?.repracticeCount ?? 0),
+            });
+          }
+          return Array.from(byLevel.values()).sort((a, b) => a.levelNumber - b.levelNumber);
+        });
+      }
+      if ((savedCourse.xpEarned ?? 0) > 0) setXp(savedCourse.xpEarned ?? 0);
+    }
+    setProgressReady(true);
+  }, [progressReady, savedCourse, savedCourseFetched]);
+
+  useEffect(() => {
+    if (!progressReady || !courseAllowed || !activeLevel || !subCategoryId || !storageUserId) return;
     const entry = {
       userId: storageUserId,
       subCategoryId,
@@ -329,6 +553,7 @@ export function StudentExamPage() {
       completedLevelNumbers: completedLevelNums,
       lastLevelNumber: activeLevel.levelNumber,
       xpEarned: xp,
+      levelProgress: levelStats,
     };
     try {
       const key = `knowmili_started_courses_${storageUserId}`;
@@ -351,7 +576,10 @@ export function StudentExamPage() {
   }, [
     activeLevel,
     completedLevelNums,
+    courseAllowed,
+    levelStats,
     levels.length,
+    progressReady,
     queryClient,
     storageUserId,
     subCategoryId,
@@ -429,16 +657,52 @@ export function StudentExamPage() {
     setLevelCompleted(false);
     setHadAnyMistakeInLevel(false);
     setLastEarnedGems(0);
+    setLastEarnedHearts(0);
+    setRepracticeSaved(false);
     setMistakeReplaySplashCount(null);
     setAttemptNonce((n) => n + 1);
     resetQuestionState();
   };
 
+  const rememberLevel = (stats: LevelProgressStat[], levelNumber: number, patch: Partial<LevelProgressStat>) => {
+    const current = stats.find((item) => item.levelNumber === levelNumber);
+    const nextItem: LevelProgressStat = {
+      levelNumber,
+      questionCount: patch.questionCount ?? current?.questionCount ?? 0,
+      questionsDone: patch.questionsDone ?? current?.questionsDone ?? 0,
+      repracticeCount: patch.repracticeCount ?? current?.repracticeCount ?? 0,
+    };
+    return [...stats.filter((item) => item.levelNumber !== levelNumber), nextItem].sort(
+      (a, b) => a.levelNumber - b.levelNumber,
+    );
+  };
+
   const markLevelCompleted = () => {
     const lvlNum = activeLevel?.levelNumber;
-    if (lvlNum !== undefined && !completedLevelNums.includes(lvlNum)) {
+    const questionCount = allQuestions.length;
+    if (lvlNum !== undefined && completedLevelNums.includes(lvlNum)) {
+      setLevelStats((prev) =>
+        rememberLevel(prev, lvlNum, {
+          questionCount,
+          questionsDone: Math.max(
+            prev.find((item) => item.levelNumber === lvlNum)?.questionsDone ?? 0,
+            questionCount,
+          ),
+          repracticeCount: (prev.find((item) => item.levelNumber === lvlNum)?.repracticeCount ?? 0) + 1,
+        }),
+      );
+      setLastEarnedGems(0);
+      setLastEarnedHearts(0);
+      setRepracticeSaved(true);
+      setLevelCompleted(true);
+      return;
+    }
+    if (lvlNum !== undefined) {
       const next = [...completedLevelNums, lvlNum];
       setCompletedLevelNums(next);
+      setLevelStats((prev) =>
+        rememberLevel(prev, lvlNum, { questionCount, questionsDone: questionCount }),
+      );
       try {
         localStorage.setItem(
           `knowmili_completed_levels_${storageUserId}_${subCategoryId}`,
@@ -448,29 +712,74 @@ export function StudentExamPage() {
         // ignore storage error
       }
     }
+    setRepracticeSaved(false);
     setXp((prev) => prev + (activeLevel?.xpReward ?? 15));
     setLevelCompleted(true);
-    if (storageUserId) {
+    if (storageUserId && lvlNum !== undefined) {
       void rewardEconomyGems(
         storageUserId,
         hadAnyMistakeInLevel ? 'LESSON_COMPLETE' : 'PERFECT_LESSON',
-        undefined,
+        `course-level:${subCategoryId}:${lvlNum}`,
         activeLevel?.xpReward ?? 15,
       ).then((res) => {
         applyWallet(res.wallet);
         setLastEarnedGems(res.gemsAdded);
+        setLastEarnedHearts(res.heartsAdded);
       });
     }
   };
 
-  const handleCheck = () => {
-    if (!currentQ) return;
+  const handleCheck = async () => {
+    if (!currentQ || checkedResult) return;
+    const courseIsCovered = Boolean(purchasedDuration);
+    const levelNumber = activeLevel?.levelNumber ?? 0;
+    const repractice = levelNumber > 0 && completedLevelNums.includes(levelNumber);
     if (
       isWalletLoaded &&
+      !courseIsCovered &&
+      !repractice &&
       !economyWallet.hasUnlimitedHearts &&
       economyWallet.hearts <= 0
     ) {
       return;
+    }
+    let questionIsRepractice = repractice;
+    if (storageUserId) {
+      try {
+        const spent = await spendQuestionDiamonds(storageUserId, false, subCategoryId, levelNumber);
+        applyWallet(spent.wallet);
+        questionIsRepractice = spent.repractice;
+        const gemLine = spent.chargedGems > 0 ? `Spent ${spent.chargedGems} Gems. Balance: ${spent.wallet.gems}.` : '';
+        setDiamondNotice(
+          spent.repractice
+            ? 'Repractice. Gems, hearts, and diamonds stay the same.'
+            : spent.coveredByCourse
+            ? 'Included with your course. No Diamonds, hearts, or gems are used.'
+            : spent.lessonFreeTime
+            ? `Lesson free time. No Gems are used.${spent.chargedDiamonds > 0 ? ` Spent ${spent.chargedDiamonds} Diamonds.` : ''}`
+            : [
+                gemLine,
+                spent.usedFreeQuestion
+                  ? `Welcome question used. ${spent.wallet.subscription?.freeQuestionsRemaining ?? 0} free questions left.`
+                  : spent.chargedDiamonds > 0
+                    ? `Spent ${spent.chargedDiamonds} Diamonds. Balance: ${spent.wallet.subscription?.diamonds ?? 0}.`
+                    : '',
+              ]
+                .filter(Boolean)
+                .join(' '),
+        );
+      } catch (err) {
+        setDiamondNotice(err instanceof Error ? err.message : 'Not enough Diamonds or Gems for this question.');
+        return;
+      }
+    }
+    if (!questionIsRepractice && phase === 'main' && levelNumber > 0 && currentQ) {
+      const questionCount = allQuestions.length;
+      setLevelStats((prev) => {
+        const current = prev.find((item) => item.levelNumber === levelNumber);
+        const done = Math.min(questionCount, (current?.questionsDone ?? 0) + 1);
+        return rememberLevel(prev, levelNumber, { questionCount, questionsDone: done });
+      });
     }
     let isCorrect = false;
     if (currentQ.structure === 'TRUE_FALSE') {
@@ -489,9 +798,10 @@ export function StudentExamPage() {
       setCheckedResult('wrong');
       setHadAnyMistakeInLevel(true);
       setWrongIds((prev) => (prev.includes(currentQ.id) ? prev : [...prev, currentQ.id]));
-      if (storageUserId) {
+      if (storageUserId && !questionIsRepractice) {
         void deductEconomyHeart(storageUserId, {
           questionId: currentQ.id,
+          levelNumber,
           structure: currentQ.structure,
           subCategoryId,
           subCategoryTitle: activeLevel?.subCategoryTitle || 'Course Exam',
@@ -571,13 +881,75 @@ export function StudentExamPage() {
     }
   };
 
+  const claimDailyGift = async () => {
+    if (!storageUserId || !subCategoryId || claimingGift) return;
+    setClaimingGift(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/daily-gem-gift`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: storageUserId, subCategoryId }),
+      });
+      const body = (await res.json()) as {
+        message?: string | string[];
+        wallet?: UserEconomyWallet;
+        alreadyClaimed?: boolean;
+      };
+      if (!res.ok) {
+        const raw = body.message;
+        throw new Error(Array.isArray(raw) ? raw.join(', ') : raw || 'Could not claim the gift.');
+      }
+      if (body.wallet) applyWallet(body.wallet);
+      setGiftNote(
+        body.alreadyClaimed ? 'You already claimed today’s gems.' : `${giftAmount} gems added.`,
+      );
+      setGiftOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['free-course-access', storageUserId] });
+    } catch (err) {
+      setGiftNote(err instanceof Error ? err.message : 'Could not claim the gift.');
+    } finally {
+      setClaimingGift(false);
+    }
+  };
+
   if (!user) {
     return (
       <Navigate to={`/login?redirect=${encodeURIComponent(`/exam/${subCategoryId}`)}`} replace />
     );
   }
 
-  if (isLoading) {
+  if (courseAccess && !courseAllowed) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="rounded-[28px] bg-white p-8 shadow-md shadow-black/5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6FDE8]">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-2xl font-extrabold text-[#11183C]">One course on the Free plan</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            You are already studying {courseAccess.freeCourseTitle || 'another course'}. A paid Knowmili
+            plan opens more courses. You can also buy this course on its own.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/checkout?kind=knowmili&plan=PRO&billing=month"
+              className="inline-flex h-11 items-center rounded-full bg-black px-5 text-sm font-extrabold text-[#ADFF2F]"
+            >
+              See paid plans
+            </Link>
+            <Link
+              to={`/checkout?kind=course&billing=month&course=${encodeURIComponent(subCategoryId)}`}
+              className="inline-flex h-11 items-center rounded-full bg-[#F6FDE8] px-5 text-sm font-extrabold text-black"
+            >
+              Buy this course
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || (!courseAccess && !accessError)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-slate-500">
         Loading exam levels...
@@ -612,7 +984,50 @@ export function StudentExamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-white to-white py-10 px-4">
+      {dailyGiftAvailable && giftOpen && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
+            <p className="text-xs font-extrabold tracking-[0.16em] text-slate-500">FREE PLAN</p>
+            <h2 className="mt-2 text-2xl font-black text-[#11183C]">Get the daily gems gift</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {giftAmount} gems for today’s study on this course. They are not added until you claim them here.
+            </p>
+            {giftNote && <p className="mt-3 text-sm font-bold text-slate-800">{giftNote}</p>}
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                disabled={claimingGift}
+                onClick={() => void claimDailyGift()}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-black text-sm font-extrabold text-[#ADFF2F] disabled:opacity-60"
+              >
+                {claimingGift ? 'Adding gems…' : `Get ${giftAmount} gems`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGiftOpen(false)}
+                className="inline-flex h-11 items-center justify-center rounded-full bg-slate-100 px-4 text-sm font-extrabold text-slate-700"
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="mx-auto max-w-3xl space-y-6">
+        {purchasedDuration && (
+          <div className="rounded-2xl bg-black px-4 py-3 text-white">
+            <p className="text-xs font-extrabold tracking-wide text-[#ADFF2F]">YOUR COURSE DURATION</p>
+            <p className="mt-1 text-sm font-black">
+              {purchasedDuration.label || `${purchasedDuration.months} months`}
+              {purchasedDuration.expiresAt
+                ? ` · open until ${new Date(purchasedDuration.expiresAt).toLocaleDateString()}`
+                : ''}
+            </p>
+            <p className="mt-1 text-xs text-white/70">
+              Diamonds, hearts, and gems stay with you while this plan is active.
+            </p>
+          </div>
+        )}
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -632,6 +1047,16 @@ export function StudentExamPage() {
               <Flame className="h-4 w-4" />
               {xp} XP
             </span>
+            {dailyGiftAvailable && (
+              <button
+                type="button"
+                onClick={() => setGiftOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-3 py-1 text-black"
+              >
+                <Gem className="h-3.5 w-3.5" />
+                Daily gems gift
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShopModalOpen(true)}
@@ -660,11 +1085,25 @@ export function StudentExamPage() {
           </div>
         </div>
 
+        <CourseClock userId={storageUserId} subCategoryId={subCategoryId} finished={levels.length > 0 && completedLevelNums.length >= levels.length} />
+        <ExamAdGate
+          enabled={courseAccess?.planId === 'FREE' && !levelCompleted}
+          levelNumber={activeLevel?.levelNumber ?? 0}
+          questionIdx={questionIdx}
+        />
+        {activeLevel && completedLevelNums.includes(activeLevel.levelNumber) && !levelCompleted && (
+          <div className="rounded-2xl bg-[#F6FDE8] px-4 py-3 text-sm font-bold text-[#11183C]">
+            Repractice. This level is already finished, so gems, hearts, and diamonds stay the same. The session is saved on your progress.
+          </div>
+        )}
+
         {/* Level Selector */}
         <div className="flex flex-wrap items-center gap-2">
           {levels.map((lvl, idx) => {
             const isUnlocked =
-              idx === 0 || completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+              courseLevelsSeparate ||
+              idx === 0 ||
+              completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
             const isDone = completedLevelNums.includes(lvl.levelNumber);
             return (
               <button
@@ -733,12 +1172,26 @@ export function StudentExamPage() {
               <Trophy className="h-8 w-8" />
             </div>
             <h2 className="text-2xl font-extrabold text-[#11183C]">
-              Level {activeLevel?.levelNumber} Complete!
+              {repracticeSaved ? `Level ${activeLevel?.levelNumber} repractice saved` : `Level ${activeLevel?.levelNumber} Complete!`}
             </h2>
+            {repracticeSaved ? (
+              <p className="text-sm font-semibold text-slate-500">
+                Practice {(levelStats.find((item) => item.levelNumber === activeLevel?.levelNumber)?.repracticeCount ?? 1)} time
+                {(levelStats.find((item) => item.levelNumber === activeLevel?.levelNumber)?.repracticeCount ?? 1) === 1 ? '' : 's'}.
+                Gems, hearts, and diamonds stayed the same.
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold">
-              <span className="rounded-full bg-amber-100 px-3.5 py-1 text-amber-900">
-                +{activeLevel?.xpReward ?? 15} XP
-              </span>
+              {!repracticeSaved && (
+                <span className="rounded-full bg-amber-100 px-3.5 py-1 text-amber-900">
+                  +{activeLevel?.xpReward ?? 15} XP
+                </span>
+              )}
+              {lastEarnedHearts > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3.5 py-1 text-rose-800">
+                  <Heart className="h-3.5 w-3.5 fill-[#EA596F] text-[#EA596F]" />+{lastEarnedHearts} Hearts
+                </span>
+              )}
               {lastEarnedGems > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3.5 py-1 text-sky-900">
                   <Gem className="h-3.5 w-3.5 text-sky-600" />+{lastEarnedGems} Gems
@@ -1084,6 +1537,11 @@ export function StudentExamPage() {
                   </div>
                 )}
 
+                {diamondNotice && (
+                  <p className="rounded-xl bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">
+                    {diamondNotice}
+                  </p>
+                )}
                 <div className="flex justify-end pt-2">
                   {checkedResult === null ? (
                     <Button
@@ -1114,12 +1572,14 @@ export function StudentExamPage() {
         <HeartsGemShopModal
           open={
             shopModalOpen ||
-            (!levelCompleted &&
+            (!purchasedDuration &&
+              !levelCompleted &&
               isWalletLoaded &&
               !economyWallet.hasUnlimitedHearts &&
               economyWallet.hearts <= 0)
           }
           mode={
+            !purchasedDuration &&
             !levelCompleted &&
             isWalletLoaded &&
             !economyWallet.hasUnlimitedHearts &&

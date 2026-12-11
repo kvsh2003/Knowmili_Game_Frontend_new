@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
@@ -11,6 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { PlacementAd, SocialStrip } from '@/features/marketing/marketingShared';
 
 function ToriiIcon({ className }: { className?: string }) {
   return (
@@ -89,7 +90,9 @@ const TRACKS = [
 
 export function StudentHomePage() {
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const activeTrack = TRACKS[activeTrackIndex] ?? TRACKS[0];
 
   const handlePrevTrack = () => {
@@ -135,18 +138,6 @@ export function StudentHomePage() {
                 <br />
                 SUBJECTS
               </h1>
-              <div className="mt-4 flex items-center justify-center gap-3 lg:justify-end">
-                <span className="rounded-full  -neutral-200 bg-[#F6FDE8] px-3.5 py-1.5 text-xs font-bold text-black">
-                  Watch Intro
-                </span>
-                <Link
-                  to="/learning-guide"
-                  aria-label="Watch learning guide"
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full -4 -[#ADFF2F]/40 bg-[#ADFF2F] text-black shadow-md transition hover:scale-105"
-                >
-                  <Play className="h-4 w-4 fill-black" />
-                </Link>
-              </div>
             </div>
 
             {/* Center Mascot */}
@@ -230,6 +221,11 @@ export function StudentHomePage() {
           </div>
         </div>
       </section>
+
+      <div className="mx-auto grid max-w-[1520px] gap-4 px-2 py-4 sm:px-4 lg:grid-cols-2">
+        <SocialStrip />
+        <PlacementAd placement="home" />
+      </div>
 
       {/* SECTION 2: Asymmetric Bento Showcase */}
       <section className="mx-auto max-w-[1520px] px-2 py-8 sm:px-4 sm:py-10">
@@ -449,10 +445,12 @@ export function StudentHomePage() {
             <div className="lg:col-span-4">
               <div className="relative h-56 overflow-hidden rounded-2xl bg-neutral-100 p-4 sm:h-60">
                 <video
+                  ref={videoRef}
                   src="/images_hero/Knowmili_educational_video_anima…_4a67a6f8.mp4"
-                  autoPlay
                   muted={isVideoMuted}
                   playsInline
+                  preload="metadata"
+                  onEnded={() => setIsVideoPlaying(false)}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                 />
                 <div className="relative z-10 flex h-full flex-col justify-between">
@@ -473,6 +471,32 @@ export function StudentHomePage() {
                       )}
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const video = videoRef.current;
+                      if (!video) return;
+                      if (video.paused) {
+                        void video.play();
+                        setIsVideoPlaying(true);
+                      } else {
+                        video.pause();
+                        setIsVideoPlaying(false);
+                      }
+                    }}
+                    aria-label={isVideoPlaying ? 'Pause video' : 'Play video'}
+                    className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ADFF2F] text-black shadow-lg shadow-black/20 transition hover:scale-105"
+                  >
+                    {isVideoPlaying ? (
+                      <span className="flex gap-1" aria-hidden>
+                        <span className="h-4 w-1 rounded-sm bg-black" />
+                        <span className="h-4 w-1 rounded-sm bg-black" />
+                      </span>
+                    ) : (
+                      <Play className="h-5 w-5 fill-black" />
+                    )}
+                  </button>
 
                   <div className="flex items-center justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ADFF2F] text-sm font-bold text-black shadow-md shadow-black/5">

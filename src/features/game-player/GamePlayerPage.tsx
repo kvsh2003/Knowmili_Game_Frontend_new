@@ -7,6 +7,7 @@ import {
   deductEconomyHeart,
   formatCountdownMmSs,
   rewardEconomyGems,
+  spendQuestionDiamonds,
   useEconomyWallet,
 } from '@/features/economy/economyShared';
 import { getQuestionRenderer } from '@/features/question-renderers/registry';
@@ -94,6 +95,7 @@ export function GamePlayerPage() {
     message: string;
     detail: string;
   } | null>(null);
+  const [diamondNotice, setDiamondNotice] = useState<string | null>(null);
 
   const lives = uid ? economyWallet.hearts : localLives;
   const activeStepIdx = stepQueue[queueCursor];
@@ -151,7 +153,23 @@ export function GamePlayerPage() {
 
   const Renderer = getQuestionRenderer(currentStep.questionType);
 
-  const handleCheck = () => {
+  const handleCheck = async () => {
+    if (uid) {
+      try {
+        const spent = await spendQuestionDiamonds(uid, isReplayPhase);
+        applyWallet(spent.wallet);
+        setDiamondNotice(
+          spent.usedFreeQuestion
+            ? `Welcome question used. ${spent.wallet.subscription?.freeQuestionsRemaining ?? 0} free left.`
+            : spent.chargedDiamonds > 0
+              ? `−${spent.chargedDiamonds} Diamonds. Balance ${spent.wallet.subscription?.diamonds ?? 0}.`
+              : null,
+        );
+      } catch (err) {
+        setDiamondNotice(err instanceof Error ? err.message : 'Not enough Diamonds for this question.');
+        return;
+      }
+    }
     const isDemoCorrect =
       currentStep.questionType === 'MULTIPLE_CHOICE'
         ? answer === 'B'
@@ -401,6 +419,9 @@ export function GamePlayerPage() {
             >
               Check Answer
             </Button>
+          )}
+          {diamondNotice && (
+            <p className="text-xs font-bold text-violet-800">{diamondNotice}</p>
           )}
         </div>
       </footer>

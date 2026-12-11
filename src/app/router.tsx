@@ -4,6 +4,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { StudentHomePage } from '@/features/student-dashboard/StudentHomePage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
+import { CourseBuyPage } from '@/features/courses/CourseBuyPage';
 import { DynamicCategoryPage } from '@/features/courses/DynamicCategoryPage';
 import { StudentExamPage } from '@/features/courses/StudentExamPage';
 import { StudentAlphabetPracticePage } from '@/features/courses/StudentAlphabetPracticePage';
@@ -22,6 +23,23 @@ import { GamePlayerPage } from '@/features/game-player/GamePlayerPage';
 import { LearningGuidePage } from '@/features/learning-guide/LearningGuidePage';
 import { GamifiedGuideDashboardPage } from '@/features/learning-guide/GamifiedGuideDashboardPage';
 import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
+import {
+  AdminContentAnalyticsPage,
+  AdminCourseAnalyticsPage,
+  AdminLearningAnalyticsPage,
+  AdminQuickActionsPage,
+  AdminRecentActivitiesPage,
+  AdminStudentAnalyticsPage,
+} from '@/features/admin-dashboard/AdminLiveSections';
+import { AdminStudentDetailPage } from '@/features/admin-dashboard/AdminStudentDetailPage';
+import { AdminUserManagementPage } from '@/features/admin-users/AdminUserManagementPage';
+import { AdminSystemSettingsPage } from '@/features/admin-dashboard/AdminSystemSettingsPage';
+import {
+  AdminAdsManagerPage,
+  AdminEmailMarketingPage,
+  AdminSocialMediaPage,
+} from '@/features/admin-marketing/AdminMarketingPages';
+import { AdminPriceDeskPage } from '@/features/admin-marketing/AdminPriceDeskPage';
 import { AdminSectionWorkspace } from '@/features/admin-dashboard/AdminSectionWorkspace';
 import { AdminCoursesPage } from '@/features/admin-courses/AdminCoursesPage';
 import { AdminCountriesPage } from '@/features/admin-courses/AdminCountriesPage';
@@ -30,6 +48,7 @@ import { AdminAlphabetLessonArrangerPage } from '@/features/admin-courses/AdminA
 import { AdminReadingPracticePage } from '@/features/admin-courses/AdminReadingPracticePage';
 import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseCategoriesPage';
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
+import { AdminCourseDurationPage } from '@/features/admin-courses/AdminCourseDurationPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
 import { AdminCourseTheoryManagementPage } from '@/features/admin-courses/AdminCourseTheoryManagementPage';
 import { AdminAllLearningPathsPage } from '@/features/admin-learning-paths/AdminAllLearningPathsPage';
@@ -50,10 +69,19 @@ import { AdminTranslationsPage } from '@/features/admin-translations/AdminTransl
 import { AdminMediaPage } from '@/features/admin-media/AdminMediaPage';
 import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudioPage';
 import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
+import { AdminShopPage } from '@/features/admin-game-studio/AdminShopPage';
+import { AdminSubscriptionPlansPage } from '@/features/admin-game-studio/AdminSubscriptionPlansPage';
+import { StudentPricingPage } from '@/features/subscriptions/StudentPricingPage';
+import { StudentShopPage } from '@/features/student-dashboard/StudentShopPage';
+import { UserStreakCalendarPage } from '@/features/student-dashboard/UserStreakCalendarPage';
+import { KnowmiliBusinessPage } from '@/features/business/KnowmiliBusinessPage';
+import { PublicPricingPage } from '@/features/subscriptions/PublicPricingPage';
+import { CheckoutPage } from '@/features/subscriptions/CheckoutPage';
 import { AdminWrongAnswerConfigPage } from '@/features/admin-game-studio/AdminWrongAnswerConfigPage';
 import { AdminLeaderboardsPage } from '@/features/admin-game-studio/AdminLeaderboardsPage';
 import { AdminNotificationCenterPage } from '@/features/admin-notifications/AdminNotificationCenterPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { AdminLoginPage } from '@/features/auth/AdminLoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 
 export const router = createBrowserRouter([
@@ -96,6 +124,12 @@ export const router = createBrowserRouter([
         path: ':userId/foundation/theory/:theoryId',
         element: <StudentTheoryLessonPage />,
       },
+      { path: 'pricing', element: <PublicPricingPage /> },
+      { path: 'knowmili-business', element: <KnowmiliBusinessPage /> },
+      { path: 'buy-course/:subCategoryId', element: <CourseBuyPage /> },
+      { path: ':userId/buy-course/:subCategoryId', element: <CourseBuyPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
+      { path: ':userId/checkout', element: <CheckoutPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: '*', element: <DynamicCategoryPage /> },
@@ -121,11 +155,12 @@ export const router = createBrowserRouter([
       { path: 'theory', element: <StudentTheoryLibraryPage /> },
       { path: 'vocabulary', element: <StudentVocabularyBankPage /> },
       { path: 'kanji', element: <StudentKanjiBankPage /> },
-      { path: 'mocks', element: <UserDashboardSectionPage section="mocks" /> },
+      { path: 'streak', element: <UserStreakCalendarPage /> },
       { path: 'leaderboards', element: <StudentLeaderboardsPage /> },
       { path: 'progress', element: <UserDashboardSectionPage section="progress" /> },
       { path: 'bookmarks', element: <UserDashboardSectionPage section="bookmarks" /> },
-      { path: 'achievements', element: <UserDashboardSectionPage section="achievements" /> },
+      { path: 'plans', element: <StudentPricingPage /> },
+      { path: 'shop', element: <StudentShopPage /> },
       { path: 'settings', element: <UserSettingsPage /> },
       { path: 'help', element: <UserDashboardSectionPage section="help" /> },
     ],
@@ -140,105 +175,24 @@ export const router = createBrowserRouter([
     element: <GamePlayerPage />,
   },
   {
+    path: '/admin/login',
+    element: <AdminLoginPage />,
+  },
+  {
     path: '/admin',
     element: <AdminLayout />,
     children: [
       // Overview
       { index: true, element: <AdminHomePage /> },
       { path: 'dashboard', element: <AdminHomePage /> },
-      {
-        path: 'recent-activities',
-        element: (
-          <AdminSectionWorkspace
-            group="Overview"
-            title="Recent Activities"
-            description="Real-time stream of content edits, course publications, and staff actions."
-            capabilities={[
-              'Course & curriculum audit events',
-              'Question creation & review transitions',
-              'Game sequence updates',
-            ]}
-            primaryAction={{ label: 'Back to Platform Overview', to: '/admin/dashboard' }}
-          />
-        ),
-      },
-      {
-        path: 'quick-actions',
-        element: (
-          <AdminSectionWorkspace
-            group="Overview"
-            title="Quick Actions"
-            description="Jump directly into creating courses, questions, theory lessons, or game sequences."
-            capabilities={[
-              'Create Database-Driven Course',
-              'Open 3-Area Dynamic Question Builder',
-              'Open Block-Based Theory Editor',
-              'Launch Game Studio Sequence Builder',
-            ]}
-            primaryAction={{ label: 'Create New Course', to: '/admin/all-courses' }}
-          />
-        ),
-      },
-      {
-        path: 'learning-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Learning Analytics"
-            description="Track daily & weekly learning engagement, lesson completion, and retention."
-            capabilities={[
-              'Daily & weekly active study time',
-              'Lesson completion funnels',
-              'Spaced repetition retention',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'student-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Student Analytics"
-            description="Monitor student enrollment trends, streak distribution, and cohort growth."
-            capabilities={[
-              'Enrollment by country & track',
-              'Active streak distribution',
-              'At-risk learner signals',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'content-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Content Analytics"
-            description="Analyze question accuracy, frequently missed items, and theory helpfulness."
-            capabilities={[
-              'Question accuracy rates',
-              'Frequently incorrect questions',
-              'Translation coverage metrics',
-            ]}
-          />
-        ),
-      },
-      {
-        path: 'course-analytics',
-        element: (
-          <AdminSectionWorkspace
-            group="Analytics"
-            title="Course Analytics"
-            description="Compare popularity, completion, and pass readiness across JLPT, JFT-Basic, and SSW."
-            capabilities={[
-              'Course popularity ranking',
-              'Subject mastery heatmaps',
-              'Mock exam readiness',
-            ]}
-          />
-        ),
-      },
+      { path: 'recent-activities', element: <AdminRecentActivitiesPage /> },
+      { path: 'user-management', element: <AdminUserManagementPage /> },
+      { path: 'quick-actions', element: <AdminQuickActionsPage /> },
+      { path: 'learning-analytics', element: <AdminLearningAnalyticsPage /> },
+      { path: 'student-analytics', element: <AdminStudentAnalyticsPage /> },
+      { path: 'student/:userId', element: <AdminStudentDetailPage /> },
+      { path: 'content-analytics', element: <AdminContentAnalyticsPage /> },
+      { path: 'course-analytics', element: <AdminCourseAnalyticsPage /> },
 
       // Academic Management — Course Management
       { path: 'all-courses', element: <AdminCoursesPage /> },
@@ -256,6 +210,7 @@ export const router = createBrowserRouter([
       { path: 'reading-practice', element: <AdminReadingPracticePage /> },
       { path: 'course-categories', element: <AdminCourseCategoriesPage /> },
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
+      { path: 'course-duration-management', element: <AdminCourseDurationPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
       { path: 'theory-management', element: <AdminCourseTheoryManagementPage /> },
 
@@ -307,6 +262,7 @@ export const router = createBrowserRouter([
         path: 'xp-hearts-streaks',
         element: <AdminEconomyConfigPage />,
       },
+      { path: 'shop', element: <AdminShopPage /> },
       {
         path: 'daily-weekly-challenges',
         element: (
@@ -476,18 +432,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'subscription-plans',
-        element: (
-          <AdminSectionWorkspace
-            group="Subscriptions"
-            title="Subscription Plans"
-            description="Configure free vs. premium course access rules, plans, and payment records."
-            capabilities={[
-              'Plan tiers & pricing',
-              'Course access rules',
-              'Active subscription ledger',
-            ]}
-          />
-        ),
+        element: <AdminSubscriptionPlansPage />,
       },
 
       // Administration
@@ -527,19 +472,12 @@ export const router = createBrowserRouter([
       },
       {
         path: 'system-settings',
-        element: (
-          <AdminSectionWorkspace
-            group="System Settings"
-            title="General, Storage & Health"
-            description="Configure branding, supported languages, S3 storage, rate limits, and service health."
-            capabilities={[
-              'MongoDB & PostgreSQL health',
-              'Redis & BullMQ queue status',
-              'S3 bucket configuration',
-            ]}
-          />
-        ),
+        element: <AdminSystemSettingsPage />,
       },
+      { path: 'ads-manager', element: <AdminAdsManagerPage /> },
+      { path: 'email-marketing', element: <AdminEmailMarketingPage /> },
+      { path: 'social-media', element: <AdminSocialMediaPage /> },
+      { path: 'price-discounts', element: <AdminPriceDeskPage /> },
     ],
   },
 ]);

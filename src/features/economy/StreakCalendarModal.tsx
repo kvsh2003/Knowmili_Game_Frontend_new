@@ -25,6 +25,7 @@ interface StreakCalendarModalProps {
   uid: string;
   onWalletUpdated: (next: UserEconomyWallet) => void;
   onClose: () => void;
+  embedded?: boolean;
 }
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -49,6 +50,7 @@ export function StreakCalendarModal({
   uid,
   onWalletUpdated,
   onClose,
+  embedded = false,
 }: StreakCalendarModalProps) {
   const initialDate = useMemo(() => new Date(), []);
   const [viewYear, setViewYear] = useState(() => initialDate.getFullYear());
@@ -105,7 +107,7 @@ export function StreakCalendarModal({
     return cells;
   }, [activeSet, frozenSet, streak.dailyXpByDate, streak.todayKey, viewMonth, viewYear]);
 
-  if (!open) return null;
+  if (!embedded && !open) return null;
 
   const changeMonth = (delta: -1 | 1) => {
     const next = new Date(viewYear, viewMonth + delta, 1);
@@ -154,16 +156,14 @@ export function StreakCalendarModal({
   );
   const freezesFull = streak.streakFreezes >= streak.maxStreakFreezes;
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-      onClick={onClose}
-    >
+  const panel = (
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-neutral-200 bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        className={
+          embedded
+            ? 'overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-md'
+            : 'max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-neutral-200 bg-white shadow-2xl'
+        }
+        onClick={embedded ? undefined : (e) => e.stopPropagation()}
       >
         {/* Top Flame Streak Hero */}
         <div
@@ -173,14 +173,16 @@ export function StreakCalendarModal({
               : 'bg-gradient-to-br from-[#11183C] via-[#1E293B] to-[#334155]'
           }`}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-4 top-4 rounded-xl bg-white/15 p-1.5 text-white/85 hover:bg-white/25"
-            aria-label="Close streak modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute right-4 top-4 rounded-xl bg-white/15 p-1.5 text-white/85 hover:bg-white/25"
+              aria-label="Close streak modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pr-8">
             <div className="flex items-center gap-4">
@@ -479,6 +481,18 @@ export function StreakCalendarModal({
           </section>
         </div>
       </div>
+  );
+
+  if (embedded) return panel;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      {panel}
     </div>
   );
 }

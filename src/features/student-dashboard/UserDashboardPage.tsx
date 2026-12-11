@@ -7,7 +7,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
-  ClipboardCheck,
+  CalendarDays,
   Flame,
   Gamepad2,
   Pin,
@@ -18,10 +18,11 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { PlacementAd } from '@/features/marketing/marketingShared';
 import { env } from '@/config/env';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
 import { StreakCalendarModal } from '@/features/economy/StreakCalendarModal';
-import { useEconomyWallet } from '@/features/economy/economyShared';
+import { buildDailyQuests, useEconomyWallet } from '@/features/economy/economyShared';
 import {
   getToneBadgeClasses,
   resolveNotificationDestination,
@@ -59,30 +60,6 @@ export function UserDashboardPage() {
     clearAll: clearAllDashboardNotifications,
     restoreDismissed: restoreDismissedNotifications,
   } = useStudentNotifications(user?.id);
-  const [tasks, setTasks] = useState([
-    {
-      id: 't1',
-      title: 'Complete 10 Kanji flashcards',
-      duration: '15 min',
-      progress: 90,
-      done: false,
-    },
-    {
-      id: 't2',
-      title: 'Practice N5 Listening Drill',
-      duration: '20 min',
-      progress: 50,
-      done: false,
-    },
-    {
-      id: 't3',
-      title: 'Review Grammar Particles (は / が)',
-      duration: '10 min',
-      progress: 25,
-      done: false,
-    },
-  ]);
-
   const { data: profile } = useQuery<ProfileData>({
     queryKey: ['user-profile', uid],
     enabled: Boolean(user?.id),
@@ -105,9 +82,10 @@ export function UserDashboardPage() {
   });
 
   const { streak } = economyWallet;
+  const dailyQuests = useMemo(() => buildDailyQuests(streak), [streak]);
   const dailyGoalXp = streak.dailyGoalXp || profile?.dailyGoalXp || 20;
   const targetTrack = (profile?.targetTrack ?? 'JLPT_N5').replace(/_/g, ' ');
-  const completedTasks = tasks.filter((t) => t.done).length;
+  const completedTasks = dailyQuests.filter((t) => t.done).length;
   const dailyPercent = Math.min(
     100,
     Math.round((streak.todayXp / Math.max(1, dailyGoalXp)) * 100),
@@ -142,16 +120,9 @@ export function UserDashboardPage() {
     });
   }, [streak.activeDates, streak.dailyXpByDate, streak.frozenDates, streak.todayKey]);
 
-  const toggleTask = (id: string) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, done: !t.done, progress: !t.done ? 100 : t.progress } : t,
-      ),
-    );
-  };
-
   return (
     <div className="space-y-6">
+      <PlacementAd placement="dashboard" />
       {/* Top Row: Greeting + Quick Action Cards */}
       <div className="grid items-center gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
@@ -166,7 +137,7 @@ export function UserDashboardPage() {
           </h1>
           <p className="mt-2 max-w-md text-xs leading-relaxed text-neutral-600 sm:text-sm">
             Stay consistent with your {dailyGoalXp} XP daily goal through bite-sized games, theory
-            notes, and mock exams.
+            notes, and your streak calendar.
           </p>
         </div>
 
@@ -208,15 +179,15 @@ export function UserDashboardPage() {
           </Link>
 
           <Link
-            to={`/${uid}/dashboard/mocks`}
+            to={`/${uid}/dashboard/streak`}
             className="flex flex-col justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:-neutral-300"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
-              <ClipboardCheck className="h-5 w-5" />
+              <CalendarDays className="h-5 w-5" />
             </span>
             <div className="mt-3">
-              <p className="text-xs font-extrabold text-black">Mock Exams</p>
-              <p className="mt-0.5 text-[10px] text-neutral-500">Timed practice</p>
+              <p className="text-xs font-extrabold text-black">Streak Calendar</p>
+              <p className="mt-0.5 text-[10px] text-neutral-500">{streak.currentStreak} day streak</p>
             </div>
           </Link>
         </div>
@@ -482,16 +453,15 @@ export function UserDashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-black">Today&apos;s Study Tasks</h2>
             <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-bold text-black">
-              {completedTasks}/{tasks.length} Done
+              {completedTasks}/{dailyQuests.length} Done
             </span>
           </div>
 
           <div className="mt-4 space-y-3">
-            {tasks.map((task) => (
-              <button
+            {dailyQuests.map((task) => (
+              <Link
                 key={task.id}
-                type="button"
-                onClick={() => toggleTask(task.id)}
+                to={`/${uid}/dashboard/practice`}
                 className="flex w-full items-center justify-between gap-4 rounded-xl  -neutral-100 bg-neutral-50/70 p-3 text-left transition hover:-neutral-200"
               >
                 <div className="flex items-center gap-3">
@@ -508,7 +478,9 @@ export function UserDashboardPage() {
                     >
                       {task.title}
                     </p>
-                    <p className="text-[10px] text-neutral-500">Duration: {task.duration}</p>
+                    <p className="text-[10px] text-neutral-500">
+                      {task.current} / {task.target}
+                    </p>
                   </div>
                 </div>
 
@@ -523,7 +495,7 @@ export function UserDashboardPage() {
                     {task.progress}%
                   </span>
                 </div>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -534,16 +506,17 @@ export function UserDashboardPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
               <Trophy className="h-5 w-5" />
             </span>
-            <h3 className="mt-4 text-lg font-black leading-snug">Ready for Mock Exam?</h3>
+            <h3 className="mt-4 text-lg font-black leading-snug">Keep your streak alive</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-neutral-800">
-              Test your {targetTrack} readiness with timed exam simulations and instant scoring.
+              You are on a {streak.currentStreak}-day streak. Open the calendar to protect it with a
+              freeze and set today&apos;s XP goal.
             </p>
           </div>
           <Link
-            to={`/${uid}/dashboard/mocks`}
+            to={`/${uid}/dashboard/streak`}
             className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-black px-4 py-2.5 text-xs font-bold text-[#ADFF2F] transition hover:bg-neutral-900"
           >
-            <span>Start Mock</span>
+            <span>Open Calendar</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

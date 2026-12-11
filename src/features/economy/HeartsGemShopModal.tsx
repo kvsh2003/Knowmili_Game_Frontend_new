@@ -125,9 +125,13 @@ export function HeartsGemShopModal({
               : 'Hearts & Gems Refill Center'}
           </h2>
           <p className="mt-1 text-xs font-medium text-white/85">
-            {mode === 'out_of_hearts'
-              ? 'Refill with your earned Gems to continue this lesson right away, or practice to earn a free Heart!'
-              : `Each wrong answer costs 1 Heart. Free Hearts auto-refill every ${config.refillMinutesPerHeart} minutes.`}
+            {wallet.subscription?.planId === 'FREE' && !wallet.hasUnlimitedHearts
+              ? wallet.heartRegen === 'wait_1_day'
+                ? 'Hearts ran out twice today. The next heart arrives after 24 hours, then one heart every 3 hours until you have 5.'
+                : 'When every heart is gone, 1 heart returns every 3 hours until you have 5. If they run out twice in the same day, the next heart waits 24 hours.'
+              : mode === 'out_of_hearts'
+                ? 'Refill with your earned Gems to continue this lesson right away, or practice to earn a free Heart!'
+                : `Each wrong answer costs 1 Heart. Free Hearts auto-refill every ${config.refillMinutesPerHeart} minutes.`}
           </p>
 
           {/* Visual Hearts Row */}
@@ -153,10 +157,14 @@ export function HeartsGemShopModal({
                 <span className="text-[#ADFF2F]">∞ Unlimited</span>
               ) : isFull ? (
                 <span className="text-[#ADFF2F]">Full ({wallet.maxHearts}/{wallet.maxHearts})</span>
-              ) : (
+              ) : countdownSeconds > 0 ? (
                 <span className="inline-flex items-center gap-1 text-white">
                   <Clock className="h-3.5 w-3.5 text-[#ADFF2F]" />
                   +1 in {formatCountdownMmSs(countdownSeconds)}
+                </span>
+              ) : (
+                <span className="text-white/80">
+                  {wallet.rawHearts}/{wallet.maxHearts}
                 </span>
               )}
             </div>

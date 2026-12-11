@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
 import { env } from '@/config/env';
+import { CourseBookmarkButton } from '@/features/courses/CourseBookmarkButton';
+import { PlacementAd } from '@/features/marketing/marketingShared';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface PublicCourse {
@@ -180,6 +182,10 @@ export function CoursesPage() {
         />
       </section>
 
+      <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
+        <PlacementAd placement="courses" />
+      </div>
+
       <div className="mx-auto max-w-7xl space-y-12 px-4 pt-4 sm:px-6 lg:px-8">
         {/* Section 1: Learners Top Favourites */}
         <section>
@@ -220,17 +226,30 @@ export function CoursesPage() {
                   style={{ borderTopWidth: '4px', borderTopColor: card.accentColor }}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
                       <h3 className="text-lg font-extrabold text-[#11183C]">{card.title}</h3>
-                      <span
-                        className="rounded-full px-3 py-1 text-xs font-bold"
-                        style={{
-                          backgroundColor: `${card.accentColor}1A`,
-                          color: card.accentColor,
-                        }}
-                      >
-                        {card.badgeLabel}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <span
+                          className="rounded-full px-3 py-1 text-xs font-bold"
+                          style={{
+                            backgroundColor: `${card.accentColor}1A`,
+                            color: card.accentColor,
+                          }}
+                        >
+                          {card.badgeLabel}
+                        </span>
+                        <CourseBookmarkButton
+                          courseId={card.id}
+                          kind="category"
+                          title={card.title}
+                          description={card.description}
+                          path={(() => {
+                            const rawRoute = card.ctaLink || '/courses';
+                            const normalized = rawRoute.startsWith('/') ? rawRoute : `/${rawRoute}`;
+                            return user ? `/${user.id}${normalized}` : normalized;
+                          })()}
+                        />
+                      </div>
                     </div>
                     <p className="mt-3 text-sm leading-relaxed text-[#5A6282]">
                       {card.description}
@@ -263,13 +282,22 @@ export function CoursesPage() {
                   className="flex flex-col justify-between rounded-2xl  -slate-200 -t-4 -t-[#000000] bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2">
                       <h3 className="text-lg font-extrabold text-[#11183C]">
                         {course.englishName}
                       </h3>
-                      <span className="rounded-full bg-[#F6FDE8] px-3 py-1 text-xs font-bold text-[#000000]">
-                        {course.level}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <span className="rounded-full bg-[#F6FDE8] px-3 py-1 text-xs font-bold text-[#000000]">
+                          {course.level}
+                        </span>
+                        <CourseBookmarkButton
+                          courseId={course.id}
+                          kind="course"
+                          title={course.englishName}
+                          description={course.shortDescription}
+                          path={`/play/${course.slug}`}
+                        />
+                      </div>
                     </div>
                     {course.japaneseName && (
                       <p className="mt-1 text-xs font-semibold text-[#5A6282]">

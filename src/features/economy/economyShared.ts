@@ -30,6 +30,9 @@ export interface EconomyConfigRecord {
   maxStreakFreezes: number;
   gemRewardDailyGoalMet: number;
   gemRewardStreakMilestone7: number;
+  dailyGemGiftEnabled: boolean;
+  dailyGemGiftAmount: number;
+  heartsOnLevelComplete: number;
   updatedAt?: string;
 }
 
@@ -42,12 +45,36 @@ export interface UserStreakState {
   maxStreakFreezes: number;
   todayKey: string;
   todayXp: number;
+  todayCompletions: number;
+  dailyCompletionsByDate: Record<string, number>;
   dailyGoalTier: DailyGoalTierKey;
   dailyGoalXp: number;
   dailyGoalMetToday: boolean;
   activeDates: string[];
   frozenDates: string[];
   dailyXpByDate: Record<string, number>;
+}
+
+export type SubscriptionPlanId = 'FREE' | 'PRO' | 'MAX' | 'SUPREME';
+
+export interface WalletSubscriptionState {
+  planId: SubscriptionPlanId;
+  planName: string;
+  priceMonthlyUsd: number;
+  diamonds: number;
+  freeQuestionsRemaining: number;
+  diamondCostPerQuestion: number;
+  dailyDiamonds: number;
+  welcomeDiamonds: number;
+  welcomeFreeQuestions: number;
+  unlimitedQuestions: boolean;
+  unlimitedHearts: boolean;
+  enforceDiamondQuestionCost: boolean;
+  chargeDiamondsOnMistakeReplay: boolean;
+  allowInstantStudentPlanSwitch: boolean;
+  totalQuestionsAnswered: number;
+  lastDailyDiamondsDate: string | null;
+  dailyDiamondsGranted: number;
 }
 
 export interface UserEconomyWallet {
@@ -59,9 +86,11 @@ export interface UserEconomyWallet {
   hasUnlimitedHearts: boolean;
   unlimitedHeartsUntil: string | null;
   nextHeartInSeconds: number;
+  heartRegen?: 'every_3h' | 'wait_1_day' | 'idle';
   mistakesCount: number;
   streak: UserStreakState;
   config: EconomyConfigRecord;
+  subscription?: WalletSubscriptionState;
 }
 
 export interface HeartPracticeQuestion {
@@ -164,6 +193,9 @@ export const DEFAULT_ECONOMY_CONFIG: EconomyConfigRecord = {
   maxStreakFreezes: 2,
   gemRewardDailyGoalMet: 20,
   gemRewardStreakMilestone7: 50,
+  dailyGemGiftEnabled: true,
+  dailyGemGiftAmount: 20,
+  heartsOnLevelComplete: 4,
 };
 
 function getLocalTodayKey(): string {
@@ -172,6 +204,40 @@ function getLocalTodayKey(): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export interface DailyQuestProgress {
+  id: string;
+  title: string;
+  current: number;
+  target: number;
+  progress: number;
+  done: boolean;
+}
+
+export function buildDailyQuests(streak: UserStreakState): DailyQuestProgress[] {
+  const xpTarget = Math.max(1, Number(streak.dailyGoalXp) || 20);
+  const lessonTarget = 2;
+  const todayXp = Math.max(0, Number(streak.todayXp) || 0);
+  const lessonsToday = Math.max(
+    0,
+    Number(streak.todayCompletions ?? streak.dailyCompletionsByDate?.[streak.todayKey] ?? 0) || 0,
+  );
+  const studiedToday = streak.completedToday ? 1 : 0;
+  const rows = [
+    { id: 'xp', title: `Earn ${xpTarget} XP`, current: todayXp, target: xpTarget },
+    { id: 'lessons', title: 'Complete 2 lessons', current: lessonsToday, target: lessonTarget },
+    { id: 'study', title: 'Study today', current: studiedToday, target: 1 },
+  ];
+  return rows.map((row) => {
+    const current = Math.min(row.current, row.target);
+    return {
+      ...row,
+      current,
+      progress: Math.min(100, Math.round((current / row.target) * 100)),
+      done: row.current >= row.target,
+    };
+  });
 }
 
 export function createFallbackWallet(userId: string): UserEconomyWallet {
@@ -194,6 +260,8 @@ export function createFallbackWallet(userId: string): UserEconomyWallet {
       maxStreakFreezes: DEFAULT_ECONOMY_CONFIG.maxStreakFreezes,
       todayKey: getLocalTodayKey(),
       todayXp: 0,
+      todayCompletions: 0,
+      dailyCompletionsByDate: {},
       dailyGoalTier: 'REGULAR',
       dailyGoalXp: 20,
       dailyGoalMetToday: false,
@@ -202,13 +270,36 @@ export function createFallbackWallet(userId: string): UserEconomyWallet {
       dailyXpByDate: {},
     },
     config: DEFAULT_ECONOMY_CONFIG,
+    subscription: {
+      planId: 'FREE',
+      planName: 'Knowmili Free',
+      priceMonthlyUsd: 0,
+      diamonds: 100,
+      freeQuestionsRemaining: 20,
+      diamondCostPerQuestion: 5,
+      dailyDiamonds: 10,
+      welcomeDiamonds: 100,
+      welcomeFreeQuestions: 20,
+      unlimitedQuestions: false,
+      unlimitedHearts: false,
+      enforceDiamondQuestionCost: true,
+      chargeDiamondsOnMistakeReplay: false,
+      allowInstantStudentPlanSwitch: true,
+      totalQuestionsAnswered: 0,
+      lastDailyDiamondsDate: null,
+      dailyDiamondsGranted: 0,
+    },
   };
 }
 
 export function formatCountdownMmSs(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -279,6 +370,83 @@ export async function fetchEconomyWallet(userId: string): Promise<UserEconomyWal
   } catch {
     return createFallbackWallet(userId);
   }
+}
+
+export async function spendQuestionDiamonds(
+  userId: string,
+  isReplayPhase = false,
+  subCategoryId = '',
+  levelNumber = 0,
+): Promise<{
+  allowed: boolean;
+  chargedDiamonds: number;
+  chargedGems: number;
+  usedFreeQuestion: boolean;
+  coveredByCourse: boolean;
+  repractice: boolean;
+  lessonFreeTime: boolean;
+  wallet: UserEconomyWallet;
+}> {
+  const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/economy/spend-question`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      userId,
+      isReplayPhase,
+      subCategoryId: subCategoryId || undefined,
+      levelNumber: levelNumber > 0 ? levelNumber : undefined,
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string | string[];
+    wallet?: UserEconomyWallet;
+    chargedDiamonds?: number;
+    chargedGems?: number;
+    usedFreeQuestion?: boolean;
+    coveredByCourse?: boolean;
+    repractice?: boolean;
+    lessonFreeTime?: boolean;
+    allowed?: boolean;
+  };
+  if (!res.ok || !data.wallet) {
+    const raw = data.message;
+    const message = Array.isArray(raw) ? raw.join(', ') : raw || 'Not enough Diamonds for this question.';
+    throw new Error(message);
+  }
+  broadcastEconomyUpdate();
+  return {
+    allowed: data.allowed !== false,
+    chargedDiamonds: data.chargedDiamonds ?? 0,
+    chargedGems: data.chargedGems ?? 0,
+    usedFreeQuestion: Boolean(data.usedFreeQuestion),
+    coveredByCourse: Boolean(data.coveredByCourse),
+    repractice: Boolean(data.repractice),
+    lessonFreeTime: Boolean(data.lessonFreeTime),
+    wallet: data.wallet,
+  };
+}
+
+export async function switchSubscriptionPlan(
+  userId: string,
+  planId: SubscriptionPlanId,
+): Promise<{ status: 'ACTIVE' | 'PENDING' | 'UNCHANGED'; wallet: UserEconomyWallet }> {
+  const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/subscriptions/switch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId, planId }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string | string[];
+    status?: 'ACTIVE' | 'PENDING' | 'UNCHANGED';
+    wallet?: UserEconomyWallet;
+  };
+  if (!res.ok || !data.wallet || !data.status) {
+    const raw = data.message;
+    const message = Array.isArray(raw) ? raw.join(', ') : raw || 'Could not update the subscription plan.';
+    throw new Error(message);
+  }
+  broadcastEconomyUpdate();
+  return { status: data.status, wallet: data.wallet };
 }
 
 export async function deductEconomyHeart(
@@ -364,7 +532,7 @@ export async function rewardEconomyGems(
     | 'READING_COMPLETE',
   claimKey?: string,
   xpEarned?: number,
-): Promise<{ wallet: UserEconomyWallet; gemsAdded: number; alreadyClaimed: boolean }> {
+): Promise<{ wallet: UserEconomyWallet; gemsAdded: number; heartsAdded: number; alreadyClaimed: boolean }> {
   const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/economy/reward-gems`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -372,15 +540,16 @@ export async function rewardEconomyGems(
   });
   if (!res.ok) {
     const fallback = await fetchEconomyWallet(userId);
-    return { wallet: fallback, gemsAdded: 0, alreadyClaimed: false };
+    return { wallet: fallback, gemsAdded: 0, heartsAdded: 0, alreadyClaimed: false };
   }
   const result = (await res.json()) as {
     wallet: UserEconomyWallet;
     gemsAdded: number;
+    heartsAdded?: number;
     alreadyClaimed: boolean;
   };
   broadcastEconomyUpdate();
-  return result;
+  return { ...result, heartsAdded: result.heartsAdded ?? 0 };
 }
 
 export async function fetchHeartPracticeQuestions(userId: string): Promise<{

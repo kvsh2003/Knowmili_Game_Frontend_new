@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { CourseBookmarkButton } from '@/features/courses/CourseBookmarkButton';
 import { env } from '@/config/env';
 import { AlphabetCourseCardVisual } from '@/features/admin-courses/AdminAlphabetPracticePage';
 import { useAuthStore } from '@/stores/auth.store';
@@ -176,6 +177,57 @@ export function DynamicCategoryPage() {
     },
   });
 
+  const [lockedCourse, setLockedCourse] = useState<SubCategoryCard | null>(null);
+  const { data: durationOffers = [] } = useQuery({
+    queryKey: ['public-course-duration-offers'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/course-duration-offers`, { cache: 'no-store' });
+      if (!res.ok) return [];
+      const body = (await res.json()) as {
+        courses?: Array<{ subCategoryId: string; plans: Array<{ priceUsd: number }> }>;
+      };
+      return body.courses ?? [];
+    },
+  });
+
+  const lowestCoursePrice = (courseId: string) => {
+    const prices = (durationOffers.find((offer) => offer.subCategoryId === courseId)?.plans ?? [])
+      .map((plan) => Number(plan.priceUsd))
+      .filter((price) => Number.isFinite(price));
+    return prices.length > 0 ? Math.min(...prices) : null;
+  };
+
+  const buyCoursePath = (courseId: string) => {
+    const path = `/buy-course/${courseId}`;
+    if (!user) return `/login?redirect=${encodeURIComponent(path)}`;
+    return `/${user.id}${path}`;
+  };
+
+  const { data: courseAccess } = useQuery({
+    queryKey: ['free-course-access', user?.id ?? ''],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/course-access?userId=${encodeURIComponent(user?.id ?? '')}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return null;
+      return (await res.json()) as {
+        unlimitedCourses: boolean;
+        freeCourseId: string | null;
+        freeCourseTitle: string | null;
+        subscribedCourseIds: string[];
+      };
+    },
+  });
+
+  const courseIsLocked = (courseId: string) => {
+    if (!courseAccess || courseAccess.unlimitedCourses) return false;
+    if (courseAccess.subscribedCourseIds.includes(courseId)) return false;
+    if (!courseAccess.freeCourseId || courseAccess.freeCourseId === courseId) return false;
+    return true;
+  };
+
   const { data: apiStartedCourses = [] } = useQuery<StartedCourseProgress[]>({
     queryKey: ['user-started-courses', user?.id ?? ''],
     queryFn: async () => {
@@ -298,6 +350,10 @@ export function DynamicCategoryPage() {
 
   const handleUnlockAndRedo = async (card: SubCategoryCard) => {
     if (!user) return;
+    if (courseIsLocked(card.id)) {
+      setLockedCourse(card);
+      return;
+    }
     try {
       localStorage.removeItem(`knowmili_completed_levels_${card.id}`);
       localStorage.removeItem(`knowmili_completed_levels_${user.id}_${card.id}`);
@@ -396,6 +452,15 @@ export function DynamicCategoryPage() {
                     characters={previewChars}
                     subTopicItems={subTopicItems}
                     ctaTo={basePracticeUrl}
+                    headerExtra={
+                      <CourseBookmarkButton
+                        courseId={alpha.id}
+                        kind="alphabet"
+                        title={alpha.cardTitle || alpha.title}
+                        description={alpha.cardDescription || alpha.description}
+                        path={basePracticeUrl}
+                      />
+                    }
                   />
                 );
               })}
@@ -439,6 +504,13 @@ export function DynamicCategoryPage() {
                           <h2 className="text-lg font-extrabold leading-snug text-[#11183C]">
                             {card.title}
                           </h2>
+                          <CourseBookmarkButton
+                            courseId={card.id}
+                            kind="subcategory"
+                            title={card.title}
+                            description={card.description}
+                            path={getTargetPath(card)}
+                          />
                           {isFinished ? (
                             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-[#2E7D1B]">
                               <Lock className="h-3 w-3" />
@@ -477,14 +549,34 @@ export function DynamicCategoryPage() {
                           </button>
                         </div>
                       ) : (
-                        <div className="mt-5 border-t border-slate-100 pt-4">
+                        <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4">
                           <Link
-                            to={getTargetPath(card)}
-                            className="inline-flex items-center text-sm font-extrabold text-[#000000] hover:underline"
+                            to={buyCoursePath(card.id)}
+                            className="inline-flex h-11 items-center justify-center rounded-full bg-black px-4 text-sm font-extrabold text-[#ADFF2F]"
                           >
-                            <span>{card.ctaText || 'Start Practice'}</span>
-                            <ArrowRight className="ml-1.5 h-4 w-4" />
+                            Buy course
+                            {lowestCoursePrice(card.id) !== null
+                              ? ` · from $${lowestCoursePrice(card.id)!.toFixed(2)}`
+                              : ''}
                           </Link>
+                          {courseIsLocked(card.id) ? (
+                            <button
+                              type="button"
+                              onClick={() => setLockedCourse(card)}
+                              className="inline-flex h-11 items-center justify-center rounded-full bg-[#F6FDE8] px-4 text-sm font-extrabold text-black"
+                            >
+                              <Lock className="mr-1.5 h-4 w-4" />
+                              Free play
+                            </button>
+                          ) : (
+                            <Link
+                              to={getTargetPath(card)}
+                              className="inline-flex h-11 items-center justify-center rounded-full bg-[#F6FDE8] px-4 text-sm font-extrabold text-black"
+                            >
+                              Free play
+                              <ArrowRight className="ml-1.5 h-4 w-4" />
+                            </Link>
+                          )}
                         </div>
                       )}
                     </div>
@@ -495,6 +587,41 @@ export function DynamicCategoryPage() {
           </div>
         )}
       </section>
+      {lockedCourse && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
+            <h2 className="text-2xl font-black text-[#11183C]">One course on the Free plan</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              You are already studying {courseAccess?.freeCourseTitle || 'another course'}. A paid
+              Knowmili plan opens more courses, or you can buy {lockedCourse.title} on its own.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                to="/checkout?kind=knowmili&plan=PRO&billing=month"
+                className="inline-flex h-11 items-center rounded-full bg-black px-5 text-sm font-extrabold text-[#ADFF2F]"
+              >
+                See paid plans
+              </Link>
+              <Link
+                to={buyCoursePath(lockedCourse.id)}
+                className="inline-flex h-11 items-center rounded-full bg-[#F6FDE8] px-5 text-sm font-extrabold text-black"
+              >
+                Buy this course
+                {lowestCoursePrice(lockedCourse.id) !== null
+                  ? ` · from $${lowestCoursePrice(lockedCourse.id)!.toFixed(2)}`
+                  : ''}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setLockedCourse(null)}
+                className="inline-flex h-11 items-center rounded-full px-3 text-sm font-extrabold text-slate-500"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

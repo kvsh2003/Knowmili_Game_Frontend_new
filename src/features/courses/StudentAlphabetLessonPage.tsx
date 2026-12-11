@@ -125,7 +125,7 @@ export function StudentAlphabetLessonPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const uid = user?.id ?? 'guest';
-  const isAdminPreview = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const isAdminPreview = user?.role === 'ADMIN';
 
   const { data: allSets = [], isLoading } = useQuery<ExtendedPracticeRecord[]>({
     queryKey: ['catalog-foundation-alphabet'],

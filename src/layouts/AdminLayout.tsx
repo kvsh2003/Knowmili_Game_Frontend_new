@@ -157,8 +157,9 @@ export function AdminLayout() {
     };
   }, [accessToken]);
 
-  if (!accessToken || !user) {
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!accessToken || !user || user.role !== 'ADMIN') {
+    const next = `${location.pathname}${location.search}`;
+    return <Navigate to={`/admin/login?redirect=${encodeURIComponent(next)}`} replace />;
   }
 
   const toggleGroup = (id: string) => {
@@ -307,7 +308,14 @@ export function AdminLayout() {
                 <div className="space-y-1">
                   {visibleItems.map((item) => {
                     const Icon = item.Icon;
-                    const isOpen = Boolean(openGroups[item.id]) || Boolean(q);
+                    const hasActiveChild = item.children.some(
+                      (child) =>
+                        (child.to && location.pathname.startsWith(child.to)) ||
+                        (child.children ?? []).some(
+                          (sub) => sub.to && location.pathname.startsWith(sub.to),
+                        ),
+                    );
+                    const isOpen = Boolean(openGroups[item.id]) || Boolean(q) || hasActiveChild;
                     const firstTarget =
                       item.children[0]?.to ??
                       item.children[0]?.children?.[0]?.to ??
@@ -735,8 +743,8 @@ export function AdminLayout() {
                 AD
               </div>
               <div className="leading-tight">
-                <p className="text-[11px] font-bold">Admin</p>
-                <p className="text-[10px] text-slate-500">Super Admin</p>
+                <p className="text-[11px] font-bold">{user.displayName || 'Admin'}</p>
+                <p className="text-[10px] text-slate-500">Admin</p>
               </div>
             </div>
 
@@ -744,7 +752,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => {
                 logout();
-                void navigate('/login');
+                void navigate('/admin/login');
               }}
               aria-label="Logout"
               className="flex h-9 w-9 items-center justify-center rounded-xl  -slate-200 text-slate-600 hover:bg-rose-50 hover:text-[#EA596F]"

@@ -59,6 +59,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Platform Overview', to: '/admin/dashboard' },
           { label: 'Recent Activities', to: '/admin/recent-activities' },
+          { label: 'User Management', to: '/admin/user-management' },
           { label: 'Quick Actions', to: '/admin/quick-actions' },
         ],
       },
@@ -99,6 +100,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
             ],
           },
           { label: 'Course Levels / Sub-Categories', to: '/admin/course-levels' },
+          { label: 'Course Duration Management', to: '/admin/course-duration-management' },
           { label: 'Exam Management', to: '/admin/exam-management' },
           { label: 'Theory Management', to: '/admin/theory-management' },
         ],
@@ -181,6 +183,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Wrong Answer Behavior', to: '/admin/wrong-answer-behavior' },
           { label: 'XP, Hearts & Streaks', to: '/admin/xp-hearts-streaks' },
+          { label: 'Shop', to: '/admin/shop' },
         ],
       },
       {
@@ -288,6 +291,22 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
   {
+    section: 'MARKETING',
+    items: [
+      {
+        id: 'marketing',
+        label: 'Marketing',
+        Icon: Megaphone,
+        children: [
+          { label: 'Ads Manager', to: '/admin/ads-manager' },
+          { label: 'Email Marketing', to: '/admin/email-marketing' },
+          { label: 'Social Media', to: '/admin/social-media' },
+          { label: 'Prices & Discounts', to: '/admin/price-discounts' },
+        ],
+      },
+    ],
+  },
+  {
     section: 'ADMINISTRATION',
     items: [
       {
@@ -312,7 +331,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         id: 'system-settings',
         label: 'System Settings',
         Icon: Settings,
-        children: [{ label: 'General, Storage & Health', to: '/admin/system-settings' }],
+        children: [{ label: 'Platform Settings', to: '/admin/system-settings' }],
       },
     ],
   },

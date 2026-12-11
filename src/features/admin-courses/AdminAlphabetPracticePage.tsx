@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -541,6 +541,7 @@ export function AlphabetCourseCardVisual({
   sampleCharacters = [],
   characters = [],
   ctaTo,
+  headerExtra,
 }: {
   cardTitle: string;
   cardBadge: string;
@@ -556,6 +557,7 @@ export function AlphabetCourseCardVisual({
   subTopicTitles?: string[];
   subTopicItems?: AlphabetSubTopicSummary[];
   ctaTo?: string;
+  headerExtra?: ReactNode;
 }) {
   const color = accentColor || '#58CC02';
   const normalizedChars: AlphabetPreviewCharacter[] =
@@ -616,15 +618,18 @@ export function AlphabetCourseCardVisual({
               )}
             </div>
 
-            <span
-              className="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide"
-              style={{
-                backgroundColor: `${color}16`,
-                color,
-              }}
-            >
-              {cardBadge || 'Foundation'}
-            </span>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <span
+                className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide"
+                style={{
+                  backgroundColor: `${color}16`,
+                  color,
+                }}
+              >
+                {cardBadge || 'Foundation'}
+              </span>
+              {headerExtra}
+            </div>
           </div>
 
           {/* Full-Width Title & Description */}

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Loader2, X } from 'lucide-react';
 import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
+import { postLoginPath } from './postLoginPath';
 
 interface GoogleTokenResponse {
   access_token?: string;
@@ -171,31 +172,7 @@ export function GoogleAuthButton({
         setSession(data.user, data.accessToken);
 
         // First-time registered users ALWAYS go directly to their personal dashboard first
-        if (data.isNewUser || mode === 'register') {
-          if (data.user.role === 'TEACHER') {
-            void navigate('/teacher/dashboard', { replace: true });
-          } else if (data.user.role === 'ADMIN') {
-            void navigate('/admin/dashboard', { replace: true });
-          } else {
-            void navigate(`/${data.user.id}/dashboard`, { replace: true });
-          }
-          return;
-        }
-
-        // Existing user signing in via /login
-        const redirect = searchParams.get('redirect');
-        if (redirect && redirect.startsWith('/')) {
-          const finalPath = redirect.startsWith(`/${data.user.id}/`)
-            ? redirect
-            : `/${data.user.id}${redirect}`;
-          void navigate(finalPath, { replace: true });
-        } else if (data.user.role === 'TEACHER') {
-          void navigate('/teacher/dashboard', { replace: true });
-        } else if (data.user.role === 'ADMIN') {
-          void navigate('/admin/dashboard', { replace: true });
-        } else {
-          void navigate(`/${data.user.id}/dashboard`, { replace: true });
-        }
+        void navigate(postLoginPath(data.user, data.isNewUser || mode === 'register' ? null : searchParams.get('redirect')), { replace: true });
       } catch {
         onError?.('Unable to reach the server to verify your Google account.');
       } finally {

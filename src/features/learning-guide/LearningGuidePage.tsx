@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { PlacementAd } from '@/features/marketing/marketingShared';
 import {
   ArrowRight,
   Atom,
@@ -422,6 +423,9 @@ export function LearningGuidePage() {
           : 'min-h-screen bg-[#F6FDE8] text-black'
       }
     >
+      <div className={isInsideDashboard ? '' : 'mx-auto max-w-[1520px] px-2 pt-3 sm:px-4'}>
+        <PlacementAd placement="learning-guide" />
+      </div>
       {/* SECTION 1: Signature Knowmili Editorial Hero */}
       <section
         className={
@@ -475,10 +479,10 @@ export function LearningGuidePage() {
                 through connected learning paths, rich theory guides, and adaptive game mechanics.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   to={coursesHref}
-                  className="inline-flex items-center gap-3 rounded-full bg-[#ADFF2F] py-2 pr-2 pl-6 text-sm font-extrabold text-black shadow-md shadow-black/5 transition hover:bg-[#9BE629]"
+                  className="inline-flex w-full items-center justify-between gap-3 rounded-full bg-[#ADFF2F] py-2 pr-2 pl-6 text-sm font-extrabold text-black shadow-md shadow-black/5 transition hover:bg-[#9BE629] sm:w-auto sm:justify-start"
                 >
                   <span>Explore Country Courses</span>
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black text-[#ADFF2F]">
@@ -488,7 +492,7 @@ export function LearningGuidePage() {
 
                 <Link
                   to={personalRoadmapHref}
-                  className="inline-flex items-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-bold text-white transition hover:bg-neutral-900"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-bold text-white transition hover:bg-neutral-900 sm:w-auto"
                 >
                   <Gamepad2 className="h-4 w-4 text-[#ADFF2F]" />
                   <span>{user ? 'Open My Guided Path' : 'Start Free Account'}</span>
@@ -496,7 +500,7 @@ export function LearningGuidePage() {
 
                 <a
                   href="#live-study-hub"
-                  className="inline-flex items-center justify-center rounded-full border border-neutral-200 bg-white px-5 py-3 text-sm font-bold text-black transition hover:bg-[#F6FDE8]"
+                  className="inline-flex w-full items-center justify-center rounded-full border border-neutral-200 bg-white px-5 py-3 text-sm font-bold text-black transition hover:bg-[#F6FDE8] sm:w-auto"
                 >
                   Browse Study Library
                 </a>
@@ -549,7 +553,7 @@ export function LearningGuidePage() {
                         </div>
                         <div>
                           <p className="text-xs font-extrabold text-black">{feat.title}</p>
-                          <p className="mt-0.5 text-[11px] leading-snug text-neutral-600">
+                          <p className="mt-0.5 hidden text-[11px] leading-snug text-neutral-600 sm:block">
                             {feat.desc}
                           </p>
                         </div>
@@ -562,7 +566,7 @@ export function LearningGuidePage() {
           </div>
 
           {/* Bottom Quick-Stat Strip */}
-          <div className="relative z-10 mt-8 grid gap-3 border-t border-neutral-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative z-10 mt-8 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-6 sm:gap-3 lg:grid-cols-4">
             {[
               {
                 label: 'Universal Subject Pillars',
@@ -590,7 +594,7 @@ export function LearningGuidePage() {
                 className="rounded-2xl border border-[#ADFF2F]/40 bg-[#F6FDE8]/75 p-4"
               >
                 <p className="text-[11px] font-bold text-neutral-500">{stat.label}</p>
-                <p className="mt-1 text-lg font-black text-black">{stat.value}</p>
+                <p className="mt-1 text-base font-black leading-tight text-black sm:text-lg">{stat.value}</p>
                 <p className="mt-0.5 text-[11px] text-neutral-600">{stat.sub}</p>
               </div>
             ))}
@@ -604,7 +608,7 @@ export function LearningGuidePage() {
           isInsideDashboard ? '' : 'mx-auto max-w-[1520px] px-2 pt-8 sm:px-4 sm:pt-10'
         }
       >
-        <div className="rounded-[28px] bg-white p-6 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-10">
+        <div className="rounded-[28px] bg-white p-4 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-100 pb-6">
             <div>
               <span className="inline-block rounded-full bg-[#F6FDE8] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
@@ -629,7 +633,7 @@ export function LearningGuidePage() {
 
           <div className="mt-7 grid gap-6 lg:grid-cols-12">
             {/* Left 6 Domain Selector Cards */}
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+            <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:col-span-5 lg:grid-cols-1 [&::-webkit-scrollbar]:hidden">
               {UNIVERSAL_SUBJECT_DOMAINS.map((domain) => {
                 const DIcon = domain.Icon;
                 const isSelected = domain.id === activeDomain.id;
@@ -638,7 +642,7 @@ export function LearningGuidePage() {
                     key={domain.id}
                     type="button"
                     onClick={() => setSelectedDomainId(domain.id)}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                    className={`flex w-[78%] shrink-0 items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition sm:w-auto sm:p-4 lg:w-full ${
                       isSelected
                         ? 'border-black bg-black text-white shadow-lg shadow-black/10'
                         : 'border-neutral-200/80 bg-[#FAFAFA] text-black hover:border-black/30 hover:bg-[#F6FDE8]'
@@ -653,9 +657,9 @@ export function LearningGuidePage() {
                         <DIcon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold">{domain.title}</p>
+                        <p className="text-sm font-extrabold leading-snug">{domain.title}</p>
                         <p
-                          className={`mt-0.5 truncate text-[11px] ${
+                          className={`mt-0.5 hidden text-[11px] sm:line-clamp-2 ${
                             isSelected ? 'text-neutral-300' : 'text-neutral-500'
                           }`}
                         >
@@ -664,7 +668,7 @@ export function LearningGuidePage() {
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      className={`hidden shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold sm:inline ${
                         isSelected ? 'bg-[#ADFF2F] text-black' : 'bg-white text-neutral-700'
                       }`}
                     >
@@ -676,7 +680,7 @@ export function LearningGuidePage() {
             </div>
 
             {/* Right Active Domain Deep-Dive Blueprint */}
-            <div className="flex flex-col justify-between rounded-[28px] border border-[#ADFF2F]/60 bg-gradient-to-br from-[#F6FDE8] via-white to-[#ADFF2F]/20 p-6 sm:p-8 lg:col-span-7">
+            <div className="flex flex-col justify-between rounded-[28px] border border-[#ADFF2F]/60 bg-gradient-to-br from-[#F6FDE8] via-white to-[#ADFF2F]/20 p-4 sm:p-8 lg:col-span-7">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -687,7 +691,7 @@ export function LearningGuidePage() {
                       <span className="rounded-full bg-[#ADFF2F] px-2.5 py-0.5 text-[10px] font-black text-black">
                         {activeDomain.badge}
                       </span>
-                      <h3 className="mt-1 text-xl font-black text-black sm:text-2xl">
+                      <h3 className="mt-1 text-lg font-black leading-tight text-black sm:text-2xl">
                         {activeDomain.title}
                       </h3>
                     </div>
@@ -748,13 +752,13 @@ export function LearningGuidePage() {
                 </div>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-5">
+              <div className="mt-7 flex flex-col gap-3 border-t border-black/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs font-bold text-neutral-700">
                   Ready to explore live country tracks in this domain?
                 </p>
                 <Link
                   to={coursesHref}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#ADFF2F] px-5 py-2.5 text-xs font-extrabold text-black shadow-sm transition hover:bg-[#9BE629]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ADFF2F] px-5 py-2.5 text-xs font-extrabold text-black shadow-sm transition hover:bg-[#9BE629] sm:w-auto"
                 >
                   <span>Browse Available Courses</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -773,7 +777,7 @@ export function LearningGuidePage() {
       >
         <div className="grid gap-4 lg:grid-cols-12">
           {/* Left Interactive Step Nodes */}
-          <div className="rounded-[28px] bg-white p-6 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-9 lg:col-span-7">
+          <div className="rounded-[28px] bg-white p-4 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-9 lg:col-span-7">
             <span className="inline-block rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold text-black">
               Step-by-Step Methodology
             </span>
@@ -809,9 +813,9 @@ export function LearningGuidePage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <SIcon className="h-3.5 w-3.5 shrink-0 text-black" />
-                        <p className="truncate text-xs font-extrabold text-black">{item.title}</p>
+                        <p className="text-xs font-extrabold leading-snug text-black">{item.title}</p>
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-neutral-500">
+                      <p className="mt-0.5 text-[11px] leading-snug text-neutral-500">
                         {item.subtitle}
                       </p>
                     </div>
@@ -879,11 +883,11 @@ export function LearningGuidePage() {
         id="live-study-hub"
         className={
           isInsideDashboard
-            ? ''
-            : 'mx-auto max-w-[1520px] px-2 py-8 sm:px-4 sm:py-10'
+            ? 'scroll-mt-24'
+            : 'mx-auto max-w-[1520px] scroll-mt-36 px-2 py-8 sm:px-4 sm:py-10'
         }
       >
-        <div className="rounded-[28px] bg-white p-6 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-10">
+        <div className="rounded-[28px] bg-white p-4 shadow-md shadow-black/5 sm:rounded-[36px] sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 pb-6">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6FDE8] px-3 py-1 text-[11px] font-extrabold text-black">
@@ -900,28 +904,30 @@ export function LearningGuidePage() {
             </div>
 
             {/* View Switcher */}
-            <div className="inline-flex rounded-full bg-neutral-100 p-1">
+            <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-neutral-100 p-1 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setHubTab('TRACKS')}
-                className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                className={`rounded-full px-3 py-2 text-center text-xs font-extrabold transition sm:px-4 ${
                   hubTab === 'TRACKS'
                     ? 'bg-black text-[#ADFF2F] shadow-sm'
                     : 'text-neutral-600 hover:text-black'
                 }`}
               >
-                Country Subject Tracks ({categories.length})
+                <span className="sm:hidden">Tracks ({categories.length})</span>
+                <span className="hidden sm:inline">Country Subject Tracks ({categories.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHubTab('THEORY')}
-                className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                className={`rounded-full px-3 py-2 text-center text-xs font-extrabold transition sm:px-4 ${
                   hubTab === 'THEORY'
                     ? 'bg-black text-[#ADFF2F] shadow-sm'
                     : 'text-neutral-600 hover:text-black'
                 }`}
               >
-                Interactive Theory Library
+                <span className="sm:hidden">Theory</span>
+                <span className="hidden sm:inline">Interactive Theory Library</span>
               </button>
             </div>
           </div>
@@ -930,11 +936,11 @@ export function LearningGuidePage() {
             <div className="mt-6 space-y-6">
               {/* Country Pills + Search Filter */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                   <button
                     type="button"
                     onClick={() => setSelectedCountryCode('ALL')}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                       selectedCountryCode === 'ALL'
                         ? 'bg-[#ADFF2F] text-black shadow-2xs'
                         : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
@@ -949,7 +955,7 @@ export function LearningGuidePage() {
                         key={c.id}
                         type="button"
                         onClick={() => setSelectedCountryCode(c.code.toUpperCase())}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition ${
                           active
                             ? 'bg-black text-[#ADFF2F]'
                             : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'

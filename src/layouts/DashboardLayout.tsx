@@ -9,13 +9,14 @@ import {
   useParams,
 } from 'react-router-dom';
 import {
-  Award,
   BarChart3,
   Bell,
   BookOpen,
   Bookmark,
   CheckCheck,
-  ClipboardCheck,
+  CalendarDays,
+  CreditCard,
+  Diamond,
   Flame,
   Gamepad2,
   Gem,
@@ -34,9 +35,11 @@ import {
   Pin,
   Search,
   Settings,
+  ShoppingBag,
   Snowflake,
   Trophy,
   X,
+  Zap,
 } from 'lucide-react';
 import { env } from '@/config/env';
 import {
@@ -291,11 +294,12 @@ export function DashboardLayout() {
     ...(hasUserCourseKanji
       ? [{ label: 'Kanji Bank', to: `/${uid}/dashboard/kanji`, Icon: PenTool }]
       : []),
-    { label: 'Mock Exams', to: `/${uid}/dashboard/mocks`, Icon: ClipboardCheck },
+    { label: 'Streak Calendar', to: `/${uid}/dashboard/streak`, Icon: CalendarDays },
     { label: 'Leaderboards', to: `/${uid}/dashboard/leaderboards`, Icon: Trophy },
     { label: 'Progress', to: `/${uid}/dashboard/progress`, Icon: BarChart3 },
     { label: 'Bookmarks', to: `/${uid}/dashboard/bookmarks`, Icon: Bookmark },
-    { label: 'Achievements', to: `/${uid}/dashboard/achievements`, Icon: Award },
+    { label: 'Pricing Plans', to: `/${uid}/dashboard/plans`, Icon: CreditCard },
+    { label: 'Shop', to: `/${uid}/dashboard/shop`, Icon: ShoppingBag },
   ];
 
   const secondaryNav = [
@@ -313,12 +317,14 @@ export function DashboardLayout() {
       void navigate(`/${uid}/dashboard/kanji`);
     } else if (q.includes('leader') || q.includes('league') || q.includes('rank')) {
       void navigate(`/${uid}/dashboard/leaderboards`);
-    } else if (q.includes('mock') || q.includes('exam')) {
-      void navigate(`/${uid}/dashboard/mocks`);
+    } else if (q.includes('streak') || q.includes('calendar')) {
+      void navigate(`/${uid}/dashboard/streak`);
     } else if (q.includes('theory') || q.includes('grammar') || q.includes('kanji')) {
       void navigate(`/${uid}/dashboard/theory`);
     } else if (q.includes('guide')) {
       void navigate(`/${uid}/dashboard/guide`);
+    } else if (q.includes('shop')) {
+      void navigate(`/${uid}/dashboard/shop`);
     } else if (q.includes('practice') || q.includes('game')) {
       void navigate(`/${uid}/dashboard/practice`);
     } else {
@@ -561,7 +567,7 @@ export function DashboardLayout() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search courses, mocks, or theory..."
+                placeholder="Search courses, streaks, or theory..."
                 className="h-9 w-full rounded-full  -neutral-200 bg-[#F6FDE8]/50 pr-4 pl-9 text-xs text-black placeholder:text-neutral-400 focus:-neutral-400 focus:bg-white focus:outline-none"
               />
             </form>
@@ -596,6 +602,24 @@ export function DashboardLayout() {
                 <Gem className="h-3.5 w-3.5 text-sky-600" />
                 <span>{economyWallet.gems}</span>
               </button>
+
+              <Link
+                to={`/${uid}/dashboard/plans`}
+                title="Diamonds and pricing plan"
+                className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-extrabold text-violet-800 transition hover:bg-violet-100"
+              >
+                <Diamond className="h-3.5 w-3.5 text-violet-600" />
+                <span>{economyWallet.subscription?.diamonds ?? 0}</span>
+              </Link>
+
+              <Link
+                to={`/${uid}/dashboard/streak`}
+                title={`Today's XP: ${economyWallet.streak.todayXp} / ${economyWallet.streak.dailyGoalXp}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-lime-300 bg-[#F6FDE8] px-3 py-1.5 text-xs font-extrabold text-black transition hover:bg-[#ADFF2F]"
+              >
+                <Zap className="h-3.5 w-3.5 fill-[#ADFF2F] text-black" />
+                <span>{economyWallet.streak.todayXp} XP</span>
+              </Link>
 
               {/* Live Daily Flame Streak + Freeze & Daily Goal Pill */}
               <button

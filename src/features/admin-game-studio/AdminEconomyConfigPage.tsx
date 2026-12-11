@@ -41,7 +41,7 @@ export function AdminEconomyConfigPage() {
 
   useEffect(() => {
     if (isFetched && savedConfig) {
-      setForm(savedConfig);
+      setForm({ ...DEFAULT_ECONOMY_CONFIG, ...savedConfig });
     }
   }, [isFetched, savedConfig]);
 
@@ -65,6 +65,9 @@ export function AdminEconomyConfigPage() {
           maxStreakFreezes: form.maxStreakFreezes,
           gemRewardDailyGoalMet: form.gemRewardDailyGoalMet,
           gemRewardStreakMilestone7: form.gemRewardStreakMilestone7,
+          dailyGemGiftEnabled: form.dailyGemGiftEnabled,
+          dailyGemGiftAmount: form.dailyGemGiftAmount,
+          heartsOnLevelComplete: form.heartsOnLevelComplete,
         }),
       });
       if (!res.ok) throw new Error('Failed to save Hearts & Gems Economy configuration.');
@@ -394,6 +397,52 @@ export function AdminEconomyConfigPage() {
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-black text-slate-900 outline-none focus:border-black focus:bg-white"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center gap-1 text-xs font-extrabold text-slate-700">
+                <Heart className="h-3.5 w-3.5 text-[#EA596F]" />
+                Hearts for a finished level
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={form.heartsOnLevelComplete}
+                onChange={(e) => updateNum('heartsOnLevelComplete', Number(e.target.value), 0)}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-black text-slate-900 outline-none focus:border-black focus:bg-white"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Free and paid students receive this many hearts when a level is completed. Hearts stop at the maximum.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#ADFF2F] bg-[#F6FDE8] p-4">
+              <p className="text-xs font-extrabold tracking-wide text-slate-700">
+                FREE PLAN DAILY GEMS GIFT
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Students claim this on their course. It is not added until they click the popup.
+              </p>
+              <label className="mt-3 flex items-center gap-2 text-sm font-extrabold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={form.dailyGemGiftEnabled}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, dailyGemGiftEnabled: e.target.checked }))
+                  }
+                />
+                Gift is on
+              </label>
+              <label className="mt-3 block text-xs font-extrabold text-slate-700">
+                Gems per claim
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={form.dailyGemGiftAmount}
+                onChange={(e) => updateNum('dailyGemGiftAmount', Number(e.target.value), 0)}
+                className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-black text-slate-900 outline-none focus:border-black"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">

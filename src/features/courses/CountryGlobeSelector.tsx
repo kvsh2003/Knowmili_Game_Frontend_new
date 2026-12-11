@@ -69,6 +69,15 @@ export function CountryGlobeSelector({
   });
   const dragRef = useRef({ isDragging: false, lastX: 0, lastY: 0, vx: 0, vy: 0 });
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
+  const [showGlobe, setShowGlobe] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setShowGlobe(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
 
   // Build 18 sphere nodes (repeating countries if fewer than 18 so the 3D sphere looks full like the reference)
   const sphereNodes = Array.from({ length: Math.max(countries.length, 16) }, (_, i) => {
@@ -215,7 +224,7 @@ export function CountryGlobeSelector({
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [countries, activeCountryCode, hoveredCode]);
+  }, [countries, activeCountryCode, hoveredCode, showGlobe]);
 
   const findCountryAtPoint = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -261,8 +270,9 @@ export function CountryGlobeSelector({
         </h1>
 
         <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600 sm:text-base">
-          Rotate the 3D globe or pick a destination to unlock interactive JLPT, JFT-Basic, and SSW
-          skill-test tracks tailored to your goal.
+          <span className="hidden lg:inline">Rotate the 3D globe or pick a destination</span>
+          <span className="lg:hidden">Pick a destination</span> to unlock interactive JLPT,
+          JFT-Basic, and SSW skill-test tracks tailored to your goal.
         </p>
 
         {/* Reference-style Pill Bar showing Selected Country */}
@@ -322,8 +332,9 @@ export function CountryGlobeSelector({
         </div>
       </div>
 
-      {/* Right Side: 3D Floating Flag Sphere */}
-      <div className="flex flex-col items-center justify-center lg:col-span-7">
+      {/* Right Side: 3D Floating Flag Sphere — desktop only */}
+      {showGlobe && (
+      <div className="hidden flex-col items-center justify-center lg:flex lg:col-span-7">
         <canvas
           ref={canvasRef}
           onPointerDown={(e) => {
@@ -365,6 +376,7 @@ export function CountryGlobeSelector({
           }`}
         />
       </div>
+      )}
     </div>
   );
 }
