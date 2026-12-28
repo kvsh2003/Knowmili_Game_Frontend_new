@@ -1,19 +1,9 @@
+import { Star } from 'lucide-react';
 import {
-  Award,
-  BookOpen,
-  Dumbbell,
-  Flame,
-  GraduationCap,
-  Headphones,
-  MessageSquare,
-  Mic,
-  Sparkles,
-  Star,
-  Target,
-  Trophy,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+  ALL_NODE_ICON_OPTIONS,
+  PRIMARY_NODE_ICON_OPTIONS,
+  type LearningPathNodeIconOption,
+} from '@/features/learning-guide/learningPathNodeIcons';
 
 export type LearningPathNodeType =
   | 'lesson'
@@ -26,6 +16,21 @@ export type LearningPathNodeType =
   | 'checkpoint';
 
 export type LearningPathContentType = 'exam_level' | 'alphabet' | 'reading' | 'theory';
+
+export interface LearningPathSkipNode {
+  id: string;
+  title: string;
+  paperId: string;
+  paperTitle: string;
+  examKind?: string;
+  paperType?: string;
+  passingScore: number;
+  durationMinutes: number;
+  xp: number;
+  nodeColor: string;
+  nodeIcon?: string;
+  offsetPx: number;
+}
 
 export interface LearningPathNode {
   id: string;
@@ -48,6 +53,21 @@ export interface LearningPathNode {
   xp: number;
   nodeColor: string;
   offsetPx: number;
+  skipNode?: LearningPathSkipNode | null;
+}
+
+export interface LearningPathSkipProgress {
+  userId: string;
+  subCategoryId: string;
+  nodeId: string;
+  paperId: string;
+  scorePercent: number;
+  passed: boolean;
+  completedBy?: 'skip_exam' | 'level';
+  contentType?: string;
+  levelNumber?: number;
+  nodeTitle?: string;
+  updatedAt?: string;
 }
 
 export interface LearningPathRecord {
@@ -161,31 +181,10 @@ export const DEFAULT_ICON_BY_NODE_TYPE: Record<LearningPathNodeType, string> = {
   checkpoint: 'trophy',
 };
 
-export const NODE_ICON_OPTIONS: ReadonlyArray<{
-  key: string;
-  label: string;
-  Icon?: LucideIcon;
-  glyph?: string;
-}> = [
-  { key: 'star', label: 'Star', Icon: Star },
-  { key: 'alphabet', label: 'Alphabet', glyph: 'あ' },
-  { key: 'mic', label: 'Voice Read', Icon: Mic },
-  { key: 'book', label: 'Book', Icon: BookOpen },
-  { key: 'headphones', label: 'Audio', Icon: Headphones },
-  { key: 'kanji', label: 'Kanji', glyph: '字' },
-  { key: 'dumbbell', label: 'Practice', Icon: Dumbbell },
-  { key: 'trophy', label: 'Trophy', Icon: Trophy },
-  { key: 'flame', label: 'Flame', Icon: Flame },
-  { key: 'zap', label: 'Zap', Icon: Zap },
-  { key: 'award', label: 'Award', Icon: Award },
-  { key: 'target', label: 'Target', Icon: Target },
-  { key: 'sparkles', label: 'Sparkles', Icon: Sparkles },
-  { key: 'graduation', label: 'Grad', Icon: GraduationCap },
-  { key: 'message', label: 'Chat', Icon: MessageSquare },
-];
+export const NODE_ICON_OPTIONS: ReadonlyArray<LearningPathNodeIconOption> = PRIMARY_NODE_ICON_OPTIONS;
 
 export function resolveNodeIconKey(nodeType: LearningPathNodeType, nodeIcon?: string): string {
-  if (nodeIcon && NODE_ICON_OPTIONS.some((opt) => opt.key === nodeIcon)) {
+  if (nodeIcon && ALL_NODE_ICON_OPTIONS.some((opt) => opt.key === nodeIcon)) {
     return nodeIcon;
   }
   return DEFAULT_ICON_BY_NODE_TYPE[nodeType] ?? 'star';
@@ -201,7 +200,7 @@ export function LearningPathNodeIcon({
   className?: string;
 }) {
   const resolvedKey = resolveNodeIconKey(nodeType, nodeIcon);
-  const matched = NODE_ICON_OPTIONS.find((opt) => opt.key === resolvedKey);
+  const matched = ALL_NODE_ICON_OPTIONS.find((opt) => opt.key === resolvedKey);
 
   if (matched?.glyph) {
     return <span className="text-xl font-extrabold leading-none text-current">{matched.glyph}</span>;
@@ -294,6 +293,27 @@ export function readLocalCompletedPathNodes(userId: string): string[] {
   } catch {
     return [];
   }
+}
+
+export function skipNodeOffsetPx(nodeOffsetPx: number): number {
+  return nodeOffsetPx > 0 ? -72 : 72;
+}
+
+export function readPassedSkipNodeIds(
+  skips: Array<{ nodeId?: string; passed?: boolean }>,
+): Set<string> {
+  return new Set(
+    skips.filter((item) => item.passed && item.nodeId).map((item) => String(item.nodeId)),
+  );
+}
+
+export function pathStepCompletionLabel(completed: boolean, skipped: boolean): string | null {
+  if (!completed) return null;
+  return skipped ? 'Done by skip exam' : 'Done by completing the level';
+}
+
+export function skipExamOfferStorageKey(userId: string, nodeId: string): string {
+  return `knowmili_skip_offer_${userId || 'guest'}_${nodeId}`;
 }
 
 export function markLocalPathNodeCompleted(

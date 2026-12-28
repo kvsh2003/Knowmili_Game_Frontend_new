@@ -1,5 +1,6 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -17,6 +18,19 @@ import { formatStudyTime, localDayKey } from '@/features/courses/studyTime';
 import { useEconomyWallet } from '@/features/economy/economyShared';
 import { HeartPracticeHub } from '@/features/economy/HeartPracticeHub';
 import { useAuthStore } from '@/stores/auth.store';
+import { SkipExamOfferDialog } from '@/features/learning-guide/SkipExamOfferDialog';
+import { findCurrentSkipOffer } from '@/features/learning-guide/useSkipExamOffer';
+import {
+  pathStepCompletionLabel,
+  type LearningPathSkipProgress,
+} from '@/features/learning-guide/learningPathShared';
+import { SiteActivityDailyReport } from '@/features/activity/SiteActivityDailyReport';
+import { loadSiteActivity, type SiteActivityReport } from '@/features/activity/siteActivity';
+import { ProgressDateCalendar } from '@/features/student-dashboard/ProgressDateCalendar';
+import {
+  TeacherIssuedExamList,
+  useTeacherIssuedExamPapers,
+} from '@/features/courses/TeacherIssuedExamList';
 
 interface StartedCourseItem {
   userId: string;
@@ -86,7 +100,7 @@ const SECTION_CONFIG: Record<
     subtitle: 'Structured grammar, kana, kanji, and SSW workplace reference notes.',
     Icon: Layers,
     ctaLabel: 'Open Reference Guide',
-    ctaTo: '/guide',
+    ctaTo: '/userID/dashboard/guide',
     cards: [
       { title: '〜ています (Continuous Form)', detail: 'Ongoing actions & states', tag: 'Grammar' },
       { title: 'Topic Particle は (wa)', detail: 'Sentence structure foundation', tag: 'N5' },
@@ -111,7 +125,7 @@ const SECTION_CONFIG: Record<
   },
   progress: {
     title: 'Progress & Reports',
-    subtitle: 'Every course you study, with the full course clock and today’s time inside it.',
+    subtitle: 'Use the side calendar or the year, month, and date filters to see that day’s progress.',
     Icon: BarChart3,
     ctaLabel: 'Browse Courses',
     ctaTo: '/courses',
@@ -123,7 +137,7 @@ const SECTION_CONFIG: Record<
   },
   bookmarks: {
     title: 'Bookmarks',
-    subtitle: 'Courses and alphabet sets you saved. Open any of them from here.',
+    subtitle: 'Courses, alphabet sets, and theory chapters you saved. Up to 30 bookmarks.',
     Icon: Bookmark,
     ctaLabel: 'Browse Courses',
     ctaTo: '/courses',
@@ -166,18 +180,29 @@ const SECTION_CONFIG: Record<
 
 function UserProgressPanel({ uid }: { uid: string }) {
   const { wallet } = useEconomyWallet(uid || undefined);
+  const [selectedDay, setSelectedDay] = useState(localDayKey());
   const { data, isLoading } = useQuery({
     queryKey: ['user-progress', uid, localDayKey()],
     enabled: Boolean(uid),
     refetchInterval: 15000,
     queryFn: async () => {
-      const [coursesRes, timeRes] = await Promise.all([
+      const [coursesRes, timeRes, alphabetRes, skipRes, siteActivity] = await Promise.all([
         fetch(`${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(uid)}`),
         fetch(
           `${env.VITE_API_BASE_URL}/catalog/course-time?userId=${encodeURIComponent(uid)}&dayKey=${localDayKey()}`,
         ),
+        fetch(`${env.VITE_API_BASE_URL}/catalog/foundation/alphabet-progress?userId=${encodeURIComponent(uid)}`),
+        fetch(`${env.VITE_API_BASE_URL}/catalog/learning-path-skips?userId=${encodeURIComponent(uid)}`),
+        loadSiteActivity(uid),
       ]);
       const courses = coursesRes.ok ? ((await coursesRes.json()) as StartedCourseItem[]) : [];
+      const alphabetProgress = alphabetRes.ok
+        ? ((await alphabetRes.json()) as Array<{
+            practiceId: string;
+            completedCharacterIds?: string[];
+            xpEarned?: number;
+          }>)
+        : [];
       const timeBody = timeRes.ok
         ? ((await timeRes.json()) as {
             courses: Array<{
@@ -193,27 +218,71 @@ function UserProgressPanel({ uid }: { uid: string }) {
             }>;
           })
         : { courses: [] };
-      return { courses, times: timeBody.courses };
+      const skips = skipRes.ok ? ((await skipRes.json()) as LearningPathSkipProgress[]) : [];
+      return { courses, times: timeBody.courses, alphabetProgress, skips, siteActivity };
     },
   });
 
   const courses = data?.courses ?? [];
   const times = data?.times ?? [];
+  const alphabetProgress = data?.alphabetProgress ?? [];
+  const skips = data?.skips ?? [];
+  const siteActivity = (data?.siteActivity ?? null) as SiteActivityReport | null;
+  const finishedLetters = alphabetProgress.reduce(
+    (sum, row) => sum + (row.completedCharacterIds?.length ?? 0),
+    0,
+  );
   const ids = Array.from(new Set([...courses.map((course) => course.subCategoryId), ...times.map((row) => row.subCategoryId)]));
   const totalSpan = times.reduce((sum, row) => sum + row.courseSpanMs, 0);
-  const totalToday = times.reduce((sum, row) => sum + row.todayMs, 0);
-  const totalActive = times.reduce((sum, row) => sum + row.activeMs, 0);
+  const selectedCourseMs = times.reduce(
+    (sum, row) => sum + (row.days.find((day) => day.day === selectedDay)?.activeMs ?? 0),
+    0,
+  );
+  const selectedSiteDay = siteActivity?.days.find((day) => day.day === selectedDay) ?? null;
+  const selectedQuestionMs =
+    selectedSiteDay?.questions.reduce((sum, question) => sum + Number(question.timeMs ?? 0), 0) ?? 0;
+  const activityDays = Array.from(
+    new Set([
+      ...(siteActivity?.days ?? []).filter((day) => day.activeMs > 0 || day.visits > 0 || day.loggedIn).map((day) => day.day),
+      ...times.flatMap((row) => row.days.filter((day) => day.activeMs > 0 || day.visits > 0).map((day) => day.day)),
+    ]),
+  );
+  const selectedDayLabel = new Date(`${selectedDay}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 
   if (isLoading) return <p className="text-sm font-bold text-slate-500">Loading your progress…</p>;
 
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="lg:sticky lg:top-4">
+        <ProgressDateCalendar
+          selectedDay={selectedDay}
+          activityDays={activityDays}
+          onSelectDay={setSelectedDay}
+        />
+      </aside>
+      <div className="space-y-4">
+      <div className="rounded-[28px] bg-white p-5 shadow-md shadow-black/5">
+        <p className="text-[11px] font-extrabold tracking-wide text-slate-500">SELECTED DATE</p>
+        <h2 className="mt-1 text-xl font-black">{selectedDayLabel}</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          {selectedSiteDay
+            ? `${selectedSiteDay.visits} website visit${selectedSiteDay.visits === 1 ? '' : 's'} · ${selectedSiteDay.questions.length} question${selectedSiteDay.questions.length === 1 ? '' : 's'}`
+            : 'No website activity recorded for this date.'}
+        </p>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ['Course time', formatStudyTime(totalSpan)],
-          ['Inside courses today', formatStudyTime(totalToday)],
-          ['Time on questions', formatStudyTime(totalActive)],
+          ['Inside courses this day', formatStudyTime(selectedCourseMs)],
+          ['Time on questions this day', formatStudyTime(selectedQuestionMs)],
           ['Today XP', String(wallet.streak.todayXp)],
+          ['Website time', formatStudyTime(siteActivity?.totalActiveMs ?? 0)],
+          ['Website this day', formatStudyTime(selectedSiteDay?.activeMs ?? 0)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl bg-white p-4 shadow-md shadow-black/5">
             <p className="text-[11px] font-extrabold tracking-wide text-slate-500">{label}</p>
@@ -234,6 +303,23 @@ function UserProgressPanel({ uid }: { uid: string }) {
           </div>
         ))}
       </div>
+      {finishedLetters > 0 && (
+        <div className="rounded-2xl bg-white p-4 shadow-md shadow-black/5">
+          <p className="text-[11px] font-extrabold tracking-wide text-slate-500">Alphabet letters</p>
+          <p className="mt-1 text-lg font-black">{finishedLetters} finished</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Finished letters stay saved after logout. Open a finished letter and press Redo to practice it again.
+          </p>
+        </div>
+      )}
+      <div>
+        <h2 className="mb-3 text-lg font-black">Progress for {selectedDay}</h2>
+        <SiteActivityDailyReport
+          report={siteActivity}
+          selectedDay={selectedDay}
+          emptyLabel="Open the website while signed in and your daily pages, sections, questions, and login days will show here."
+        />
+      </div>
       {ids.length === 0 ? (
         <div className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">
           Start a course and your full progress, course time, and daily time will show here.
@@ -243,6 +329,7 @@ function UserProgressPanel({ uid }: { uid: string }) {
           {ids.map((id) => {
             const course = courses.find((item) => item.subCategoryId === id);
             const time = times.find((item) => item.subCategoryId === id);
+            const selectedCourseDay = time?.days.find((day) => day.day === selectedDay);
             const completed = course?.completedLevelNumbers?.length ?? 0;
             const total = Math.max(course?.totalLevels ?? 0, completed);
             const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
@@ -257,6 +344,17 @@ function UserProgressPanel({ uid }: { uid: string }) {
                 <p className="mt-1 text-xs text-slate-500">
                   {completed} of {total || '—'} levels · {course?.xpEarned ?? 0} XP
                 </p>
+                {skips.filter((skip) => skip.passed && skip.subCategoryId === id).length > 0 && (
+                  <div className="mt-3 space-y-1">
+                    {skips
+                      .filter((skip) => skip.passed && skip.subCategoryId === id)
+                      .map((skip) => (
+                        <p key={skip.nodeId} className="text-[11px] font-bold text-[#2E7D1B]">
+                          {skip.nodeTitle || 'Step'}: Done by skip exam
+                        </p>
+                      ))}
+                  </div>
+                )}
                 {(course?.levelProgress?.length ?? 0) > 0 && (
                   <div className="mt-3 space-y-2">
                     {course?.levelProgress?.map((level) => (
@@ -268,7 +366,17 @@ function UserProgressPanel({ uid }: { uid: string }) {
                           </span>
                         </div>
                         <p className="mt-1 text-slate-500">
-                          {course.completedLevelNumbers?.includes(level.levelNumber) ? 'Finished once' : 'In progress'}
+                          {course.completedLevelNumbers?.includes(level.levelNumber)
+                            ? pathStepCompletionLabel(
+                                true,
+                                skips.some(
+                                  (skip) =>
+                                    skip.passed &&
+                                    skip.subCategoryId === id &&
+                                    skip.levelNumber === level.levelNumber,
+                                ),
+                              )
+                            : 'In progress'}
                           {level.repracticeCount > 0
                             ? ` · Repractice ${level.repracticeCount} time${level.repracticeCount === 1 ? '' : 's'}`
                             : ''}
@@ -282,12 +390,12 @@ function UserProgressPanel({ uid }: { uid: string }) {
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
                   <p><span className="block text-[11px] font-extrabold text-slate-400">Course time</span><span className="font-mono font-black">{formatStudyTime(time?.courseSpanMs ?? 0)}</span></p>
-                  <p><span className="block text-[11px] font-extrabold text-slate-400">Today</span><span className="font-mono font-black">{formatStudyTime(time?.todayMs ?? 0)}</span></p>
+                  <p><span className="block text-[11px] font-extrabold text-slate-400">This day</span><span className="font-mono font-black">{formatStudyTime(selectedCourseDay?.activeMs ?? 0)}</span></p>
                   <p><span className="block text-[11px] font-extrabold text-slate-400">Started</span><span className="font-bold">{time?.courseStartedAt ? new Date(time.courseStartedAt).toLocaleString() : 'Clock starts when you enter'}</span></p>
                   <p><span className="block text-[11px] font-extrabold text-slate-400">Finished</span><span className="font-bold">{time?.courseFinishedAt ? new Date(time.courseFinishedAt).toLocaleString() : 'Still running'}</span></p>
                 </div>
                 <p className="mt-3 text-xs text-slate-500">
-                  {time?.todayVisits ?? 0} visit{(time?.todayVisits ?? 0) === 1 ? '' : 's'} today · {time?.days.length ?? 0} study day{(time?.days.length ?? 0) === 1 ? '' : 's'}
+                  {selectedCourseDay?.visits ?? 0} visit{(selectedCourseDay?.visits ?? 0) === 1 ? '' : 's'} on this day · {time?.days.length ?? 0} study day{(time?.days.length ?? 0) === 1 ? '' : 's'}
                 </p>
                 <Link to={`/${uid}/exam/${id}`} className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold">
                   Open course <ArrowRight className="h-3.5 w-3.5" />
@@ -297,6 +405,7 @@ function UserProgressPanel({ uid }: { uid: string }) {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -323,9 +432,9 @@ function UserBookmarksPanel({ uid }: { uid: string }) {
   if (bookmarks.length === 0) {
     return (
       <div className="rounded-2xl bg-white p-10 text-center">
-        <h2 className="text-lg font-extrabold text-black">No bookmarked courses yet</h2>
+        <h2 className="text-lg font-extrabold text-black">No bookmarks yet</h2>
         <p className="mt-2 text-sm text-[#5A6282]">
-          Open any course or alphabet set and press Bookmark. It will stay here.
+          Bookmark a course, alphabet set, or theory chapter. You can save up to 30.
         </p>
         <Link
           to="/courses"
@@ -337,13 +446,28 @@ function UserBookmarksPanel({ uid }: { uid: string }) {
     );
   }
 
+  const kindLabel = (kind: CourseBookmark['kind']) => {
+    if (kind === 'alphabet') return 'Alphabet set';
+    if (kind === 'theory') return 'Theory chapter';
+    if (kind === 'category') return 'Course category';
+    if (kind === 'subcategory') return 'Course level';
+    return 'Saved course';
+  };
+  const openLabel = (kind: CourseBookmark['kind']) => {
+    if (kind === 'alphabet') return 'Open alphabet';
+    if (kind === 'theory') return 'Open theory';
+    return 'Open course';
+  };
+
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="space-y-4">
+      <p className="text-xs font-bold text-slate-500">{bookmarks.length} of 30 bookmarks</p>
+      <div className="grid gap-4 md:grid-cols-3">
       {bookmarks.map((bookmark) => (
         <article key={`${bookmark.kind}-${bookmark.courseId}`} className="flex flex-col justify-between rounded-2xl bg-white p-5 shadow-md shadow-black/5">
           <div>
             <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-bold text-black">
-              {bookmark.kind === 'alphabet' ? 'Alphabet set' : 'Saved course'}
+              {kindLabel(bookmark.kind)}
             </span>
             <h2 className="mt-3 text-base font-extrabold text-black">{bookmark.title}</h2>
             {bookmark.description && (
@@ -352,7 +476,7 @@ function UserBookmarksPanel({ uid }: { uid: string }) {
           </div>
           <div className="mt-4 flex items-center justify-between gap-2">
             <Link to={bookmark.path} className="inline-flex items-center gap-1 text-xs font-extrabold text-black">
-              {bookmark.kind === 'alphabet' ? 'Open alphabet' : 'Open course'} <ArrowRight className="h-3.5 w-3.5" />
+              {openLabel(bookmark.kind)} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <button
               type="button"
@@ -364,14 +488,38 @@ function UserBookmarksPanel({ uid }: { uid: string }) {
           </div>
         </article>
       ))}
+      </div>
     </div>
   );
 }
 
 export function UserDashboardSectionPage({ section }: { section: DashboardSectionKey }) {
   const { userId } = useParams();
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const uid = user?.id ?? userId ?? '';
+  const [skipOffer, setSkipOffer] = useState<{
+    subCategoryId: string;
+    nodeId: string;
+    title: string;
+    passingScore: number;
+    continueTo: string;
+  } | null>(null);
+
+  const startCourse = async (subCategoryId: string, continueTo: string) => {
+    const offer = await findCurrentSkipOffer(uid, subCategoryId);
+    if (offer.node?.skipNode?.paperId) {
+      setSkipOffer({
+        subCategoryId,
+        nodeId: offer.node.id,
+        title: offer.node.title,
+        passingScore: offer.node.skipNode.passingScore || 60,
+        continueTo,
+      });
+      return;
+    }
+    void navigate(continueTo);
+  };
   const cfg = SECTION_CONFIG[section];
   const Icon = cfg.Icon;
 
@@ -387,6 +535,18 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
       return (await res.json()) as StartedCourseItem[];
     },
     enabled: section === 'courses',
+  });
+  const { data: teacherExamPapers = [] } = useTeacherIssuedExamPapers();
+  const { data: courseSkips = [] } = useQuery<LearningPathSkipProgress[]>({
+    queryKey: ['learning-path-skips', uid],
+    enabled: section === 'courses' && Boolean(uid),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/learning-path-skips?userId=${encodeURIComponent(uid)}`,
+      );
+      if (!res.ok) return [];
+      return (await res.json()) as LearningPathSkipProgress[];
+    },
   });
 
   const startedCourses: StartedCourseItem[] = (() => {
@@ -468,22 +628,47 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
                     <p className="mt-1 text-xs text-[#5A6282]">
                       {completedCount} of {total} level{total > 1 ? 's' : ''} completed ({pct}%)
                     </p>
+                    {(course.levelProgress?.length ?? 0) > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {course.levelProgress?.map((level) => (
+                          <p key={level.levelNumber} className="text-[11px] font-bold text-slate-600">
+                            Level {level.levelNumber}: {level.questionsDone} of{' '}
+                            {level.questionCount || level.questionsDone} questions done
+                            {course.completedLevelNumbers?.includes(level.levelNumber)
+                              ? ` · ${pathStepCompletionLabel(
+                                  true,
+                                  courseSkips.some(
+                                    (skip) =>
+                                      skip.passed &&
+                                      skip.subCategoryId === course.subCategoryId &&
+                                      skip.levelNumber === level.levelNumber,
+                                  ),
+                                )}`
+                              : ''}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                     <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
                         className="h-full rounded-full bg-[#58CC02]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
+                    <TeacherIssuedExamList papers={teacherExamPapers} subCategoryId={course.subCategoryId} />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <Link
-                      to={`/${uid}/exam/${course.subCategoryId}`}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void startCourse(course.subCategoryId, `/${uid}/exam/${course.subCategoryId}`)
+                      }
                       className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:underline"
                     >
                       <span>Continue Course</span>
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    </button>
                     <Link
                       to={`/${uid}/dashboard/guide?subCategoryId=${encodeURIComponent(course.subCategoryId)}`}
                       className="inline-flex items-center gap-1 rounded-lg bg-[#F6FDE8] px-2.5 py-1 text-[11px] font-extrabold text-black hover:bg-[#ADFF2F]/50"
@@ -516,6 +701,23 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
           ))}
         </div>
       )}
+      <SkipExamOfferDialog
+        open={Boolean(skipOffer)}
+        stepTitle={skipOffer?.title ?? ''}
+        passingScore={skipOffer?.passingScore ?? 60}
+        onSkipExam={() => {
+          if (!skipOffer) return;
+          void navigate(
+            `/${uid}/learning-path/skip/${encodeURIComponent(skipOffer.subCategoryId)}/${encodeURIComponent(skipOffer.nodeId)}`,
+          );
+          setSkipOffer(null);
+        }}
+        onContinue={() => {
+          if (!skipOffer) return;
+          void navigate(skipOffer.continueTo);
+          setSkipOffer(null);
+        }}
+      />
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { env } from '@/config/env';
 import { formatStudyTime } from '@/features/courses/studyTime';
+import { SiteActivityDailyReport } from '@/features/activity/SiteActivityDailyReport';
+import type { SiteActivityReport } from '@/features/activity/siteActivity';
 
 interface StudentDetail {
   profile: {
@@ -49,6 +51,7 @@ interface StudentDetail {
     readingSessions: number;
     readingXp: number;
   };
+  siteActivity?: SiteActivityReport | null;
 }
 
 export function AdminStudentDetailPage() {
@@ -66,7 +69,7 @@ export function AdminStudentDetailPage() {
   if (isLoading) return <p className="text-sm font-bold text-slate-500">Loading this user…</p>;
   if (isError || !data) return <p className="text-sm font-bold text-[#EA596F]">This user could not be loaded.</p>;
 
-  const { profile, wallet, courses, payments, practice } = data;
+  const { profile, wallet, courses, payments, practice, siteActivity } = data;
 
   return (
     <section className="space-y-6">
@@ -108,6 +111,14 @@ export function AdminStudentDetailPage() {
           <p className="text-[11px] font-extrabold text-[#ADFF2F]">READING PRACTICE</p>
           <p className="mt-1 text-lg font-black">{practice.readingSessions} sessions · {practice.readingXp} XP</p>
         </div>
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-black">Daily website report</h2>
+        <SiteActivityDailyReport
+          report={siteActivity}
+          emptyLabel="This user has no website timer activity yet."
+        />
       </div>
 
       <div className="space-y-3">

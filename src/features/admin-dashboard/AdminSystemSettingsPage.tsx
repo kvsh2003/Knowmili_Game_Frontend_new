@@ -50,7 +50,7 @@ interface HealthSnapshot {
 
 const SECTIONS: Array<{ id: SectionId; label: string; hint: string; keywords: string }> = [
   { id: 'general', label: 'General', hint: 'Platform name, support, language', keywords: 'name support email locale language general' },
-  { id: 'security', label: 'Security and login', hint: 'Registration, OTP, maintenance', keywords: 'otp password login security maintenance register verification' },
+  { id: 'security', label: 'Security and login', hint: 'Registration, Google OAuth, OTP, maintenance', keywords: 'otp password login security maintenance register verification google oauth client' },
   { id: 'accounts', label: 'Accounts', hint: 'Deactivate or permanently remove a user', keywords: 'delete remove user account deactivate people' },
   { id: 'services', label: 'Services and storage', hint: 'MongoDB and Redis', keywords: 'health mongo redis storage database' },
 ];
@@ -77,6 +77,53 @@ export function AdminSystemSettingsPage() {
   const [accountQuery, setAccountQuery] = useState('');
   const [selectedId, setSelectedId] = useState(requestedUser);
   const [confirmEmail, setConfirmEmail] = useState('');
+  const [googleClientIdInput, setGoogleClientIdInput] = useState('');
+
+  const googleConfigQuery = useQuery({
+    queryKey: ['admin-google-oauth-config'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/auth/google/config`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Could not load Google OAuth configuration.');
+      return (await res.json()) as { clientId: string; configured: boolean; source?: string };
+    },
+    enabled: section === 'security',
+  });
+
+  useEffect(() => {
+    if (googleConfigQuery.data) {
+      setGoogleClientIdInput(googleConfigQuery.data.clientId || '');
+    }
+  }, [googleConfigQuery.data]);
+
+  const saveGoogleConfig = useMutation({
+    mutationFn: async (clientId: string) => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/auth/google/config`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId: clientId.trim() }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        clientId?: string;
+        configured?: boolean;
+        message?: string | string[];
+      };
+      if (!res.ok) {
+        const msg = Array.isArray(body.message) ? body.message.join(' ') : body.message;
+        throw new Error(msg || 'Could not save Google OAuth Client ID.');
+      }
+      return body;
+    },
+    onSuccess: async (saved) => {
+      setGoogleClientIdInput(saved.clientId ?? '');
+      setNote(
+        saved.configured
+          ? 'Google OAuth 2.0 Web Client ID saved. Sign in with Google and Sign up with Google are active.'
+          : 'Stored Google OAuth Client ID cleared.',
+      );
+      await queryClient.invalidateQueries({ queryKey: ['admin-google-oauth-config'] });
+    },
+    onError: (error: Error) => setNote(error.message),
+  });
 
   const settingsQuery = useQuery({
     queryKey: ['admin-system-settings'],
@@ -260,37 +307,80 @@ export function AdminSystemSettingsPage() {
           )}
 
           {section === 'security' && form && (
-            <SettingsCard title="Security and login" subtitle="These switches change who can join and who must verify email.">
-              <Toggle
-                label="Allow new registrations"
-                detail="When this is off, email and Google sign-up for new people is closed."
-                checked={form.allowRegistration}
-                onChange={(checked) => setForm({ ...form, allowRegistration: checked })}
-              />
-              <Toggle
-                label="Require email verification"
-                detail="New local accounts must enter the OTP before they can sign in."
-                checked={form.requireEmailVerification}
-                onChange={(checked) => setForm({ ...form, requireEmailVerification: checked })}
-              />
-              <Toggle
-                label="Maintenance mode"
-                detail="Students and teachers cannot sign in. Admin accounts still can."
-                checked={form.maintenanceMode}
-                onChange={(checked) => setForm({ ...form, maintenanceMode: checked })}
-              />
-              <Field label="OTP attempts before a new code is required">
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={form.maxOtpAttempts}
-                  onChange={(event) => setForm({ ...form, maxOtpAttempts: Number(event.target.value) || 1 })}
-                  className="field"
+            <>
+              <SettingsCard title="Security and login" subtitle="These switches change who can join and who must verify email.">
+                <Toggle
+                  label="Allow new registrations"
+                  detail="When this is off, email and Google sign-up for new people is closed."
+                  checked={form.allowRegistration}
+                  onChange={(checked) => setForm({ ...form, allowRegistration: checked })}
                 />
-              </Field>
-              <SaveRow saving={save.isPending} onSave={() => save.mutate(form)} updatedAt={form.updatedAt} />
-            </SettingsCard>
+                <Toggle
+                  label="Require email verification"
+                  detail="New local accounts must enter the OTP before they can sign in."
+                  checked={form.requireEmailVerification}
+                  onChange={(checked) => setForm({ ...form, requireEmailVerification: checked })}
+                />
+                <Toggle
+                  label="Maintenance mode"
+                  detail="Students and teachers cannot sign in. Admin accounts still can."
+                  checked={form.maintenanceMode}
+                  onChange={(checked) => setForm({ ...form, maintenanceMode: checked })}
+                />
+                <Field label="OTP attempts before a new code is required">
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={form.maxOtpAttempts}
+                    onChange={(event) => setForm({ ...form, maxOtpAttempts: Number(event.target.value) || 1 })}
+                    className="field"
+                  />
+                </Field>
+                <SaveRow saving={save.isPending} onSave={() => save.mutate(form)} updatedAt={form.updatedAt} />
+              </SettingsCard>
+
+              <SettingsCard
+                title="Google Sign-In & Sign-Up (OAuth 2.0)"
+                subtitle="Configure the Google Cloud OAuth 2.0 Web Client ID used by both Students and Teachers on Sign In and Create Account."
+              >
+                <Field label="Google OAuth 2.0 Web Client ID">
+                  <input
+                    type="text"
+                    value={googleClientIdInput}
+                    onChange={(event) => setGoogleClientIdInput(event.target.value)}
+                    placeholder="1234567890-abcdefg.apps.googleusercontent.com"
+                    className="field font-mono"
+                  />
+                </Field>
+                <p className="text-xs text-slate-500">
+                  Add your frontend origin (e.g.{' '}
+                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                    {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'}
+                  </code>{' '}
+                  and{' '}
+                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                    http://localhost
+                  </code>
+                  ) to <strong>Authorized JavaScript origins</strong> in Google Cloud Console.
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <p className="text-[11px] font-bold text-slate-400">
+                    {googleConfigQuery.data?.configured
+                      ? `Configured (${googleConfigQuery.data.source === 'env' ? 'from .env' : 'saved in database'})`
+                      : 'Not configured yet'}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={saveGoogleConfig.isPending}
+                    onClick={() => saveGoogleConfig.mutate(googleClientIdInput)}
+                    className="h-10 rounded-full bg-[#ADFF2F] px-5 text-xs font-extrabold text-black disabled:opacity-50"
+                  >
+                    {saveGoogleConfig.isPending ? 'Saving…' : 'Save Google Client ID'}
+                  </button>
+                </div>
+              </SettingsCard>
+            </>
           )}
 
           {section === 'accounts' && (

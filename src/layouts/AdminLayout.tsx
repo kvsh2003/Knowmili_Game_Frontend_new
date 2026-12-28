@@ -169,7 +169,9 @@ export function AdminLayout() {
   const breadcrumbs = location.pathname
     .split('/')
     .filter(Boolean)
-    .map((segment) => segment.replace(/-/g, ' '));
+    .map((segment) =>
+      segment === 'course-duration-management' ? 'Paid Course Duration Management' : segment.replace(/-/g, ' '),
+    );
 
   const q = sidebarQuery.trim().toLowerCase();
 
@@ -243,7 +245,7 @@ export function AdminLayout() {
       >
         {/* Brand Row */}
         <div className="flex h-16 shrink-0 items-center justify-between -b -slate-800 px-4">
-          <Link to="/admin/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+          <Link to="/" title="Knowmili Home" className="flex items-center gap-2.5 overflow-hidden">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#000000] text-sm font-extrabold text-white">
               K
             </div>

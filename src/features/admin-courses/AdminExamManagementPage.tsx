@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Code2,
+  Download,
   Edit3,
   ExternalLink,
   Headphones,
@@ -15,11 +17,19 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { JsonFileFormatButton } from '@/components/admin/JsonFileFormatButton';
 import { env } from '@/config/env';
+import {
+  SAMPLE_EXAM_QUESTIONS_JSON,
+  downloadSampleExamQuestionsJson,
+  parseExamQuestionsJson,
+} from './adminExamQuestionImport';
+import { EXAM_QUESTIONS_JSON_FORMAT } from './adminJsonFileFormats';
 
 type QuestionStructure =
   | 'MULTIPLE_CHOICE'
@@ -55,14 +65,33 @@ interface SubCategoryOption {
   id: string;
   title: string;
   badgeLabel: string;
+  categoryId: string;
   categoryPageRoute: string;
   categoryHeading: string;
   examPath: string;
   accentColor: string;
 }
 
+interface CourseCategoryOption {
+  id: string;
+  title: string;
+  ctaLink?: string;
+  countryCode?: string;
+  status: string;
+}
+
+interface CountryOption {
+  id: string;
+  code: string;
+  name: string;
+  flagEmoji?: string;
+  status: string;
+  displayOrder?: number;
+}
+
 interface CategoryPageRecord {
   id: string;
+  categoryId?: string;
   targetRoute: string;
   heading: string;
   subCategories: Array<{
@@ -128,10 +157,35 @@ function speakJapanese(text: string) {
   window.speechSynthesis.speak(utterance);
 }
 
+function normalizeRoute(raw?: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withSlash.length > 1 ? withSlash.replace(/\/+$/, '').toLowerCase() : withSlash;
+}
+
 export function AdminExamManagementPage() {
   const queryClient = useQueryClient();
 
-  const { data: categoryPages = [], isFetched: pagesFetched } = useQuery<CategoryPageRecord[]>({
+  const { data: countries = [] } = useQuery<CountryOption[]>({
+    queryKey: ['admin-countries'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/countries`);
+      if (!res.ok) throw new Error('Failed to load countries');
+      return (await res.json()) as CountryOption[];
+    },
+  });
+
+  const { data: courseCategories = [] } = useQuery<CourseCategoryOption[]>({
+    queryKey: ['admin-course-categories'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/course-categories`);
+      if (!res.ok) throw new Error('Failed to load course categories');
+      return (await res.json()) as CourseCategoryOption[];
+    },
+  });
+
+  const { data: categoryPages = [] } = useQuery<CategoryPageRecord[]>({
     queryKey: ['admin-category-pages'],
     queryFn: async () => {
       const res = await fetch(`${env.VITE_API_BASE_URL}/admin/category-pages`);
@@ -140,7 +194,7 @@ export function AdminExamManagementPage() {
     },
   });
 
-  const { data: examLevels = [], isFetched: examsFetched } = useQuery<ExamLevelRecord[]>({
+  const { data: examLevels = [] } = useQuery<ExamLevelRecord[]>({
     queryKey: ['admin-exam-levels'],
     queryFn: async () => {
       const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels`);
@@ -149,26 +203,50 @@ export function AdminExamManagementPage() {
     },
   });
 
+  const publishedCountries = useMemo(
+    () =>
+      countries
+        .filter((country) => String(country.status ?? '').toUpperCase() === 'PUBLISHED')
+        .slice()
+        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name)),
+    [countries],
+  );
+
+  const publishedCategories = useMemo(
+    () =>
+      courseCategories.filter((category) => String(category.status ?? '').toUpperCase() === 'PUBLISHED'),
+    [courseCategories],
+  );
+
   const subCategoryOptions = useMemo<SubCategoryOption[]>(() => {
     const list: SubCategoryOption[] = [];
-    for (const page of categoryPages) {
-      for (const sub of page.subCategories ?? []) {
+    for (const category of publishedCategories) {
+      const targetRoute = normalizeRoute(category.ctaLink);
+      const matchedPage = categoryPages.find(
+        (page) =>
+          page.categoryId === category.id ||
+          (targetRoute && normalizeRoute(page.targetRoute) === targetRoute),
+      );
+      for (const sub of matchedPage?.subCategories ?? []) {
         const examPath =
           sub.ctaLink && sub.ctaLink !== '/play/lesson-1' ? sub.ctaLink : `/exam/${sub.id}`;
         list.push({
           id: sub.id,
           title: sub.title,
           badgeLabel: sub.badgeLabel,
-          categoryPageRoute: page.targetRoute,
-          categoryHeading: page.heading || page.targetRoute,
+          categoryId: category.id,
+          categoryPageRoute: matchedPage?.targetRoute || category.ctaLink || '',
+          categoryHeading: matchedPage?.heading || category.title,
           examPath,
           accentColor: sub.accentColor || '#000000',
         });
       }
     }
     return list;
-  }, [categoryPages]);
+  }, [categoryPages, publishedCategories]);
 
+  const [selectedCountryCode, setSelectedCountryCode] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [selectedSubCatId, setSelectedSubCatId] = useState('');
   const [levelNumber, setLevelNumber] = useState(1);
   const [levelTitle, setLevelTitle] = useState('Level 1');
@@ -183,15 +261,54 @@ export function AdminExamManagementPage() {
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [importFileName, setImportFileName] = useState('');
+  const [importReplaceExisting, setImportReplaceExisting] = useState(false);
+  const [importPending, setImportPending] = useState(false);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [jsonCodeOpen, setJsonCodeOpen] = useState(false);
+  const [jsonCodeText, setJsonCodeText] = useState('');
+  const [jsonCodeErrors, setJsonCodeErrors] = useState<string[]>([]);
+  const [drivePath, setDrivePath] = useState('');
+  const [savedDrivePath, setSavedDrivePath] = useState('');
+  const [drivePathEditing, setDrivePathEditing] = useState(true);
+  const [jsonSaveFileName, setJsonSaveFileName] = useState('');
+  const [driveSavePending, setDriveSavePending] = useState(false);
 
   // Interactive preview state per question id
   const [previewSelected, setPreviewSelected] = useState<Record<string, number | boolean>>({});
   const [previewTiles, setPreviewTiles] = useState<Record<string, string[]>>({});
   const [previewChecked, setPreviewChecked] = useState<Record<string, boolean>>({});
 
+  const selectedCountry = useMemo(
+    () =>
+      publishedCountries.find(
+        (country) => country.code.toUpperCase() === selectedCountryCode.toUpperCase(),
+      ) ?? null,
+    [publishedCountries, selectedCountryCode],
+  );
+
+  const categoriesForCountry = useMemo(
+    () =>
+      publishedCategories.filter(
+        (category) =>
+          String(category.countryCode ?? 'JP').toUpperCase() === selectedCountryCode.toUpperCase(),
+      ),
+    [publishedCategories, selectedCountryCode],
+  );
+
+  const selectedCategory = useMemo(
+    () => categoriesForCountry.find((category) => category.id === selectedCategoryId) ?? null,
+    [categoriesForCountry, selectedCategoryId],
+  );
+
+  const subCategoriesForCategory = useMemo(
+    () => subCategoryOptions.filter((sub) => sub.categoryId === selectedCategoryId),
+    [selectedCategoryId, subCategoryOptions],
+  );
+
   const selectedSubCat = useMemo(
-    () => subCategoryOptions.find((s) => s.id === selectedSubCatId) ?? null,
-    [selectedSubCatId, subCategoryOptions],
+    () => subCategoriesForCategory.find((s) => s.id === selectedSubCatId) ?? null,
+    [selectedSubCatId, subCategoriesForCategory],
   );
 
   const levelsForSubCat = useMemo(
@@ -217,25 +334,54 @@ export function AdminExamManagementPage() {
   };
 
   useEffect(() => {
-    if (!pagesFetched || !examsFetched) return;
-    if (!selectedSubCatId && subCategoryOptions.length > 0) {
-      const first = subCategoryOptions[0];
-      if (!first) return;
-      setSelectedSubCatId(first.id);
-      const firstLevels = examLevels
-        .filter((e) => e.subCategoryId === first.id)
-        .sort((a, b) => a.levelNumber - b.levelNumber);
-      if (firstLevels[0]) {
-        loadLevelIntoEditor(firstLevels[0]);
-      } else {
-        setLevelNumber(1);
-        setLevelTitle(`${first.title} — Level 1`);
-        setXpReward(15);
-        setStatus('PUBLISHED');
-        setQuestions([]);
-      }
-    }
-  }, [examLevels, examsFetched, pagesFetched, selectedSubCatId, subCategoryOptions]);
+    void fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { drivePath?: string };
+        const nextPath = String(data.drivePath ?? '').trim();
+        setSavedDrivePath(nextPath);
+        setDrivePath(nextPath);
+        setDrivePathEditing(!nextPath);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!jsonCodeOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setJsonCodeOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [jsonCodeOpen]);
+
+  const resetEditorForEmptySelection = () => {
+    setSelectedSubCatId('');
+    setLevelNumber(1);
+    setLevelTitle('Level 1');
+    setXpReward(15);
+    setStatus('PUBLISHED');
+    setQuestions([]);
+    setEditingQuestionId(null);
+    setDraftQ(EMPTY_QUESTION);
+    setTilesInput('');
+    setDistractorInput('');
+  };
+
+  const handleSelectCountry = (countryCode: string) => {
+    setSelectedCountryCode(countryCode);
+    setSelectedCategoryId('');
+    setSavedNotice(null);
+    setSaveError(null);
+    resetEditorForEmptySelection();
+  };
+
+  const handleSelectCategory = (categoryId: string) => {
+    setSelectedCategoryId(categoryId);
+    setSavedNotice(null);
+    setSaveError(null);
+    resetEditorForEmptySelection();
+  };
 
   const handleSelectSubCategory = (subId: string) => {
     setSelectedSubCatId(subId);
@@ -243,7 +389,11 @@ export function AdminExamManagementPage() {
     setSaveError(null);
     setEditingQuestionId(null);
     setDraftQ(EMPTY_QUESTION);
-    const sub = subCategoryOptions.find((s) => s.id === subId);
+    if (!subId) {
+      resetEditorForEmptySelection();
+      return;
+    }
+    const sub = subCategoriesForCategory.find((s) => s.id === subId);
     const matching = examLevels
       .filter((e) => e.subCategoryId === subId)
       .sort((a, b) => a.levelNumber - b.levelNumber);
@@ -286,6 +436,14 @@ export function AdminExamManagementPage() {
   };
 
   const persistExamLevel = async (nextQuestions: ExamQuestion[]) => {
+    if (!selectedCountry) {
+      setSaveError('Please select a Country first.');
+      return null;
+    }
+    if (!selectedCategory) {
+      setSaveError('Please select a Course Category first.');
+      return null;
+    }
     if (!selectedSubCat) {
       setSaveError('Please select a Sub-Category Card first.');
       return null;
@@ -450,6 +608,152 @@ export function AdminExamManagementPage() {
     void persistExamLevel(next).catch(() => undefined);
   };
 
+  const applyImportedQuestionsJson = async (text: string, sourceLabel: string) => {
+    if (!selectedSubCat) {
+      setSaveError('Please select a Sub-Category Card first.');
+      return false;
+    }
+    setImportFileName(sourceLabel);
+    setImportErrors([]);
+    setJsonCodeErrors([]);
+    setSaveError(null);
+    setSavedNotice(null);
+    setImportPending(true);
+    try {
+      const parsed = parseExamQuestionsJson(text);
+      if (parsed.errors.length > 0) {
+        setImportErrors(parsed.errors.slice(0, 20));
+        setJsonCodeErrors(parsed.errors.slice(0, 20));
+        setSaveError(
+          parsed.errors.length > 20
+            ? `JSON import failed with ${parsed.errors.length} issues. Fix the JSON and try again.`
+            : 'JSON import failed. Fix the listed issues and try again.',
+        );
+        return false;
+      }
+      const imported = parsed.questions as ExamQuestion[];
+      const next = importReplaceExisting ? imported : [...questions, ...imported];
+      setQuestions(next);
+      setEditingQuestionId(null);
+      setDraftQ(EMPTY_QUESTION);
+      setTilesInput('');
+      setDistractorInput('');
+      await persistExamLevel(next);
+      const driveNotice = await saveImportedJsonToDrive(text, sourceLabel);
+      setSavedNotice(
+        `Imported ${imported.length} question${imported.length === 1 ? '' : 's'} from ${sourceLabel}. Level ${levelNumber} now has ${next.length} question${next.length === 1 ? '' : 's'}.${driveNotice}`,
+      );
+      return true;
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not import that JSON.');
+      return false;
+    } finally {
+      setImportPending(false);
+    }
+  };
+
+  const formatJsonForView = (text: string) => {
+    try {
+      return JSON.stringify(JSON.parse(text) as unknown, null, 2);
+    } catch {
+      return text;
+    }
+  };
+
+  const persistDrivePath = async (nextPath: string) => {
+    const trimmed = nextPath.trim();
+    if (trimmed.length < 3) {
+      setSaveError('Please enter a Google Drive path.');
+      return false;
+    }
+    setDriveSavePending(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drivePath: trimmed }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the Google Drive path.');
+      }
+      const data = (await res.json()) as { drivePath?: string };
+      const stored = String(data.drivePath ?? trimmed).trim();
+      setSavedDrivePath(stored);
+      setDrivePath(stored);
+      setDrivePathEditing(false);
+      return true;
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save the Google Drive path.');
+      return false;
+    } finally {
+      setDriveSavePending(false);
+    }
+  };
+
+  const saveImportedJsonToDrive = async (text: string, sourceLabel: string) => {
+    const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
+    const fileName =
+      jsonSaveFileName.trim() ||
+      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'exam-questions'}.json`);
+    if (!nextPath) {
+      return ' Add a Google Drive path to save this JSON file.';
+    }
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(fileName);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive/save-file`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          drivePath: nextPath,
+          fileName,
+          jsonText: text,
+        }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the JSON file to Google Drive.');
+      }
+      const data = (await res.json()) as { fileName?: string; savedTo?: string; drivePath?: string };
+      if (data.drivePath) {
+        setSavedDrivePath(data.drivePath);
+        setDrivePath(data.drivePath);
+        setDrivePathEditing(false);
+      }
+      return ` JSON saved as ${data.fileName ?? fileName}.`;
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : 'Questions were imported, but the JSON file could not be saved to Google Drive.',
+      );
+      return ' JSON file was not saved to Google Drive.';
+    }
+  };
+
+  const handleImportQuestionsFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
+    const text = await file.text();
+    setJsonCodeText(formatJsonForView(text));
+    setJsonCodeOpen(true);
+    await applyImportedQuestionsJson(text, file.name);
+  };
+
+  const openJsonCodeModal = () => {
+    if (!selectedSubCat) {
+      setSaveError('Please select a Sub-Category Card first.');
+      return;
+    }
+    setJsonCodeErrors([]);
+    setJsonCodeOpen(true);
+  };
+
+  const handleRunJsonCode = async () => {
+    const ok = await applyImportedQuestionsJson(jsonCodeText, 'JSON code');
+    if (ok) setJsonCodeOpen(false);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -457,8 +761,9 @@ export function AdminExamManagementPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Exam Management</h1>
           <p className="text-sm text-slate-500">
-            Select a Sub-Category Card, choose a Level, and manually build Duolingo-style listening,
-            grammar, word-tile, and matching exam questions.
+            Select a Country, then a Course Category and Sub-Category, choose a Level, then add
+            questions one by one, upload a JSON file, or paste JSON code to create the full question
+            set.
           </p>
         </div>
 
@@ -500,7 +805,7 @@ export function AdminExamManagementPage() {
       <div className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
-            1. Select Sub-Category Card &amp; Exam Level
+            1. Select Country, Course Category, Sub-Category &amp; Exam Level
           </h2>
           {selectedSubCat && (
             <button
@@ -514,27 +819,74 @@ export function AdminExamManagementPage() {
           )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="lg:col-span-2">
-            <label className="text-xs font-bold text-slate-700">Sub-Category Card</label>
+            <label className="text-xs font-bold text-slate-700">Country</label>
             <select
-              value={selectedSubCatId}
-              onChange={(e) => handleSelectSubCategory(e.target.value)}
+              value={selectedCountryCode}
+              onChange={(e) => handleSelectCountry(e.target.value)}
               className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
             >
-              <option value="">-- Select Sub-Category Card --</option>
-              {subCategoryOptions.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.title} ({sub.categoryPageRoute})
+              <option value="">-- Select Country --</option>
+              {publishedCountries.map((country) => (
+                <option key={country.id} value={country.code}>
+                  {country.flagEmoji ? `${country.flagEmoji} ` : ''}
+                  {country.name} ({country.code})
                 </option>
               ))}
             </select>
-            {selectedSubCat && (
-              <p className="mt-1.5 text-[11px] font-mono text-[#000000]">
-                Sub-Category Exam Path: <span className="font-bold">{selectedSubCat.examPath}</span>
-              </p>
-            )}
           </div>
+
+          {selectedCountry && (
+            <div className="lg:col-span-2">
+              <label className="text-xs font-bold text-slate-700">Course Category</label>
+              <select
+                value={selectedCategoryId}
+                onChange={(e) => handleSelectCategory(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+              >
+                <option value="">-- Select Course Category --</option>
+                {categoriesForCountry.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.title}
+                  </option>
+                ))}
+              </select>
+              {categoriesForCountry.length === 0 && (
+                <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                  No courses in this country yet.
+                </p>
+              )}
+            </div>
+          )}
+
+          {selectedCategory && (
+            <div className="lg:col-span-2">
+              <label className="text-xs font-bold text-slate-700">Sub-Category Card</label>
+              <select
+                value={selectedSubCatId}
+                onChange={(e) => handleSelectSubCategory(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+              >
+                <option value="">-- Select Sub-Category Card --</option>
+                {subCategoriesForCategory.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.title}
+                  </option>
+                ))}
+              </select>
+              {subCategoriesForCategory.length === 0 && (
+                <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                  No sub-categories in this course category yet.
+                </p>
+              )}
+              {selectedSubCat && (
+                <p className="mt-1.5 text-[11px] font-mono text-[#000000]">
+                  Sub-Category Exam Path: <span className="font-bold">{selectedSubCat.examPath}</span>
+                </p>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="text-xs font-bold text-slate-700">Level Number</label>
@@ -618,6 +970,251 @@ export function AdminExamManagementPage() {
           </div>
         )}
       </div>
+
+      {/* Bulk JSON import */}
+      <div className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+              Bulk Import Questions from JSON
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Upload a JSON file or paste JSON code to create a full question set at once, including
+              answers, the correct answer, and the explanation. You can still add questions one by
+              one below.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openJsonCodeModal}
+              disabled={!selectedSubCat || importPending}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              JSON code
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadSampleExamQuestionsJson()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download sample JSON
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 lg:grid-cols-2">
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">Google Drive path</span>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="text"
+                value={drivePath}
+                disabled={!drivePathEditing || driveSavePending}
+                onChange={(event) => setDrivePath(event.target.value)}
+                placeholder="Paste Google Drive folder path or folder link"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black disabled:bg-slate-100"
+              />
+              {drivePathEditing ? (
+                <button
+                  type="button"
+                  onClick={() => void persistDrivePath(drivePath)}
+                  disabled={driveSavePending || drivePath.trim().length < 3}
+                  className="shrink-0 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Save path
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrivePathEditing(true)}
+                  className="shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              {savedDrivePath
+                ? 'This Drive path is saved. You do not need to enter it again unless you want to change it.'
+                : 'Enter the Drive path once. It will be remembered for later JSON uploads.'}
+            </p>
+          </label>
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">JSON file name</span>
+            <input
+              type="text"
+              value={jsonSaveFileName}
+              onChange={(event) => setJsonSaveFileName(event.target.value)}
+              placeholder="SSW_Logistics_Warehouse_Unit01_Level01.json"
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              The uploaded JSON is saved to the Drive path with this file name.
+            </p>
+          </label>
+        </div>
+
+        <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="block">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700">JSON file</span>
+              <JsonFileFormatButton
+                title="Exam questions JSON file format"
+                hint="Copy this format, fill in your questions, then upload the JSON file."
+                formatJson={EXAM_QUESTIONS_JSON_FORMAT}
+              />
+            </div>
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={!selectedSubCat || importPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                void handleImportQuestionsFile(file);
+              }}
+              className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
+            />
+          </div>
+          <label className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
+            <input
+              type="checkbox"
+              checked={importReplaceExisting}
+              onChange={(event) => setImportReplaceExisting(event.target.checked)}
+            />
+            Replace current level questions
+          </label>
+        </div>
+
+        <p className="text-[11px] font-semibold text-slate-500">
+          Supports Grammar / Choice, Listening, Fill Blank, Word Tiles, Match Pairs, and True /
+          False. {importFileName ? `Last file: ${importFileName}.` : 'A file can contain 100 questions or more.'}
+          {importPending ? ' Importing…' : ''}
+        </p>
+
+        {importErrors.length > 0 && (
+          <ul className="space-y-1 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700">
+            {importErrors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+
+        <div className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+          <p className="font-extrabold text-slate-700">JSON shape</p>
+          <p className="mt-1">
+            Use an array, or {'{ "questions": [ ... ] }'}. Each question needs a prompt, the
+            answers for that type, the correct answer, and an explanation.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+          <Upload className="h-3.5 w-3.5" />
+          Import saves the full set to this exam level automatically. After a file upload, open JSON
+          code to view the uploaded JSON.
+        </div>
+      </div>
+
+      {jsonCodeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="json-code-title"
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="json-code-title" className="text-sm font-extrabold text-slate-900">
+                  JSON code
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {importFileName && importFileName !== 'JSON code'
+                    ? `Uploaded file: ${importFileName}. Review the JSON code here, edit it if needed, then Save and Run for Level ${levelNumber}.`
+                    : `Paste the full JSON for this exam level, then Save and Run. The question set is created automatically for Level ${levelNumber}.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Close JSON code"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <textarea
+              value={jsonCodeText}
+              onChange={(event) => setJsonCodeText(event.target.value)}
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData('text');
+                if (!pasted) return;
+                event.preventDefault();
+                const field = event.currentTarget;
+                const start = field.selectionStart ?? jsonCodeText.length;
+                const end = field.selectionEnd ?? jsonCodeText.length;
+                setJsonCodeText(`${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`);
+              }}
+              placeholder='Paste JSON here, for example { "questions": [ ... ] }'
+              spellCheck={false}
+              className="mt-4 min-h-[320px] max-h-[50vh] w-full flex-1 resize-y overflow-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-2 text-[11px] font-semibold text-slate-500">
+              {jsonCodeText.trim()
+                ? `Loaded ${jsonCodeText.length.toLocaleString()} characters. You can review this JSON code, then Save and Run.`
+                : 'Paste the complete JSON, or upload a JSON file to view its code here.'}
+            </p>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={importReplaceExisting}
+                  onChange={(event) => setImportReplaceExisting(event.target.checked)}
+                />
+                Replace current level questions
+              </label>
+              <button
+                type="button"
+                onClick={() => setJsonCodeText(JSON.stringify(SAMPLE_EXAM_QUESTIONS_JSON, null, 2))}
+                className="text-xs font-bold text-slate-600 hover:text-black"
+              >
+                Insert sample JSON
+              </button>
+            </div>
+
+            {jsonCodeErrors.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700">
+                {jsonCodeErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRunJsonCode()}
+                disabled={importPending || !jsonCodeText.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-black px-4 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {importPending ? 'Running…' : 'Save and Run'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Step 2: Question Builder & Live Preview */}
       <div className="grid gap-6 lg:grid-cols-12">

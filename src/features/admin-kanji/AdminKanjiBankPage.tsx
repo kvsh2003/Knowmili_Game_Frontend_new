@@ -7,7 +7,9 @@ import {
   ArrowUp,
   BookOpen,
   CheckCircle2,
+  Code2,
   Copy,
+  Download,
   FolderPlus,
   Grid2X2,
   Lightbulb,
@@ -18,11 +20,15 @@ import {
   Sparkles,
   Table2,
   Trash2,
+  Upload,
   Volume2,
   Wand2,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { JsonFileFormatButton } from '@/components/admin/JsonFileFormatButton';
 import { env } from '@/config/env';
+import { KANJI_JSON_FORMAT } from '@/features/admin-courses/adminJsonFileFormats';
 import {
   COMMON_RADICAL_PRESETS,
   KANJI_LEVEL_TAGS,
@@ -42,6 +48,12 @@ import {
   type KanjiCompoundWord,
   type KanjiReadingUsageType,
 } from './kanjiBankShared';
+import {
+  SAMPLE_KANJI_JSON,
+  countKanjiInImportedBank,
+  downloadSampleKanjiJson,
+  parseKanjiJson,
+} from './adminKanjiJsonImport';
 
 interface CourseCategoryOption {
   id: string;
@@ -49,6 +61,16 @@ interface CourseCategoryOption {
   ctaLink?: string;
   countryCode?: string;
   accentColor?: string;
+  status?: string;
+}
+
+interface CountryOption {
+  id: string;
+  code: string;
+  name: string;
+  flagEmoji?: string;
+  status?: string;
+  displayOrder?: number;
 }
 
 interface CategoryPageOption {
@@ -71,6 +93,7 @@ function normalizeRoute(raw?: string): string {
 export function AdminKanjiBankPage() {
   const queryClient = useQueryClient();
 
+  const [countryCode, setCountryCode] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [subCategoryId, setSubCategoryId] = useState('');
   const [bankId, setBankId] = useState('');
@@ -93,6 +116,27 @@ export function AdminKanjiBankPage() {
   );
 
   const initializedRef = useRef(false);
+  const [jsonCodeOpen, setJsonCodeOpen] = useState(false);
+  const [jsonCodeText, setJsonCodeText] = useState('');
+  const [jsonCodeErrors, setJsonCodeErrors] = useState<string[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importPending, setImportPending] = useState(false);
+  const [drivePath, setDrivePath] = useState('');
+  const [savedDrivePath, setSavedDrivePath] = useState('');
+  const [drivePathEditing, setDrivePathEditing] = useState(true);
+  const [jsonSaveFileName, setJsonSaveFileName] = useState('');
+  const [driveSavePending, setDriveSavePending] = useState(false);
+
+  const { data: countries = [], isFetched: countriesFetched } = useQuery<CountryOption[]>({
+    queryKey: ['admin-countries'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/countries`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as CountryOption[];
+    },
+  });
 
   const { data: categories = [], isFetched: catsFetched } = useQuery<CourseCategoryOption[]>({
     queryKey: ['admin-course-categories'],
@@ -128,6 +172,34 @@ export function AdminKanjiBankPage() {
       return (await res.json()) as KanjiBankRecord[];
     },
   });
+
+  const publishedCountries = useMemo(
+    () =>
+      countries
+        .filter((country) => String(country.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED')
+        .slice()
+        .sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name),
+        ),
+    [countries],
+  );
+
+  const publishedCategories = useMemo(
+    () =>
+      categories.filter(
+        (category) => String(category.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED',
+      ),
+    [categories],
+  );
+
+  const categoriesForCountry = useMemo(
+    () =>
+      publishedCategories.filter(
+        (category) =>
+          String(category.countryCode ?? 'JP').toUpperCase() === countryCode.toUpperCase(),
+      ),
+    [countryCode, publishedCategories],
+  );
 
   const getSubCategoriesForCategory = useMemo(() => {
     return (catId: string): Array<{ id: string; title: string }> => {
@@ -171,6 +243,9 @@ export function AdminKanjiBankPage() {
     setFeedback(null);
 
     const cat = categories.find((c) => c.id === nextCatId);
+    if (cat?.countryCode) {
+      setCountryCode(String(cat.countryCode).toUpperCase());
+    }
     const subs = getSubCategoriesForCategory(nextCatId);
     const sub = subs.find((s) => s.id === nextSubId);
     const matchedBank = banksList.find(
@@ -220,8 +295,9 @@ export function AdminKanjiBankPage() {
   };
 
   useEffect(() => {
-    if (!catsFetched || !pagesFetched || !banksFetched || initializedRef.current) return;
-    if (categories.length === 0) return;
+    if (!countriesFetched || !catsFetched || !pagesFetched || !banksFetched || initializedRef.current) {
+      return;
+    }
 
     const firstSaved = savedBanks[0];
     if (firstSaved && categories.some((c) => c.id === firstSaved.categoryId)) {
@@ -230,16 +306,35 @@ export function AdminKanjiBankPage() {
       return;
     }
 
-    const firstCat = categories[0];
-    if (firstCat) {
-      const subs = getSubCategoriesForCategory(firstCat.id);
-      hydrateScope(firstCat.id, subs[0]?.id ?? '', savedBanks);
-      initializedRef.current = true;
-    }
+    initializedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [banksFetched, categories, catsFetched, getSubCategoriesForCategory, pagesFetched, savedBanks]);
+  }, [
+    banksFetched,
+    categories,
+    catsFetched,
+    countriesFetched,
+    getSubCategoriesForCategory,
+    pagesFetched,
+    savedBanks,
+  ]);
 
-  const selectedCategoryObj = categories.find((c) => c.id === categoryId) ?? null;
+  useEffect(() => {
+    void fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { drivePath?: string };
+        const nextPath = String(data.drivePath ?? '').trim();
+        setSavedDrivePath(nextPath);
+        setDrivePath(nextPath);
+        setDrivePathEditing(!nextPath);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const selectedCategoryObj =
+    categoriesForCountry.find((c) => c.id === categoryId) ??
+    publishedCategories.find((c) => c.id === categoryId) ??
+    null;
   const subCategoriesForSelected = useMemo(
     () => (categoryId ? getSubCategoriesForCategory(categoryId) : []),
     [categoryId, getSubCategoriesForCategory],
@@ -270,8 +365,216 @@ export function AdminKanjiBankPage() {
     );
   }, [activeChapter, selectedKanjiId]);
 
+  const formatJsonForView = (text: string) => {
+    try {
+      return JSON.stringify(JSON.parse(text) as unknown, null, 2);
+    } catch {
+      return text;
+    }
+  };
+
+  const persistDrivePath = async (nextPath: string) => {
+    const trimmed = nextPath.trim();
+    if (trimmed.length < 3) {
+      setFeedback({ type: 'error', text: 'Please enter a Google Drive path.' });
+      return false;
+    }
+    setDriveSavePending(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drivePath: trimmed }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the Google Drive path.');
+      }
+      const data = (await res.json()) as { drivePath?: string };
+      const stored = String(data.drivePath ?? trimmed).trim();
+      setSavedDrivePath(stored);
+      setDrivePath(stored);
+      setDrivePathEditing(false);
+      setFeedback({
+        type: 'success',
+        text: 'Google Drive path saved. You do not need to enter it again unless you want to change it.',
+      });
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not save the Google Drive path.',
+      });
+      return false;
+    } finally {
+      setDriveSavePending(false);
+    }
+  };
+
+  const saveImportedJsonToDrive = async (text: string, sourceLabel: string) => {
+    const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
+    const fileName =
+      jsonSaveFileName.trim() ||
+      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'kanji'}.json`);
+    if (!nextPath) {
+      return ' Add a Google Drive path to save this JSON file.';
+    }
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(fileName);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive/save-file`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          drivePath: nextPath,
+          fileName,
+          jsonText: text,
+        }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the JSON file to Google Drive.');
+      }
+      const data = (await res.json()) as { fileName?: string; drivePath?: string };
+      if (data.drivePath) {
+        setSavedDrivePath(data.drivePath);
+        setDrivePath(data.drivePath);
+        setDrivePathEditing(false);
+      }
+      return ` JSON saved as ${data.fileName ?? fileName}.`;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Kanji was imported, but the JSON file could not be saved to Google Drive.',
+      });
+      return ' JSON file was not saved to Google Drive.';
+    }
+  };
+
+  const applyImportedKanjiJson = async (text: string, sourceLabel: string) => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return false;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return false;
+    }
+    setImportFileName(sourceLabel);
+    setJsonCodeErrors([]);
+    setImportPending(true);
+    try {
+      const parsed = parseKanjiJson(text);
+      if (!parsed.bank || parsed.errors.length > 0) {
+        setJsonCodeErrors(parsed.errors);
+        setFeedback({
+          type: 'error',
+          text: parsed.errors[0] || 'JSON import failed. Fix the JSON and try again.',
+        });
+        return false;
+      }
+
+      const imported = parsed.bank;
+      const nextTitle =
+        imported.title ||
+        title.trim() ||
+        (selectedSubCategoryObj
+          ? `${selectedSubCategoryObj.title} — Kanji Master Bank`
+          : `${selectedCategoryObj?.title ?? 'Course'} — Kanji Bank`);
+      const nextDescription = imported.description || description;
+      const nextLocale = imported.ttsLocale || ttsLocale || 'ja-JP';
+      const nextAccent = imported.accentColor || accentColor || '#7C3AED';
+      const nextStatus = imported.status ?? 'DRAFT';
+      const kanjiCount = countKanjiInImportedBank(imported);
+
+      setTitle(nextTitle);
+      setDescription(nextDescription);
+      setTtsLocale(nextLocale);
+      setAccentColor(nextAccent);
+      setStatus(nextStatus);
+      setChapters(imported.chapters);
+      setActiveChapterId(imported.chapters[0]?.id ?? '');
+      setSelectedKanjiId(imported.chapters[0]?.kanjiList?.[0]?.id ?? '');
+
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/kanji-banks`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: bankId || undefined,
+          categoryId,
+          categoryTitle: selectedCategoryObj?.title ?? '',
+          subCategoryId,
+          subCategoryTitle: selectedSubCategoryObj?.title ?? '',
+          title: nextTitle,
+          description: nextDescription,
+          ttsLocale: nextLocale,
+          accentColor: nextAccent,
+          chapters: imported.chapters,
+          status: nextStatus,
+        }),
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+        const msg = Array.isArray(errBody.message)
+          ? errBody.message.join(', ')
+          : errBody.message || 'Failed to save the imported Kanji bank.';
+        throw new Error(msg);
+      }
+      const saved = (await res.json()) as KanjiBankRecord;
+      setBankId(saved.id);
+      broadcastKanjiUpdate();
+      await queryClient.invalidateQueries({ queryKey: ['admin-kanji-banks'] });
+      const driveNotice = await saveImportedJsonToDrive(text, sourceLabel);
+      setFeedback({
+        type: 'success',
+        text: `Imported "${saved.title}" from ${sourceLabel} (${imported.chapters.length} chapters, ${kanjiCount} Kanji).${driveNotice}`,
+      });
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'JSON import failed.',
+      });
+      return false;
+    } finally {
+      setImportPending(false);
+    }
+  };
+
+  const handleImportKanjiFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
+    const text = await file.text();
+    setJsonCodeText(formatJsonForView(text));
+    setJsonCodeOpen(true);
+    await applyImportedKanjiJson(text, file.name);
+  };
+
+  const openJsonCodeModal = () => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return;
+    }
+    setJsonCodeErrors([]);
+    setJsonCodeOpen(true);
+  };
+
+  const handleRunJsonCode = async () => {
+    const ok = await applyImportedKanjiJson(jsonCodeText, 'JSON code');
+    if (ok) setJsonCodeOpen(false);
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (!countryCode) {
+        throw new Error('Please select a Country first.');
+      }
       if (!categoryId) {
         throw new Error('Please select a Course Category first.');
       }
@@ -594,9 +897,9 @@ export function AdminKanjiBankPage() {
               Course-Bound Multi-Chapter Kanji Bank
             </h1>
             <p className="max-w-2xl text-sm font-medium text-white/80">
-              Separate Kanji curricula by Course Category and Sub-Category, organize characters into
-              thematic chapters, and author On&apos;yomi, Kun&apos;yomi, stroke counts, radicals,
-              visual mnemonics, and compound words (熟語) with live pronunciation audio.
+              Select Country, then Course Category and Sub-Category, organize characters into
+              thematic chapters, upload a JSON file, or paste JSON code to create the full Kanji
+              bank.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold">
               <span className="rounded-xl bg-white/15 px-3 py-1.5">
@@ -637,7 +940,7 @@ export function AdminKanjiBankPage() {
 
             <Button
               type="button"
-              disabled={saveMutation.isPending}
+              disabled={saveMutation.isPending || !countryCode || !categoryId}
               onClick={() => saveMutation.mutate()}
               className="rounded-2xl bg-[#ADFF2F] px-5 text-xs font-black text-black shadow-md hover:bg-[#9ef01a]"
             >
@@ -714,7 +1017,7 @@ export function AdminKanjiBankPage() {
               Step 1 • Curriculum Scope
             </span>
             <h2 className="text-lg font-black text-slate-900">
-              Bind Kanji Bank to Course Category &amp; Sub-Category
+              Bind Kanji Bank to Country, Course Category &amp; Sub-Category
             </h2>
           </div>
           <div className="flex items-center gap-2">
@@ -736,47 +1039,85 @@ export function AdminKanjiBankPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
-              1. Course Category *
+              1. Country *
             </label>
             <select
-              value={categoryId}
+              value={countryCode}
               onChange={(e) => {
-                const nextCat = e.target.value;
-                const subs = getSubCategoriesForCategory(nextCat);
-                hydrateScope(nextCat, subs[0]?.id ?? '', savedBanks);
+                setCountryCode(e.target.value);
+                setCategoryId('');
+                setSubCategoryId('');
+                setBankId('');
+                setTitle('');
+                setDescription('');
+                setChapters([]);
+                setActiveChapterId('');
+                setSelectedKanjiId('');
               }}
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:border-black focus:bg-white"
             >
-              <option value="">Select Course Category...</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.title}
+              <option value="">Select Country...</option>
+              {publishedCountries.map((country) => (
+                <option key={country.id} value={country.code}>
+                  {country.flagEmoji ? `${country.flagEmoji} ` : ''}
+                  {country.name} ({country.code})
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
-              2. Sub-Category / Level
-            </label>
-            <select
-              value={subCategoryId}
-              onChange={(e) => hydrateScope(categoryId, e.target.value, savedBanks)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:border-black focus:bg-white"
-            >
-              <option value="">Entire Course Category (General)</option>
-              {subCategoriesForSelected.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.title}
-                </option>
-              ))}
-            </select>
-          </div>
+          {countryCode && (
+            <div>
+              <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
+                2. Course Category *
+              </label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  const nextCat = e.target.value;
+                  const subs = getSubCategoriesForCategory(nextCat);
+                  hydrateScope(nextCat, subs[0]?.id ?? '', savedBanks);
+                }}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:border-black focus:bg-white"
+              >
+                <option value="">Select Course Category...</option>
+                {categoriesForCountry.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.title}
+                  </option>
+                ))}
+              </select>
+              {categoriesForCountry.length === 0 && (
+                <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                  No courses in this country yet.
+                </p>
+              )}
+            </div>
+          )}
+
+          {categoryId && (
+            <div>
+              <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
+                3. Sub-Category
+              </label>
+              <select
+                value={subCategoryId}
+                onChange={(e) => hydrateScope(categoryId, e.target.value, savedBanks)}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:border-black focus:bg-white"
+              >
+                <option value="">Entire Course Category (General)</option>
+                {subCategoriesForSelected.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
-              3. Kanji Bank Title *
+              4. Kanji Bank Title *
             </label>
             <input
               type="text"
@@ -831,6 +1172,126 @@ export function AdminKanjiBankPage() {
             placeholder="Describe what learners will master in this Sub-Category Kanji Bank..."
             className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-800 outline-none focus:border-black focus:bg-white"
           />
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C3AED]">
+              JSON Import
+            </span>
+            <h2 className="text-lg font-black text-slate-900">Import Kanji from JSON</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Upload a complete JSON file or paste JSON code to create the full Kanji bank. You can
+              still add chapters and characters one by one below.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openJsonCodeModal}
+              disabled={!countryCode || !categoryId || importPending}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              JSON code
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadSampleKanjiJson()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download sample JSON
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 lg:grid-cols-2">
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">Google Drive path</span>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="text"
+                value={drivePath}
+                disabled={!drivePathEditing || driveSavePending}
+                onChange={(event) => setDrivePath(event.target.value)}
+                placeholder="Paste Google Drive folder path or folder link"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black disabled:bg-slate-100"
+              />
+              {drivePathEditing ? (
+                <button
+                  type="button"
+                  onClick={() => void persistDrivePath(drivePath)}
+                  disabled={driveSavePending || drivePath.trim().length < 3}
+                  className="shrink-0 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Save path
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrivePathEditing(true)}
+                  className="shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              {savedDrivePath
+                ? 'This Drive path is saved. You do not need to enter it again unless you want to change it.'
+                : 'Enter the Drive path once. It will be remembered for later JSON uploads.'}
+            </p>
+          </label>
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">JSON file name</span>
+            <input
+              type="text"
+              value={jsonSaveFileName}
+              onChange={(event) => setJsonSaveFileName(event.target.value)}
+              placeholder="Japanese_N5_Kanji.json"
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              The uploaded JSON is saved to the Drive path with this file name.
+            </p>
+          </label>
+        </div>
+
+        <div className="block">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-700">JSON file</span>
+            <JsonFileFormatButton
+              title="Kanji bank JSON file format"
+              hint="Copy this format, fill in the Kanji chapters, then upload the JSON file."
+              formatJson={KANJI_JSON_FORMAT}
+            />
+          </div>
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={!countryCode || !categoryId || importPending}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              void handleImportKanjiFile(file);
+            }}
+            className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
+          />
+        </div>
+
+        <p className="text-[11px] font-semibold text-slate-500">
+          JSON can include title, chapters, or a kanji list.{' '}
+          {importFileName
+            ? `Last file: ${importFileName}.`
+            : 'After a file upload, open JSON code to view the uploaded JSON.'}
+          {importPending ? ' Importing…' : ''}
+        </p>
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+          <Upload className="h-3.5 w-3.5" />
+          Import saves the Kanji bank automatically for the selected country and course.
         </div>
       </section>
 
@@ -1719,6 +2180,96 @@ export function AdminKanjiBankPage() {
             </div>
           )}
         </section>
+      )}
+
+      {jsonCodeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kanji-json-code-title"
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="kanji-json-code-title" className="text-sm font-extrabold text-slate-900">
+                  JSON code
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {importFileName && importFileName !== 'JSON code'
+                    ? `Uploaded file: ${importFileName}. Review the JSON code here, edit it if needed, then Save and Run.`
+                    : 'Paste the full Kanji JSON, then Save and Run. The Kanji bank is created automatically for the selected country and course.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Close JSON code"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <textarea
+              value={jsonCodeText}
+              onChange={(event) => setJsonCodeText(event.target.value)}
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData('text');
+                if (!pasted) return;
+                event.preventDefault();
+                const field = event.currentTarget;
+                const start = field.selectionStart ?? jsonCodeText.length;
+                const end = field.selectionEnd ?? jsonCodeText.length;
+                setJsonCodeText(`${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`);
+              }}
+              placeholder='Paste JSON here, for example { "chapters": [ ... ] }'
+              spellCheck={false}
+              className="mt-4 min-h-[320px] max-h-[50vh] w-full flex-1 resize-y overflow-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-2 text-[11px] font-semibold text-slate-500">
+              {jsonCodeText.trim()
+                ? `Loaded ${jsonCodeText.length.toLocaleString()} characters. You can review this JSON code, then Save and Run.`
+                : 'Paste the complete JSON, or upload a JSON file to view its code here.'}
+            </p>
+
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setJsonCodeText(JSON.stringify(SAMPLE_KANJI_JSON, null, 2))}
+                className="text-xs font-bold text-slate-600 hover:text-black"
+              >
+                Insert sample JSON
+              </button>
+            </div>
+
+            {jsonCodeErrors.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700">
+                {jsonCodeErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRunJsonCode()}
+                disabled={importPending || !jsonCodeText.trim()}
+                className="rounded-xl bg-black px-4 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {importPending ? 'Running…' : 'Save and Run'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -110,19 +110,37 @@ export function CheckoutPage() {
             questionsPerWeek: number;
             minutesPerWeek: number;
           }>;
+          timeFreezePlans?: Array<{
+            id: string;
+            label: string;
+            months: number;
+            days: number;
+            priceUsd: number;
+          }>;
         }>;
       };
       return body.courses?.[0] ?? null;
     },
   });
   const [durationPlanId, setDurationPlanId] = useState('');
+  const checkoutPlans = [
+    ...(durationOffer?.timeFreezePlans ?? []).map((plan) => ({
+      ...plan,
+      kind: 'TIME_FREEZE' as const,
+      questionsPerWeek: 0,
+    })),
+    ...(durationOffer?.plans ?? []).map((plan) => ({
+      ...plan,
+      kind: 'GUIDER_MILI' as const,
+      days: plan.months * 30,
+    })),
+  ];
   useEffect(() => {
-    const plansForCourse = durationOffer?.plans ?? [];
     setDurationPlanId((current) =>
-      plansForCourse.some((plan) => plan.id === current) ? current : (plansForCourse[0]?.id ?? ''),
+      checkoutPlans.some((plan) => plan.id === current) ? current : (checkoutPlans[0]?.id ?? ''),
     );
   }, [durationOffer]);
-  const selectedDuration = durationOffer?.plans.find((plan) => plan.id === durationPlanId) ?? null;
+  const selectedDuration = checkoutPlans.find((plan) => plan.id === durationPlanId) ?? null;
 
   const plan = plans.find((item) => item.planId === planId) ?? plans[0];
   const amount =
@@ -351,7 +369,7 @@ export function CheckoutPage() {
                   Question time suggests about {durationOffer?.suggestedMonths ?? 1} month
                   {(durationOffer?.suggestedMonths ?? 1) === 1 ? '' : 's'}. Pick a duration and price.
                 </p>
-                {(durationOffer?.plans ?? []).map((option) => {
+                {checkoutPlans.map((option) => {
                   const selected = option.id === durationPlanId;
                   return (
                     <button
@@ -363,12 +381,18 @@ export function CheckoutPage() {
                       }`}
                     >
                       <span>
-                        <span className="block text-sm font-extrabold">{option.label}</span>
+                        <span className="block text-sm font-extrabold">
+                          {option.kind === 'TIME_FREEZE' ? 'Time Freeze · ' : 'Guider mili · '}
+                          {option.label}
+                        </span>
                         <span className={`mt-1 block text-xs ${selected ? 'text-white/70' : 'text-neutral-500'}`}>
-                          {option.months} months ·{' '}
-                          {option.questionsPerWeek >= 1
-                            ? `about ${option.questionsPerWeek} questions a week`
-                            : `about 1 question every ${Math.max(1, Math.round(option.months * 4.345 / Math.max(durationOffer?.questionCount ?? 1, 1)))} weeks`}
+                          {option.kind === 'TIME_FREEZE'
+                            ? `${option.days} days · study any time`
+                            : `${option.months} months · ${
+                                option.questionsPerWeek >= 1
+                                  ? `about ${option.questionsPerWeek} questions a week`
+                                  : `about 1 question every ${Math.max(1, Math.round(option.months * 4.345 / Math.max(durationOffer?.questionCount ?? 1, 1)))} weeks`
+                              }`}
                         </span>
                       </span>
                       <span className="text-sm font-black">{money(option.priceUsd)}</span>

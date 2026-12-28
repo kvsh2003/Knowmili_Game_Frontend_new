@@ -5,7 +5,9 @@ export type AlphabetLessonStageType =
   | 'SELECT_SOUND'
   | 'TRACE_LETTER'
   | 'SELECT_WORDS'
-  | 'SPEAK_LETTER';
+  | 'SNAKE_WORDS';
+
+export const SNAKE_CORRECT_WORD_COUNT = 4;
 
 export interface LessonWordOption {
   word: string;
@@ -57,10 +59,10 @@ export const DEFAULT_LESSON_STAGES: ReadonlyArray<{
     description: 'Pick all vocabulary words that contain this target letter.',
   },
   {
-    type: 'SPEAK_LETTER',
+    type: 'SNAKE_WORDS',
     stepLabel: 'Stage 5',
-    title: 'Listen & Speak Check',
-    description: 'Listen to the letter and pronounce it clearly into the microphone.',
+    title: 'Snake Word Game',
+    description: 'Move the snake to the 4 words that contain this letter and eat them.',
   },
 ];
 
@@ -73,45 +75,61 @@ const BUILTIN_WORD_BANK: Record<string, LessonWordOption[]> = {
     { word: 'あさ', reading: 'asa', meaning: 'Morning' },
     { word: 'あめ', reading: 'ame', meaning: 'Rain' },
     { word: 'あか', reading: 'aka', meaning: 'Red' },
+    { word: 'あお', reading: 'ao', meaning: 'Blue' },
   ],
   い: [
     { word: 'いえ', reading: 'ie', meaning: 'House' },
     { word: 'いぬ', reading: 'inu', meaning: 'Dog' },
     { word: 'いす', reading: 'isu', meaning: 'Chair' },
+    { word: 'いちご', reading: 'ichigo', meaning: 'Strawberry' },
   ],
   う: [
     { word: 'うみ', reading: 'umi', meaning: 'Sea' },
     { word: 'うた', reading: 'uta', meaning: 'Song' },
     { word: 'うえ', reading: 'ue', meaning: 'Above / Up' },
+    { word: 'うし', reading: 'ushi', meaning: 'Cow' },
   ],
   え: [
     { word: 'えき', reading: 'eki', meaning: 'Station' },
     { word: 'えんぴつ', reading: 'enpitsu', meaning: 'Pencil' },
+    { word: 'えほん', reading: 'ehon', meaning: 'Picture book' },
+    { word: 'えいが', reading: 'eiga', meaning: 'Movie' },
   ],
   お: [
     { word: 'おちゃ', reading: 'ocha', meaning: 'Green tea' },
     { word: 'おかし', reading: 'okashi', meaning: 'Sweets / snack' },
+    { word: 'おんがく', reading: 'ongaku', meaning: 'Music' },
+    { word: 'おかね', reading: 'okane', meaning: 'Money' },
   ],
   か: [
     { word: 'かさ', reading: 'kasa', meaning: 'Umbrella' },
     { word: 'かわいい', reading: 'kawaii', meaning: 'Cute' },
     { word: 'かばん', reading: 'kaban', meaning: 'Bag' },
+    { word: 'かみ', reading: 'kami', meaning: 'Paper' },
   ],
   き: [
     { word: 'きもち', reading: 'kimochi', meaning: 'Feeling' },
     { word: 'きっぷ', reading: 'kippu', meaning: 'Ticket' },
+    { word: 'きのう', reading: 'kinou', meaning: 'Yesterday' },
+    { word: 'きって', reading: 'kitte', meaning: 'Stamp' },
   ],
   く: [
     { word: 'くつ', reading: 'kutsu', meaning: 'Shoes' },
     { word: 'くるま', reading: 'kuruma', meaning: 'Car' },
+    { word: 'くち', reading: 'kuchi', meaning: 'Mouth' },
+    { word: 'くに', reading: 'kuni', meaning: 'Country' },
   ],
   け: [
     { word: 'けさ', reading: 'kesa', meaning: 'This morning' },
     { word: 'けしき', reading: 'keshiki', meaning: 'Scenery' },
+    { word: 'けが', reading: 'kega', meaning: 'Injury' },
+    { word: 'けむり', reading: 'kemuri', meaning: 'Smoke' },
   ],
   こ: [
     { word: 'こども', reading: 'kodomo', meaning: 'Child' },
     { word: 'こえ', reading: 'koe', meaning: 'Voice' },
+    { word: 'こめ', reading: 'kome', meaning: 'Rice' },
+    { word: 'こおり', reading: 'koori', meaning: 'Ice' },
   ],
   が: [
     { word: 'がっこう', reading: 'gakkou', meaning: 'School' },
@@ -247,9 +265,11 @@ export function buildResolvedLessonForCharacter(
 
   const enabledStages =
     Array.isArray(custom.enabledStages) && custom.enabledStages.length > 0
-      ? (custom.enabledStages.filter((s) =>
-          DEFAULT_STAGE_ORDER.includes(s),
-        ) as AlphabetLessonStageType[])
+      ? custom.enabledStages
+          .map((s) => (String(s) === 'SPEAK_LETTER' ? 'SNAKE_WORDS' : s))
+          .filter((s): s is AlphabetLessonStageType =>
+            DEFAULT_STAGE_ORDER.includes(s as AlphabetLessonStageType),
+          )
       : [...DEFAULT_STAGE_ORDER];
 
   // 1. Distractor Characters
@@ -335,6 +355,36 @@ export function buildResolvedLessonForCharacter(
     }
   }
 
+  if (correctWords.length < SNAKE_CORRECT_WORD_COUNT) {
+    for (const bw of BUILTIN_WORD_BANK[target.character] ?? []) {
+      if (!correctWords.some((x) => x.word === bw.word)) {
+        correctWords.push(bw);
+      }
+      if (correctWords.length >= SNAKE_CORRECT_WORD_COUNT) break;
+    }
+  }
+  if (correctWords.length < SNAKE_CORRECT_WORD_COUNT) {
+    for (const ch of allChars) {
+      const pw = parseExampleWord(ch.exampleWord, ch.exampleMeaning);
+      if (pw && pw.word.includes(target.character) && !correctWords.some((x) => x.word === pw.word)) {
+        correctWords.push(pw);
+      }
+      if (correctWords.length >= SNAKE_CORRECT_WORD_COUNT) break;
+    }
+  }
+  const snakeFillers = ['さ', 'ま', 'り', 'き', 'な', 'た', 'は', 'や'];
+  for (const filler of snakeFillers) {
+    if (correctWords.length >= SNAKE_CORRECT_WORD_COUNT) break;
+    const word = `${target.character}${filler}`;
+    if (!correctWords.some((x) => x.word === word)) {
+      correctWords.push({
+        word,
+        reading: `${target.romaji}${filler}`,
+        meaning: `Word with ${target.character}`,
+      });
+    }
+  }
+
   // 4. Distractor Words (NOT containing target.character)
   let distractorWords: LessonWordOption[] = Array.isArray(custom.distractorWords)
     ? custom.distractorWords
@@ -346,7 +396,7 @@ export function buildResolvedLessonForCharacter(
         .filter((w) => Boolean(w.word) && !w.word.includes(target.character))
     : [];
 
-  if (distractorWords.length < 2) {
+  if (distractorWords.length < 5) {
     const siblingWords = allChars
       .filter((c) => c.id !== target.id)
       .map((c) => parseExampleWord(c.exampleWord, c.exampleMeaning))
@@ -360,7 +410,7 @@ export function buildResolvedLessonForCharacter(
       ) {
         distractorWords.push(cand);
       }
-      if (distractorWords.length >= 2) break;
+      if (distractorWords.length >= 5) break;
     }
   }
 
@@ -391,7 +441,7 @@ export function buildResolvedLessonForCharacter(
     distractorSounds,
     tracingTip:
       (custom.tracingTip ?? '').trim() ||
-      `Draw directly over the gray "${target.character}" guide strokes to practice writing it.`,
+      `Draw on "${target.character}". Only the drawing on the letter is shown.`,
     correctWords,
     distractorWords,
     acceptedPronunciations,
@@ -453,6 +503,16 @@ export function matchesSpokenPronunciation(
   }
 
   return { matched: false, heardText: firstHeard };
+}
+
+export function pickSnakeBoardWords(lesson: CharacterLessonArrangement): {
+  correctWords: LessonWordOption[];
+  distractorWords: LessonWordOption[];
+} {
+  return {
+    correctWords: lesson.correctWords.slice(0, SNAKE_CORRECT_WORD_COUNT),
+    distractorWords: lesson.distractorWords.slice(0, 5),
+  };
 }
 
 export function getLocalCompletedCharsKey(userId: string, practiceId: string): string {

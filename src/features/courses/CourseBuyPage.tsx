@@ -16,12 +16,22 @@ interface DurationPlan {
   questionsPerWeek: number;
 }
 
+interface TimeFreezePlan {
+  id: string;
+  label: string;
+  months: number;
+  days: number;
+  priceUsd: number;
+  listPriceUsd?: number;
+}
+
 interface DurationOffer {
   subCategoryId: string;
   title: string;
   questionCount: number;
   suggestedMonths: number;
   plans: DurationPlan[];
+  timeFreezePlans?: TimeFreezePlan[];
 }
 
 interface Receipt {
@@ -46,6 +56,7 @@ export function CourseBuyPage() {
   const { subCategoryId = '' } = useParams();
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
+  const [courseType, setCourseType] = useState<'TIME_FREEZE' | 'GUIDER_MILI'>('GUIDER_MILI');
   const [durationPlanId, setDurationPlanId] = useState('');
   const [cardholderName, setCardholderName] = useState(user?.displayName ?? '');
   const [cardNumber, setCardNumber] = useState('');
@@ -69,14 +80,28 @@ export function CourseBuyPage() {
     },
   });
 
+  const freezePlans = offer?.timeFreezePlans ?? [];
+  const guidedPlans = offer?.plans ?? [];
+
   useEffect(() => {
-    const plans = offer?.plans ?? [];
+    if (courseType === 'TIME_FREEZE' && freezePlans.length === 0 && guidedPlans.length > 0) {
+      setCourseType('GUIDER_MILI');
+    }
+    if (courseType === 'GUIDER_MILI' && guidedPlans.length === 0 && freezePlans.length > 0) {
+      setCourseType('TIME_FREEZE');
+    }
+  }, [courseType, freezePlans.length, guidedPlans.length]);
+
+  useEffect(() => {
+    const plans = courseType === 'TIME_FREEZE' ? freezePlans : guidedPlans;
     setDurationPlanId((current) =>
       plans.some((plan) => plan.id === current) ? current : (plans[0]?.id ?? ''),
     );
-  }, [offer]);
+  }, [courseType, freezePlans, guidedPlans]);
 
-  const selected = offer?.plans.find((plan) => plan.id === durationPlanId) ?? null;
+  const selectedFreeze = freezePlans.find((plan) => plan.id === durationPlanId) ?? null;
+  const selectedGuided = guidedPlans.find((plan) => plan.id === durationPlanId) ?? null;
+  const selected = courseType === 'TIME_FREEZE' ? selectedFreeze : selectedGuided;
   const amount = selected?.priceUsd ?? 0;
   const digits = cardNumber.replace(/\D/g, '');
 
@@ -163,17 +188,46 @@ export function CourseBuyPage() {
           <p className="text-xs font-extrabold tracking-[0.18em] text-neutral-500">BUY THIS COURSE</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">{offer?.title || 'Course'}</h1>
           <p className="mt-3 max-w-xl text-sm text-neutral-700">
-            Question time suggests about {offer?.suggestedMonths ?? 1} month
-            {(offer?.suggestedMonths ?? 1) === 1 ? '' : 's'}. Pick a duration. The one you pay for stays open
-            for that time, and lessons do not spend Diamonds, hearts, or gems.
+            Choose Time Freeze to study whenever you want during the paid time, or Guider mili to follow the
+            guided duration. The one you pay for stays open for that time, and lessons do not spend Diamonds,
+            hearts, or gems.
           </p>
           {isLoading && <p className="mt-6 text-sm font-bold">Loading durations…</p>}
           {!isLoading && !offer && (
             <p className="mt-6 rounded-2xl bg-white p-4 text-sm font-bold">This course is not available to buy yet.</p>
           )}
+          {offer && (
+            <div className="mt-6 grid gap-2 sm:grid-cols-2">
+              {freezePlans.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCourseType('TIME_FREEZE')}
+                  className={`rounded-2xl p-4 text-left ${courseType === 'TIME_FREEZE' ? 'bg-black text-white' : 'bg-white text-black'}`}
+                >
+                  <span className="block text-sm font-extrabold">Time Freeze</span>
+                  <span className={`mt-1 block text-xs ${courseType === 'TIME_FREEZE' ? 'text-white/70' : 'text-neutral-500'}`}>
+                    Study any time during the paid period
+                  </span>
+                </button>
+              )}
+              {guidedPlans.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCourseType('GUIDER_MILI')}
+                  className={`rounded-2xl p-4 text-left ${courseType === 'GUIDER_MILI' ? 'bg-black text-white' : 'bg-white text-black'}`}
+                >
+                  <span className="block text-sm font-extrabold">Guider mili</span>
+                  <span className={`mt-1 block text-xs ${courseType === 'GUIDER_MILI' ? 'text-white/70' : 'text-neutral-500'}`}>
+                    Follow the guided duration
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
           <div className="mt-6 space-y-2">
-            {(offer?.plans ?? []).map((plan) => {
+            {(courseType === 'TIME_FREEZE' ? freezePlans : guidedPlans).map((plan) => {
               const active = plan.id === durationPlanId;
+              const freeze = 'days' in plan;
               return (
                 <button
                   key={plan.id}
@@ -186,9 +240,13 @@ export function CourseBuyPage() {
                   <span>
                     <span className="block text-sm font-extrabold">{plan.label}</span>
                     <span className={`mt-1 block text-xs ${active ? 'text-white/70' : 'text-neutral-500'}`}>
-                      {plan.months} months · {plan.questionsPerWeek >= 1
-                        ? `about ${plan.questionsPerWeek} questions a week`
-                        : 'a slower weekly pace'}
+                      {freeze
+                        ? `${(plan as TimeFreezePlan).days} days · study any time`
+                        : `${plan.months} months · ${
+                            (plan as DurationPlan).questionsPerWeek >= 1
+                              ? `about ${(plan as DurationPlan).questionsPerWeek} questions a week`
+                              : 'a slower weekly pace'
+                          }`}
                     </span>
                   </span>
                   <span className="text-sm font-black">

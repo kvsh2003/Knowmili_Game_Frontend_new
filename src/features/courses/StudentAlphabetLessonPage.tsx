@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -7,8 +7,8 @@ import {
   Check,
   CheckCircle2,
   Eraser,
+  RotateCcw,
   Lock,
-  Mic,
   PenTool,
   Sparkles,
   Trophy,
@@ -24,12 +24,18 @@ import type {
 import {
   DEFAULT_LESSON_STAGES,
   buildResolvedLessonForCharacter,
-  matchesSpokenPronunciation,
+  pickSnakeBoardWords,
   readLocalCompletedCharIds,
   writeLocalCompletedCharIds,
   type CharacterLessonArrangement,
 } from './alphabetLessonShared';
+import { AlphabetSnakeWordGame } from './AlphabetSnakeWordGame';
 import { useAuthStore } from '@/stores/auth.store';
+import {
+  findPathCourseIdForAlphabet,
+  useFreeCoursePathLock,
+} from '@/features/learning-guide/freeCoursePathLock';
+import { LearningPathLockScreen } from '@/features/learning-guide/LearningPathLockScreen';
 
 interface ExtendedPracticeRecord extends AlphabetPracticeRecord {
   lessonArrangements?: Record<string, Partial<CharacterLessonArrangement>>;
@@ -38,52 +44,6 @@ interface ExtendedPracticeRecord extends AlphabetPracticeRecord {
 interface AlphabetProgressResponse {
   completedCharacterIds: string[];
   xpEarned: number;
-}
-
-interface BrowserSpeechRecognitionAlternative {
-  transcript: string;
-  confidence: number;
-}
-
-interface BrowserSpeechRecognitionResult {
-  readonly length: number;
-  readonly isFinal: boolean;
-  [index: number]: BrowserSpeechRecognitionAlternative;
-}
-
-interface BrowserSpeechRecognitionEvent {
-  readonly results: {
-    readonly length: number;
-    [index: number]: BrowserSpeechRecognitionResult;
-  };
-}
-
-interface BrowserSpeechRecognitionErrorEvent {
-  readonly error: string;
-}
-
-interface BrowserSpeechRecognitionInstance {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  continuous: boolean;
-  onresult: ((ev: BrowserSpeechRecognitionEvent) => void) | null;
-  onerror: ((ev: BrowserSpeechRecognitionErrorEvent) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-type SpeechRecognitionConstructor = new () => BrowserSpeechRecognitionInstance;
-
-function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    SpeechRecognition?: SpeechRecognitionConstructor;
-    webkitSpeechRecognition?: SpeechRecognitionConstructor;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
 function speakText(text: string, locale: string) {
@@ -118,14 +78,67 @@ function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
 }
 
 const CANVAS_SIZE = 280;
+const TRACE_STROKE_WIDTH = 22;
+const TRACE_COVER_RADIUS = 18;
+const TRACE_MIN_COVERAGE = 0.58;
+
+function traceLetterFontSize(character: string) {
+  return character.length > 1 ? 120 : 185;
+}
+
+function drawTraceLetterGuide(
+  ctx: CanvasRenderingContext2D,
+  character: string,
+  fillStyle: string,
+) {
+  ctx.fillStyle = fillStyle;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${traceLetterFontSize(character)}px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`;
+  ctx.fillText(character, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 6);
+}
+
+function dilateMask(source: Uint8Array, radius: number) {
+  const out = new Uint8Array(source.length);
+  const radiusSq = radius * radius;
+  for (let y = 0; y < CANVAS_SIZE; y += 1) {
+    for (let x = 0; x < CANVAS_SIZE; x += 1) {
+      if (!source[y * CANVAS_SIZE + x]) continue;
+      const y0 = Math.max(0, y - radius);
+      const y1 = Math.min(CANVAS_SIZE - 1, y + radius);
+      const x0 = Math.max(0, x - radius);
+      const x1 = Math.min(CANVAS_SIZE - 1, x + radius);
+      for (let ny = y0; ny <= y1; ny += 1) {
+        const dy = ny - y;
+        for (let nx = x0; nx <= x1; nx += 1) {
+          const dx = nx - x;
+          if (dx * dx + dy * dy <= radiusSq) out[ny * CANVAS_SIZE + nx] = 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function readAlphaMask(image: Uint8ClampedArray) {
+  const mask = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+  for (let p = 0, i = 3; p < mask.length; p += 1, i += 4) {
+    mask[p] = (image[i] ?? 0) > 40 ? 1 : 0;
+  }
+  return mask;
+}
 
 export function StudentAlphabetLessonPage() {
   const { practiceId = '', characterId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const isRedoSession = searchParams.get('redo') === '1';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const uid = user?.id ?? 'guest';
   const isAdminPreview = user?.role === 'ADMIN';
+  const [pathCourseId, setPathCourseId] = useState('');
+  const { data: pathLock } = useFreeCoursePathLock(uid, pathCourseId);
 
   const { data: allSets = [], isLoading } = useQuery<ExtendedPracticeRecord[]>({
     queryKey: ['catalog-foundation-alphabet'],
@@ -160,6 +173,16 @@ export function StudentAlphabetLessonPage() {
     [allSets, practiceId],
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    void findPathCourseIdForAlphabet(practiceId, practice?.courseId).then((courseId) => {
+      if (!cancelled) setPathCourseId(courseId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [practice?.courseId, practiceId]);
+
   const characters = useMemo(() => practice?.characters ?? [], [practice]);
   const charIndex = useMemo(
     () => characters.findIndex((c) => c.id === characterId),
@@ -189,6 +212,8 @@ export function StudentAlphabetLessonPage() {
   const stages = lesson?.enabledStages ?? [];
   const [stageIdx, setStageIdx] = useState(0);
   const [lessonCompletedJustNow, setLessonCompletedJustNow] = useState(false);
+  const [wellDoneOpen, setWellDoneOpen] = useState(false);
+  const snakeFinishStartedRef = useRef(false);
 
   // Stage 1 state (Select Character)
   const [pickedChar, setPickedChar] = useState<string | null>(null);
@@ -196,17 +221,16 @@ export function StudentAlphabetLessonPage() {
   const [pickedSound, setPickedSound] = useState<string | null>(null);
   // Stage 3 state (Canvas Trace)
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const inkCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const letterMaskRef = useRef<Uint8Array | null>(null);
+  const drawnPointsRef = useRef(0);
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const [drawnPointsCount, setDrawnPointsCount] = useState(0);
   // Stage 4 state (Select Words)
   const [pickedWords, setPickedWords] = useState<string[]>([]);
-  // Stage 5 state (Voice Pronunciation)
-  const recognitionRef = useRef<BrowserSpeechRecognitionInstance | null>(null);
-  const [isListening, setIsListening] = useState(false);
-  const [heardTranscript, setHeardTranscript] = useState<string>('');
-  const [speechError, setSpeechError] = useState<string | null>(null);
-  const [hasListenedInStage5, setHasListenedInStage5] = useState(false);
+  // Stage 5 state (Snake word game)
+  const [snakeRound, setSnakeRound] = useState(0);
 
   // Shared per-stage check status
   const [stageStatus, setStageStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -218,50 +242,34 @@ export function StudentAlphabetLessonPage() {
   const resetStageInteraction = useCallback(() => {
     setPickedChar(null);
     setPickedSound(null);
+    drawnPointsRef.current = 0;
+    letterMaskRef.current = null;
     setDrawnPointsCount(0);
     setPickedWords([]);
-    setIsListening(false);
-    setHeardTranscript('');
-    setSpeechError(null);
-    setHasListenedInStage5(false);
+    setSnakeRound((n) => n + 1);
     setStageStatus('idle');
     setStageFeedback('');
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.abort();
-      } catch {
-        // ignore
-      }
-      recognitionRef.current = null;
-    }
     const ctx = canvasRef.current?.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    }
+    const inkCtx = inkCanvasRef.current?.getContext('2d');
+    if (inkCtx) {
+      inkCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     }
   }, []);
 
   useEffect(() => {
     setStageIdx(0);
     setLessonCompletedJustNow(false);
+    setWellDoneOpen(false);
+    snakeFinishStartedRef.current = false;
     resetStageInteraction();
-  }, [characterId, resetStageInteraction]);
+  }, [characterId, isRedoSession, resetStageInteraction]);
 
   useEffect(() => {
     resetStageInteraction();
   }, [stageIdx, resetStageInteraction]);
-
-  // Cleanup recognition on unmount
-  useEffect(() => {
-    return () => {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.abort();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, []);
 
   const chartBackUrl = useMemo(() => {
     return user
@@ -276,6 +284,27 @@ export function StudentAlphabetLessonPage() {
         : `/foundation/alphabet/${practiceId}/lesson/${charId}`,
     [practiceId, user],
   );
+
+  useEffect(() => {
+    if (!wellDoneOpen) return;
+    const upcoming =
+      nextChar && !completedIds.includes(nextChar.id)
+        ? nextChar
+        : (characters.find((c) => c.id !== characterId && !completedIds.includes(c.id)) ?? null);
+    if (!upcoming) return;
+    const timer = window.setTimeout(() => {
+      void navigate(buildLessonUrl(upcoming.id));
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [
+    buildLessonUrl,
+    characterId,
+    characters,
+    completedIds,
+    navigate,
+    nextChar,
+    wellDoneOpen,
+  ]);
 
   // Shuffled options for Stages 1, 2, and 4
   const stage1Options = useMemo(() => {
@@ -310,63 +339,151 @@ export function StudentAlphabetLessonPage() {
     return deterministicShuffle(combined, `${targetChar.id}-s4`);
   }, [lesson, targetChar]);
 
+  const ensureInkCanvas = () => {
+    if (!inkCanvasRef.current) {
+      const inkCanvas = document.createElement('canvas');
+      inkCanvas.width = CANVAS_SIZE;
+      inkCanvas.height = CANVAS_SIZE;
+      inkCanvasRef.current = inkCanvas;
+    }
+    return inkCanvasRef.current;
+  };
+
+  const paintTracePad = useCallback(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    if (!canvas || !ctx || !targetChar) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    drawTraceLetterGuide(ctx, targetChar.character, '#F8FAFC');
+    const painted = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+    const letter = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+    for (let p = 0, i = 0; p < letter.length; p += 1, i += 4) {
+      const bright =
+        (painted[i] ?? 0) + (painted[i + 1] ?? 0) + (painted[i + 2] ?? 0) > 80;
+      letter[p] = bright ? 1 : 0;
+    }
+    letterMaskRef.current = letter;
+    const inkCtx = ensureInkCanvas().getContext('2d', { willReadFrequently: true });
+    inkCtx?.setTransform(1, 0, 0, 1, 0, 0);
+    inkCtx?.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  }, [targetChar]);
+
+  const revealLetterInk = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const letter = letterMaskRef.current;
+    const inkCtx = ensureInkCanvas().getContext('2d', { willReadFrequently: true });
+    if (!canvas || !ctx || !letter || !inkCtx || !targetChar) return 0;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    drawTraceLetterGuide(ctx, targetChar.character, '#F8FAFC');
+
+    const visible = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const ink = inkCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+    let inkedLetterPixels = 0;
+    for (let p = 0, i = 0; p < letter.length; p += 1, i += 4) {
+      if (!letter[p] || (ink[i + 3] ?? 0) <= 40) continue;
+      visible.data[i] = 173;
+      visible.data[i + 1] = 255;
+      visible.data[i + 2] = 47;
+      visible.data[i + 3] = 255;
+      inkedLetterPixels += 1;
+    }
+    ctx.putImageData(visible, 0, 0);
+    return inkedLetterPixels;
+  };
+
+  useEffect(() => {
+    if (currentStageType !== 'TRACE_LETTER') return;
+    let cancelled = false;
+    const paintWhenReady = () => {
+      if (cancelled || drawnPointsRef.current > 0) return;
+      paintTracePad();
+    };
+    paintWhenReady();
+    const fontReady = document.fonts?.load?.(
+      `700 ${traceLetterFontSize(targetChar?.character || 'あ')}px "Noto Sans JP"`,
+    );
+    void fontReady?.then(paintWhenReady).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStageType, paintTracePad, stageIdx, targetChar?.character]);
+
   // --- Stage 3 Canvas Drawing Handlers ---
-  const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const pointerToCanvas = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_SIZE / rect.width;
-    const scaleY = CANVAS_SIZE / rect.height;
+    const width = rect.width || CANVAS_SIZE;
+    const height = rect.height || CANVAS_SIZE;
     return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY,
+      x: ((clientX - rect.left) / width) * CANVAS_SIZE,
+      y: ((clientY - rect.top) / height) * CANVAS_SIZE,
     };
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (stageStatus === 'correct') return;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    canvas.setPointerCapture(e.pointerId);
-    isDrawingRef.current = true;
-    const pt = getCanvasCoords(e);
-    lastPointRef.current = pt;
+  const strokeSegment = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    const inkCtx = ensureInkCanvas().getContext('2d');
+    if (!inkCtx) return;
+    inkCtx.strokeStyle = '#FFFFFF';
+    inkCtx.lineWidth = TRACE_STROKE_WIDTH;
+    inkCtx.lineCap = 'round';
+    inkCtx.lineJoin = 'round';
+    inkCtx.beginPath();
+    inkCtx.moveTo(from.x, from.y);
+    inkCtx.lineTo(to.x, to.y);
+    inkCtx.stroke();
+    const inkedLetterPixels = revealLetterInk();
+    if (inkedLetterPixels > 0) {
+      drawnPointsRef.current += 1;
+      setDrawnPointsCount(drawnPointsRef.current);
+    }
+  };
 
-    ctx.strokeStyle = practice?.accentColor || '#58CC02';
-    ctx.lineWidth = 16;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pt.x, pt.y);
-    ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
-    ctx.stroke();
-
-    setDrawnPointsCount((c) => c + 1);
+  const markDrawingStarted = () => {
     if (stageStatus === 'wrong') {
       setStageStatus('idle');
       setStageFeedback('');
     }
   };
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (stageStatus === 'correct') return;
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Some mobile browsers reject capture; drawing still follows the pointer.
+    }
+    isDrawingRef.current = true;
+    const pt = pointerToCanvas(e.clientX, e.clientY);
+    lastPointRef.current = pt;
+    strokeSegment(pt, { x: pt.x + 0.4, y: pt.y + 0.4 });
+    markDrawingStarted();
+  };
+
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawingRef.current || stageStatus === 'correct') return;
-    const ctx = canvasRef.current?.getContext('2d');
-    const prev = lastPointRef.current;
-    if (!ctx || !prev) return;
-    const pt = getCanvasCoords(e);
-
-    ctx.strokeStyle = practice?.accentColor || '#58CC02';
-    ctx.lineWidth = 16;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(prev.x, prev.y);
-    ctx.lineTo(pt.x, pt.y);
-    ctx.stroke();
-
-    lastPointRef.current = pt;
-    setDrawnPointsCount((c) => c + 1);
+    e.preventDefault();
+    const native = e.nativeEvent;
+    const samples = native.getCoalescedEvents?.() ?? [];
+    const events = samples.length > 0 ? samples : [native];
+    let prev = lastPointRef.current;
+    if (!prev) return;
+    for (const sample of events) {
+      const pt = pointerToCanvas(sample.clientX, sample.clientY);
+      strokeSegment(prev, pt);
+      prev = pt;
+    }
+    lastPointRef.current = prev;
   };
 
   const handlePointerUp = () => {
@@ -375,79 +492,52 @@ export function StudentAlphabetLessonPage() {
   };
 
   const clearCanvas = () => {
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) {
-      ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    }
+    drawnPointsRef.current = 0;
+    paintTracePad();
     setDrawnPointsCount(0);
     setStageStatus('idle');
     setStageFeedback('');
   };
 
   const verifyCanvasTracing = () => {
-    if (!targetChar || !canvasRef.current) return;
-    if (drawnPointsCount < 10) {
+    if (!targetChar) return false;
+    const inkCtx = ensureInkCanvas().getContext('2d', { willReadFrequently: true });
+    const letterMask = letterMaskRef.current;
+    if (!inkCtx || !letterMask) return false;
+    if (drawnPointsRef.current < 8) {
       setStageStatus('wrong');
       setStageFeedback(
-        `Please draw directly over the "${targetChar.character}" guide strokes on the pad!`,
+        `Draw again. Trace "${targetChar.character}" on top of the letter.`,
       );
-      return;
+      return false;
     }
 
-    const userCtx = canvasRef.current.getContext('2d');
-    const refCanvas = document.createElement('canvas');
-    refCanvas.width = CANVAS_SIZE;
-    refCanvas.height = CANVAS_SIZE;
-    const refCtx = refCanvas.getContext('2d');
+    const inkMask = readAlphaMask(inkCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data);
+    const onLetterInk = new Uint8Array(letterMask.length);
+    for (let p = 0; p < letterMask.length; p += 1) {
+      onLetterInk[p] = letterMask[p] && inkMask[p] ? 1 : 0;
+    }
+    const inkNearLetter = dilateMask(onLetterInk, TRACE_COVER_RADIUS);
 
-    if (!userCtx || !refCtx) {
-      setStageStatus('correct');
-      setStageFeedback(`Great job tracing "${targetChar.character}"!`);
-      return;
+    let letterPixels = 0;
+    let coveredLetterPixels = 0;
+    for (let p = 0; p < letterMask.length; p += 1) {
+      if (!letterMask[p]) continue;
+      letterPixels += 1;
+      if (inkNearLetter[p]) coveredLetterPixels += 1;
     }
 
-    const fontSize = targetChar.character.length > 1 ? 120 : 185;
-    refCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    refCtx.fillStyle = '#000000';
-    refCtx.textAlign = 'center';
-    refCtx.textBaseline = 'middle';
-    refCtx.font = `900 ${fontSize}px "Noto Sans JP", "Plus Jakarta Sans", sans-serif`;
-    refCtx.fillText(targetChar.character, CANVAS_SIZE / 2, CANVAS_SIZE / 2 + 6);
-
-    const userImg = userCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
-    const refImg = refCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
-
-    let refPixels = 0;
-    let coveredRefPixels = 0;
-    let userInkPixels = 0;
-    let onTargetInkPixels = 0;
-
-    for (let i = 3; i < userImg.length; i += 4) {
-      const uAlpha = userImg[i] ?? 0;
-      const rAlpha = refImg[i] ?? 0;
-      if (rAlpha > 40) {
-        refPixels += 1;
-        if (uAlpha > 40) coveredRefPixels += 1;
-      }
-      if (uAlpha > 40) {
-        userInkPixels += 1;
-        if (rAlpha > 40) onTargetInkPixels += 1;
-      }
-    }
-
-    const coverage = refPixels > 0 ? coveredRefPixels / refPixels : 1;
-    const precision = userInkPixels > 0 ? onTargetInkPixels / userInkPixels : 0;
-
-    if (coverage >= 0.14 && precision >= 0.15) {
-      setStageStatus('correct');
-      setStageFeedback(`Awesome handwriting! You traced "${targetChar.character}" accurately.`);
-      speakText(targetChar.character, practice?.ttsLocale || 'ja-JP');
-    } else {
+    const coverage = letterPixels > 0 ? coveredLetterPixels / letterPixels : 0;
+    if (coverage < TRACE_MIN_COVERAGE) {
       setStageStatus('wrong');
       setStageFeedback(
-        `Try tracing closer over the gray "${targetChar.character}" strokes in the center of the pad!`,
+        `Draw again. Trace "${targetChar.character}" properly on top of the letter.`,
       );
+      return false;
     }
+
+    speakText(targetChar.character, practice?.ttsLocale || 'ja-JP');
+    return true;
   };
 
   // --- Stage 1, 2, 4 Validation ---
@@ -484,7 +574,7 @@ export function StudentAlphabetLessonPage() {
     }
 
     if (currentStageType === 'TRACE_LETTER') {
-      verifyCanvasTracing();
+      if (verifyCanvasTracing()) handleContinueNextStage();
       return;
     }
 
@@ -511,99 +601,41 @@ export function StudentAlphabetLessonPage() {
     }
   };
 
-  // --- Stage 5 Microphone Pronunciation Check ---
-  const startSpeechCheck = () => {
-    if (!targetChar || !lesson || !practice) return;
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      setSpeechError(
-        'Your browser does not expose Web Speech Recognition. Use Chrome/Edge or verify via the audio check below.',
-      );
-      return;
-    }
+  const snakeBoardWords = useMemo(
+    () => (lesson ? pickSnakeBoardWords(lesson) : { correctWords: [], distractorWords: [] }),
+    [lesson],
+  );
 
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-      return;
-    }
+  const handleSnakeEatCorrect = useCallback(
+    (word: { word: string }) => {
+      if (!practice) return;
+      speakText(word.word, practice.ttsLocale);
+      setStageStatus('idle');
+      setStageFeedback('');
+    },
+    [practice],
+  );
 
-    setSpeechError(null);
-    setStageStatus('idle');
+  const handleSnakeWin = useCallback(() => {
+    if (!targetChar || snakeFinishStartedRef.current) return;
+    snakeFinishStartedRef.current = true;
+    setStageStatus('correct');
     setStageFeedback('');
-    setHeardTranscript('');
+    setWellDoneOpen(true);
+    void completeAndLockCharacter();
+  }, [targetChar]);
 
-    try {
-      const recognition = new Ctor();
-      recognitionRef.current = recognition;
-      recognition.lang = practice.ttsLocale || 'ja-JP';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 5;
-      recognition.continuous = false;
-
-      recognition.onresult = (event: BrowserSpeechRecognitionEvent) => {
-        const alternatives: string[] = [];
-        const firstResult = event.results[0];
-        if (firstResult) {
-          for (let i = 0; i < firstResult.length; i += 1) {
-            const alt = firstResult[i];
-            if (alt?.transcript) {
-              alternatives.push(alt.transcript);
-            }
-          }
-        }
-        const { matched, heardText } = matchesSpokenPronunciation(
-          alternatives,
-          targetChar,
-          lesson.acceptedPronunciations,
-        );
-        setHeardTranscript(heardText);
-        if (matched) {
-          setStageStatus('correct');
-          setStageFeedback(
-            `Correct! You pronounced "${targetChar.character}" (${targetChar.romaji}) accurately!`,
-          );
-        } else {
-          setStageStatus('wrong');
-          setStageFeedback(
-            `Heard "${heardText || '...'}" — listen to "${targetChar.character}" (${targetChar.romaji}) again and say it clearly!`,
-          );
-        }
-      };
-
-      recognition.onerror = (ev: BrowserSpeechRecognitionErrorEvent) => {
-        setIsListening(false);
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-          setSpeechError(
-            'Microphone access was blocked. Allow microphone permission in your browser address bar, or use the manual audio confirmation below.',
-          );
-        } else if (ev.error === 'no-speech') {
-          setStageStatus('wrong');
-          setStageFeedback('No voice detected — tap the microphone and speak clearly!');
-        } else {
-          setSpeechError(`Speech check error (${ev.error}). Please tap the mic to try again.`);
-        }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      setIsListening(true);
-      recognition.start();
-    } catch {
-      setIsListening(false);
-      setSpeechError('Could not start microphone recognition. Please try again.');
-    }
-  };
+  const handleSnakeFail = useCallback((message: string) => {
+    setStageStatus('wrong');
+    setStageFeedback(message);
+  }, []);
 
   // --- Finish & Lock Current Letter ---
   const completeAndLockCharacter = async () => {
     if (!targetChar || !practice || !lesson) return;
     const nextCompleted = Array.from(new Set([...completedIds, targetChar.id]));
-    const nextXp = completedIds.includes(targetChar.id)
-      ? currentXpEarned
-      : currentXpEarned + lesson.xpReward;
+    const alreadyFinished = completedIds.includes(targetChar.id);
+    const nextXp = alreadyFinished ? currentXpEarned : currentXpEarned + lesson.xpReward;
 
     writeLocalCompletedCharIds(uid, practice.id, nextCompleted);
 
@@ -621,7 +653,7 @@ export function StudentAlphabetLessonPage() {
     await queryClient.invalidateQueries({
       queryKey: ['user-alphabet-progress', uid, practice.id],
     });
-    if (uid && uid !== 'guest') {
+    if (uid && uid !== 'guest' && !alreadyFinished) {
       void rewardEconomyGems(
         uid,
         'ALPHABET_COMPLETE',
@@ -647,6 +679,15 @@ export function StudentAlphabetLessonPage() {
     );
   }
 
+  if (
+    !isAdminPreview &&
+    pathLock?.sequentialRequired &&
+    pathLock.path &&
+    !pathLock.isAlphabetUnlocked(practiceId)
+  ) {
+    return <LearningPathLockScreen lock={pathLock} />;
+  }
+
   if (!practice || !targetChar || !lesson) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center space-y-4">
@@ -660,7 +701,10 @@ export function StudentAlphabetLessonPage() {
 
   const accent = practice.accentColor || '#58CC02';
   const isAlreadyLockedFinished =
-    !lessonCompletedJustNow && !isAdminPreview && completedIds.includes(targetChar.id);
+    !lessonCompletedJustNow &&
+    !isAdminPreview &&
+    !isRedoSession &&
+    completedIds.includes(targetChar.id);
   const prevChar = charIndex > 0 ? characters[charIndex - 1] : null;
   const isLockedBecausePreviousIncomplete =
     !isAdminPreview && prevChar !== undefined && prevChar !== null && !completedIds.includes(prevChar.id);
@@ -698,7 +742,7 @@ export function StudentAlphabetLessonPage() {
   }
 
   // Guard 2 / Celebration Screen: Letter Finished & Locked -> Move to Next Letter!
-  if (lessonCompletedJustNow || isAlreadyLockedFinished) {
+  if ((lessonCompletedJustNow || isAlreadyLockedFinished) && !wellDoneOpen) {
     const firstUnfinished = characters.find(
       (c) => c.id !== targetChar.id && !completedIds.includes(c.id),
     );
@@ -730,7 +774,7 @@ export function StudentAlphabetLessonPage() {
             {targetNext ? (
               <>
                 You earned <strong>+{lesson.xpReward} XP</strong> and mastered recognition, sound,
-                writing, words, and speaking for <strong>{targetChar.character}</strong>. Ready for
+                writing, words, and the snake word game for <strong>{targetChar.character}</strong>. Ready for
                 the next letter?
               </>
             ) : (
@@ -756,6 +800,20 @@ export function StudentAlphabetLessonPage() {
               </Button>
             )}
             <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setLessonCompletedJustNow(false);
+                setStageIdx(0);
+                resetStageInteraction();
+                void navigate(`${buildLessonUrl(targetChar.id)}?redo=1`);
+              }}
+              className="h-11 rounded-2xl px-5 text-xs font-extrabold"
+            >
+              <RotateCcw className="mr-1.5 h-4 w-4" />
+              Redo
+            </Button>
+            <Button
               asChild
               variant="outline"
               className="h-11 rounded-2xl px-5 text-xs font-extrabold"
@@ -770,8 +828,6 @@ export function StudentAlphabetLessonPage() {
 
   const stageMeta = DEFAULT_LESSON_STAGES.find((s) => s.type === currentStageType);
   const progressPct = Math.round(((stageIdx + (stageStatus === 'correct' ? 1 : 0)) / stages.length) * 100);
-  const speechSupported = Boolean(getSpeechRecognitionCtor());
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-white to-white pb-20">
       <div className="mx-auto max-w-2xl space-y-6 px-4 pt-8 sm:px-6">
@@ -948,7 +1004,10 @@ export function StudentAlphabetLessonPage() {
                       Draw over &ldquo;{targetChar.character}&rdquo; ({targetChar.romaji}) to
                       practice writing
                     </h2>
-                    <p className="text-xs text-slate-500">{lesson.tracingTip}</p>
+                    <p className="text-xs text-slate-500">
+                      Draw on &ldquo;{targetChar.character}&rdquo;. Only the drawing on the letter is
+                      shown.
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -972,30 +1031,7 @@ export function StudentAlphabetLessonPage() {
                 </div>
 
                 <div className="flex justify-center">
-                  <div
-                    className="relative overflow-hidden rounded-3xl border-2 border-dashed border-slate-300 bg-[#FAFAFA] shadow-inner"
-                    style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}
-                  >
-                    {/* Genkouyoushi Crosshair Grid */}
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <div className="h-full w-px border-l border-dashed border-slate-200" />
-                    </div>
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <div className="h-px w-full border-t border-dashed border-slate-200" />
-                    </div>
-
-                    {/* Ghost Guide Letter Underneath */}
-                    <div className="pointer-events-none absolute inset-0 flex select-none items-center justify-center">
-                      <span
-                        className={`font-black text-slate-300/80 ${
-                          targetChar.character.length > 1 ? 'text-[120px]' : 'text-[185px]'
-                        } leading-none`}
-                      >
-                        {targetChar.character}
-                      </span>
-                    </div>
-
-                    {/* Interactive Drawing Canvas */}
+                  <div className="relative aspect-square w-full max-w-[320px] overflow-hidden rounded-3xl border-2 border-black bg-black shadow-inner">
                     <canvas
                       ref={canvasRef}
                       width={CANVAS_SIZE}
@@ -1004,14 +1040,16 @@ export function StudentAlphabetLessonPage() {
                       onPointerMove={handlePointerMove}
                       onPointerUp={handlePointerUp}
                       onPointerCancel={handlePointerUp}
-                      className="relative z-10 h-full w-full cursor-crosshair touch-none"
+                      onLostPointerCapture={handlePointerUp}
+                      className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+                      style={{ touchAction: 'none' }}
                     />
                   </div>
                 </div>
 
                 <p className="text-center text-[11px] font-semibold text-slate-400">
                   <PenTool className="mr-1 inline h-3.5 w-3.5" />
-                  Hold and drag with your mouse, finger, or stylus directly over the gray character.
+                  Draw on the white letter. Only the part on the letter is shown.
                 </p>
               </div>
             )}
@@ -1101,91 +1139,38 @@ export function StudentAlphabetLessonPage() {
               </div>
             )}
 
-            {/* STAGE 5: Listen to the Letter & Speak It Into the Microphone */}
-            {currentStageType === 'SPEAK_LETTER' && (
-              <div className="space-y-6 text-center">
+            {/* STAGE 5: Snake board — eat the 4 words that contain this letter */}
+            {currentStageType === 'SNAKE_WORDS' && (
+              <div className="space-y-5">
                 <div>
                   <h2 className="text-base font-extrabold text-[#11183C] sm:text-lg">
-                    Listen to &ldquo;{targetChar.character}&rdquo; and pronounce it clearly!
+                    Move the snake and eat the 4 words with &ldquo;{targetChar.character}&rdquo;
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    First tap <strong>Listen</strong> to hear the native sound, then tap the{' '}
-                    <strong>Microphone</strong> and say &ldquo;{targetChar.romaji}&rdquo;.
+                    Wrong words are mixed on the board. Steer the snake to each correct word so it
+                    eats that word. Eating a wrong word means try again.
                   </p>
                 </div>
-
-                <div className="mx-auto flex max-w-sm flex-col items-center rounded-3xl bg-[#F6FDE8] p-7">
-                  <span className="text-7xl font-black text-[#11183C]">{targetChar.character}</span>
-                  <span className="mt-1 text-base font-extrabold text-[#0B5FFF]">
-                    {targetChar.romaji}
-                  </span>
-
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setHasListenedInStage5(true);
-                        speakText(targetChar.character, practice.ttsLocale);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-extrabold text-black shadow-sm transition hover:bg-[#ADFF2F]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      1. Listen Sound
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={stageStatus === 'correct'}
-                      onClick={startSpeechCheck}
-                      className={`inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition ${
-                        isListening
-                          ? 'animate-pulse bg-rose-600 ring-4 ring-rose-200'
-                          : 'bg-[#000000] hover:bg-neutral-800'
-                      }`}
-                    >
-                      <Mic className="h-4 w-4" />
-                      {isListening ? 'Listening... Speak Now!' : '2. Tap & Speak'}
-                    </button>
-                  </div>
-
-                  {heardTranscript && (
-                    <p className="mt-3 text-xs font-bold text-slate-600">
-                      Detected speech: &ldquo;{heardTranscript}&rdquo;
-                    </p>
-                  )}
-                </div>
-
-                {(!speechSupported || speechError) && stageStatus !== 'correct' && (
-                  <div className="mx-auto max-w-md space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-                    <p className="font-semibold">
-                      {speechError ??
-                        'Browser speech recognition is unavailable in this browser.'}
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        if (!hasListenedInStage5) {
-                          setHasListenedInStage5(true);
-                          speakText(targetChar.character, practice.ttsLocale);
-                        }
-                        setStageStatus('correct');
-                        setStageFeedback(
-                          `Correct! Pronunciation verified for "${targetChar.character}" (${targetChar.romaji}).`,
-                        );
-                      }}
-                      className="rounded-xl bg-white text-xs font-extrabold text-black"
-                    >
-                      Listen &amp; Confirm I Pronounced &ldquo;{targetChar.romaji}&rdquo; Aloud
-                    </Button>
-                  </div>
-                )}
+                <AlphabetSnakeWordGame
+                  key={`${targetChar.id}-${snakeRound}`}
+                  character={targetChar.character}
+                  seed={`${targetChar.id}-snake`}
+                  correctWords={snakeBoardWords.correctWords}
+                  distractorWords={snakeBoardWords.distractorWords}
+                  locked={stageStatus === 'correct'}
+                  onEatCorrect={handleSnakeEatCorrect}
+                  onWin={handleSnakeWin}
+                  onFail={handleSnakeFail}
+                  onRestart={() => {
+                    setStageStatus('idle');
+                    setStageFeedback('');
+                  }}
+                />
               </div>
             )}
 
             {/* Feedback Banner */}
-            {stageStatus !== 'idle' && stageFeedback && (
+            {stageStatus !== 'idle' && stageFeedback && !wellDoneOpen && (
               <div
                 className={`flex items-center gap-2.5 rounded-2xl p-4 text-xs font-extrabold ${
                   stageStatus === 'correct'
@@ -1200,7 +1185,7 @@ export function StudentAlphabetLessonPage() {
 
             {/* Action Bar */}
             <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-              {stageStatus === 'correct' ? (
+              {stageStatus === 'correct' && currentStageType !== 'SNAKE_WORDS' ? (
                 <Button
                   type="button"
                   onClick={handleContinueNextStage}
@@ -1215,7 +1200,7 @@ export function StudentAlphabetLessonPage() {
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               ) : (
-                currentStageType !== 'SPEAK_LETTER' && (
+                currentStageType !== 'SNAKE_WORDS' && (
                   <Button
                     type="button"
                     onClick={checkCurrentStage}
@@ -1227,7 +1212,7 @@ export function StudentAlphabetLessonPage() {
                     }
                     className="h-11 rounded-2xl bg-[#000000] px-6 text-xs font-extrabold text-white hover:bg-[#6844BF]"
                   >
-                    {currentStageType === 'TRACE_LETTER' ? 'Check Drawing' : 'Check Answer'}
+                    {currentStageType === 'TRACE_LETTER' ? 'Continue' : 'Check Answer'}
                   </Button>
                 )
               )}
@@ -1235,6 +1220,57 @@ export function StudentAlphabetLessonPage() {
           </div>
         </div>
       </div>
+
+      {wellDoneOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="alphabet-well-done-title"
+            className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#58CC02] text-white">
+              <Trophy className="h-7 w-7" />
+            </div>
+            <h2
+              id="alphabet-well-done-title"
+              className="mt-4 text-2xl font-black text-[#11183C]"
+            >
+              Well done!
+            </h2>
+            <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
+              You finished &ldquo;{targetChar.character}&rdquo; ({targetChar.romaji}).
+              {nextChar
+                ? ` Next letter: ${nextChar.character} (${nextChar.romaji}).`
+                : ' You completed this alphabet.'}
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              {nextChar ? (
+                <Button
+                  type="button"
+                  onClick={() => void navigate(buildLessonUrl(nextChar.id))}
+                  className="h-11 rounded-2xl px-6 text-xs font-extrabold text-white shadow-md hover:brightness-105"
+                  style={{ backgroundColor: accent }}
+                >
+                  <span>
+                    Next Letter: {nextChar.character} ({nextChar.romaji})
+                  </span>
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => void navigate(chartBackUrl)}
+                  className="h-11 rounded-2xl px-6 text-xs font-extrabold text-white shadow-md hover:brightness-105"
+                  style={{ backgroundColor: accent }}
+                >
+                  Back to Alphabet Chart
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

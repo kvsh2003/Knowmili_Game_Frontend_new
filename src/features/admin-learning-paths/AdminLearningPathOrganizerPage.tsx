@@ -912,6 +912,26 @@ export function AdminLearningPathOrganizerPage() {
                                 <span className="text-[10px] font-bold text-slate-400">
                                   {ct.replace('_', ' ').toUpperCase()} · +{node.xp} XP
                                 </span>
+                                {node.skipNode?.paperId && (
+                                  <div className="mt-2 flex flex-col items-center gap-1">
+                                    <div
+                                      className="flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md"
+                                      style={{ backgroundColor: node.skipNode.nodeColor || '#F59E0B' }}
+                                    >
+                                      <LearningPathNodeIcon
+                                        nodeType="checkpoint"
+                                        nodeIcon={node.skipNode.nodeIcon || 'target'}
+                                        className="h-4 w-4 text-white"
+                                      />
+                                    </div>
+                                    <span className="text-[10px] font-extrabold text-[#11183C]">
+                                      Skip: {node.skipNode.title}
+                                    </span>
+                                    <span className="text-[10px] font-bold text-slate-400">
+                                      Pass {node.skipNode.passingScore}%
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           );

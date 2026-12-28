@@ -45,7 +45,7 @@ export function AdminLoginPage() {
               if (body.user.role !== 'ADMIN') {
                 throw new Error('This entrance is for admin accounts.');
               }
-              setSession(body.user, body.accessToken);
+              setSession(body.user, body.accessToken, (body as { refreshToken?: string }).refreshToken);
               void navigate(postLoginPath(body.user, redirect), { replace: true });
             })
             .catch((err: Error) => setError(err.message))

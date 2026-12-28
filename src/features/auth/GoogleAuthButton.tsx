@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { KeyRound, Loader2, X } from 'lucide-react';
+import { KeyRound, Loader2, Settings2, X } from 'lucide-react';
 import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
-import { postLoginPath } from './postLoginPath';
+import { postLoginPath, teacherPostRegisterPath } from './postLoginPath';
 
 interface GoogleTokenResponse {
   access_token?: string;
@@ -32,12 +32,17 @@ interface GoogleAccountsWindow {
 
 let gsiScriptPromise: Promise<void> | null = null;
 
+function isGsiReady(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as GoogleAccountsWindow;
+  return Boolean(win.google?.accounts?.oauth2);
+}
+
 function loadGoogleIdentityScript(): Promise<void> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return Promise.resolve();
   }
-  const win = window as unknown as GoogleAccountsWindow;
-  if (win.google?.accounts?.oauth2) {
+  if (isGsiReady()) {
     return Promise.resolve();
   }
   if (gsiScriptPromise) {
@@ -49,7 +54,18 @@ function loadGoogleIdentityScript(): Promise<void> {
       'script[src="https://accounts.google.com/gsi/client"]',
     );
     if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
+      if (isGsiReady() || existing.dataset.loaded === 'true') {
+        resolve();
+        return;
+      }
+      existing.addEventListener(
+        'load',
+        () => {
+          existing.dataset.loaded = 'true';
+          resolve();
+        },
+        { once: true },
+      );
       existing.addEventListener(
         'error',
         () => {
@@ -65,7 +81,10 @@ function loadGoogleIdentityScript(): Promise<void> {
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
-    script.onload = () => resolve();
+    script.onload = () => {
+      script.dataset.loaded = 'true';
+      resolve();
+    };
     script.onerror = () => {
       gsiScriptPromise = null;
       reject(new Error('Failed to load Google Identity Services script'));
@@ -99,27 +118,38 @@ function GoogleMarkSvg() {
   );
 }
 
-interface GoogleAuthButtonProps {
+export interface GoogleAuthButtonProps {
   mode: 'login' | 'register';
   accountType?: 'STUDENT' | 'TEACHER';
+  explicitAccountType?: boolean;
   onError?: (message: string | null) => void;
 }
 
 export function GoogleAuthButton({
   mode,
   accountType = 'STUDENT',
+  explicitAccountType = false,
   onError,
 }: GoogleAuthButtonProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setSession = useAuthStore((state) => state.setSession);
 
-  const [clientId, setClientId] = useState<string>(env.VITE_GOOGLE_CLIENT_ID || '');
+  const [clientId, setClientId] = useState<string>((env.VITE_GOOGLE_CLIENT_ID || '').trim());
   const [loading, setLoading] = useState(false);
+  const [hadAuthFailure, setHadAuthFailure] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [draftClientId, setDraftClientId] = useState('');
   const [setupError, setSetupError] = useState<string | null>(null);
   const [savingSetup, setSavingSetup] = useState(false);
+
+  const reportError = useCallback(
+    (msg: string | null, markFailure = false) => {
+      if (markFailure) setHadAuthFailure(true);
+      onError?.(msg);
+    },
+    [onError],
+  );
 
   const fetchServerGoogleConfig = useCallback(async () => {
     if (typeof fetch !== 'function') return;
@@ -142,10 +172,18 @@ export function GoogleAuthButton({
     void fetchServerGoogleConfig();
   }, [fetchServerGoogleConfig]);
 
+  // Preload Google Identity Services as soon as a Client ID is configured so popup launches synchronously on click
+  useEffect(() => {
+    if (!clientId.trim()) return;
+    void loadGoogleIdentityScript().catch(() => {
+      // handled on click if network blocks gsi
+    });
+  }, [clientId]);
+
   const completeGoogleBackendExchange = useCallback(
     async (googleAccessToken: string) => {
       setLoading(true);
-      onError?.(null);
+      reportError(null);
       try {
         const res = await fetch(`${env.VITE_API_BASE_URL}/auth/google`, {
           method: 'POST',
@@ -153,93 +191,154 @@ export function GoogleAuthButton({
           body: JSON.stringify({
             accessToken: googleAccessToken,
             accountType,
+            mode,
+            explicitAccountType: mode === 'register' ? true : Boolean(explicitAccountType),
           }),
         });
 
         const data = (await res.json()) as {
           accessToken?: string;
+          refreshToken?: string;
           user?: AuthUser;
           isNewUser?: boolean;
+          needsTeacherSetup?: boolean;
           message?: string | string[];
         };
 
         if (!res.ok || !data.accessToken || !data.user) {
           const msg = Array.isArray(data.message) ? data.message[0] : data.message;
-          onError?.(msg ?? 'Google authentication failed.');
+          reportError(msg ?? 'Google authentication failed.', true);
           return;
         }
 
-        setSession(data.user, data.accessToken);
+        setHadAuthFailure(false);
+        setSession(data.user, data.accessToken, data.refreshToken ?? null);
 
-        // First-time registered users ALWAYS go directly to their personal dashboard first
-        void navigate(postLoginPath(data.user, data.isNewUser || mode === 'register' ? null : searchParams.get('redirect')), { replace: true });
+        const goTeacherSetup =
+          data.user.role === 'TEACHER' &&
+          (data.needsTeacherSetup === true || data.isNewUser === true);
+
+        const redirectParam = searchParams.get('redirect');
+        const destination = goTeacherSetup
+          ? teacherPostRegisterPath(data.user.id)
+          : postLoginPath(
+              data.user,
+              data.isNewUser && mode === 'register' ? null : redirectParam,
+            );
+
+        void navigate(destination, { replace: true });
       } catch {
-        onError?.('Unable to reach the server to verify your Google account.');
+        reportError('Unable to reach the server to verify your Google account.', true);
       } finally {
         setLoading(false);
       }
     },
-    [accountType, mode, navigate, onError, searchParams, setSession],
+    [accountType, explicitAccountType, mode, navigate, reportError, searchParams, setSession],
+  );
+
+  const openTokenClientPopup = useCallback(
+    (activeClientId: string) => {
+      const win = window as unknown as GoogleAccountsWindow;
+      const oauth2 = win.google?.accounts?.oauth2;
+      if (!oauth2) {
+        setLoading(false);
+        reportError(
+          'Google Identity Services is unavailable. Check your internet connection or ad-blocker.',
+          true,
+        );
+        return;
+      }
+
+      const tokenClient = oauth2.initTokenClient({
+        client_id: activeClientId,
+        scope: 'openid email profile',
+        callback: (tokenRes) => {
+          if (tokenRes.error || !tokenRes.access_token) {
+            setLoading(false);
+            if (tokenRes.error && tokenRes.error !== 'access_denied') {
+              reportError(
+                tokenRes.error_description ??
+                  `Google sign-in error (${tokenRes.error}). Check your Google Client ID and Authorized JavaScript Origins.`,
+                true,
+              );
+            }
+            return;
+          }
+          void completeGoogleBackendExchange(tokenRes.access_token);
+        },
+        error_callback: (err) => {
+          setLoading(false);
+          if (err.type === 'popup_failed_to_open') {
+            reportError(
+              'Google sign-in popup was blocked by your browser. Please allow popups for this site and try again.',
+              true,
+            );
+          } else if (err.type && err.type !== 'popup_closed') {
+            reportError(
+              err.message ?? 'Google sign-in popup could not be completed. Check your Google Client ID.',
+              true,
+            );
+          }
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    },
+    [completeGoogleBackendExchange, reportError],
   );
 
   const launchGooglePopup = useCallback(
-    async (activeClientId: string) => {
-      onError?.(null);
+    (activeClientId: string) => {
+      reportError(null);
       setLoading(true);
-      try {
-        await loadGoogleIdentityScript();
-        const win = window as unknown as GoogleAccountsWindow;
-        const oauth2 = win.google?.accounts?.oauth2;
-        if (!oauth2) {
-          throw new Error('Google Identity Services is unavailable. Check your internet connection.');
+
+      // Synchronous fast-path preserves browser user gesture so popup blockers don't trigger
+      if (isGsiReady()) {
+        try {
+          openTokenClientPopup(activeClientId);
+        } catch (err) {
+          setLoading(false);
+          reportError(
+            err instanceof Error ? err.message : 'Unable to start Google authentication.',
+            true,
+          );
         }
-
-        const tokenClient = oauth2.initTokenClient({
-          client_id: activeClientId,
-          scope: 'openid email profile',
-          callback: (tokenRes) => {
-            if (tokenRes.error || !tokenRes.access_token) {
-              setLoading(false);
-              if (tokenRes.error && tokenRes.error !== 'access_denied') {
-                onError?.(tokenRes.error_description ?? 'Google sign-in was cancelled.');
-              }
-              return;
-            }
-            void completeGoogleBackendExchange(tokenRes.access_token);
-          },
-          error_callback: (err) => {
-            setLoading(false);
-            if (err.type !== 'popup_closed') {
-              onError?.(err.message ?? 'Google sign-in popup could not be completed.');
-            }
-          },
-        });
-
-        tokenClient.requestAccessToken({ prompt: 'select_account' });
-      } catch (err) {
-        setLoading(false);
-        onError?.(
-          err instanceof Error ? err.message : 'Unable to start Google authentication.',
-        );
+        return;
       }
+
+      void loadGoogleIdentityScript()
+        .then(() => {
+          openTokenClientPopup(activeClientId);
+        })
+        .catch((err: unknown) => {
+          setLoading(false);
+          reportError(
+            err instanceof Error ? err.message : 'Unable to start Google authentication.',
+            true,
+          );
+        });
     },
-    [completeGoogleBackendExchange, onError],
+    [openTokenClientPopup, reportError],
   );
+
+  const openSetupModal = () => {
+    setDraftClientId(clientId.trim());
+    setSetupError(null);
+    setSetupModalOpen(true);
+  };
 
   const handleButtonClick = () => {
     const trimmed = clientId.trim();
     if (!trimmed) {
-      setDraftClientId('');
-      setSetupError(null);
-      setSetupModalOpen(true);
+      openSetupModal();
       return;
     }
-    void launchGooglePopup(trimmed);
+    launchGooglePopup(trimmed);
   };
 
   const handleSaveClientId = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = draftClientId.trim();
+    const clean = draftClientId.trim().replace(/^['"]+|['"]+$/g, '').trim();
     if (!clean.endsWith('.apps.googleusercontent.com')) {
       setSetupError(
         'Enter a valid Google OAuth 2.0 Web Client ID ending in .apps.googleusercontent.com',
@@ -261,8 +360,9 @@ export function GoogleAuthButton({
       }
       const saved = (body.clientId ?? clean).trim();
       setClientId(saved);
+      setHadAuthFailure(false);
       setSetupModalOpen(false);
-      void launchGooglePopup(saved);
+      launchGooglePopup(saved);
     } catch {
       setSetupError('Unable to save Google OAuth settings. Make sure the backend is running.');
     } finally {
@@ -271,7 +371,8 @@ export function GoogleAuthButton({
   };
 
   const originUrl =
-    typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5175';
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+  const isLocalhost = originUrl.includes('localhost') || originUrl.includes('127.0.0.1');
 
   return (
     <>
@@ -290,6 +391,19 @@ export function GoogleAuthButton({
               : 'Sign in with Google'}
         </span>
       </button>
+
+      {hadAuthFailure && (
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={openSetupModal}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 underline hover:text-black"
+          >
+            <Settings2 className="h-3 w-3" />
+            <span>Update Google OAuth Client ID</span>
+          </button>
+        </div>
+      )}
 
       {setupModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
@@ -317,7 +431,7 @@ export function GoogleAuthButton({
 
             <div className="mt-4 space-y-2 rounded-2xl bg-[#F6FDE8] p-3.5 text-xs text-neutral-700">
               <p className="font-bold text-black">Quick Setup Steps:</p>
-              <ol className="list-decimal space-y-1 pl-4 text-[11px]">
+              <ol className="list-decimal space-y-1.5 pl-4 text-[11px]">
                 <li>
                   Open <strong>Google Cloud Console → APIs &amp; Services → Credentials</strong>.
                 </li>
@@ -325,10 +439,22 @@ export function GoogleAuthButton({
                   Create an <strong>OAuth 2.0 Client ID (Web application)</strong> and add{' '}
                   <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-black">
                     {originUrl}
-                  </code>{' '}
+                  </code>
+                  {isLocalhost && originUrl !== 'http://localhost' && (
+                    <>
+                      {' '}
+                      and{' '}
+                      <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-black">
+                        http://localhost
+                      </code>
+                    </>
+                  )}{' '}
                   under <strong>Authorized JavaScript origins</strong>.
                 </li>
-                <li>Paste the Client ID below (or set `GOOGLE_CLIENT_ID` in `.env`).</li>
+                <li>
+                  Paste the Client ID below (or set <code className="font-mono">GOOGLE_CLIENT_ID</code>{' '}
+                  in <code className="font-mono">.env</code>).
+                </li>
               </ol>
             </div>
 

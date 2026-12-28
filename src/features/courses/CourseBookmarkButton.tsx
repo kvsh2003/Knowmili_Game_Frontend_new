@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth.store';
 export interface CourseBookmark {
   id: string;
   courseId: string;
-  kind: 'category' | 'subcategory' | 'course' | 'alphabet';
+  kind: 'category' | 'subcategory' | 'course' | 'alphabet' | 'theory';
   title: string;
   description: string;
   path: string;
@@ -66,7 +66,11 @@ export function CourseBookmarkButton({
           path,
         }),
       });
-      if (!res.ok) throw new Error('Could not update this bookmark.');
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+        const message = Array.isArray(body?.message) ? body.message[0] : body?.message;
+        throw new Error(message || 'Could not update this bookmark.');
+      }
       return (await res.json()) as CourseBookmark[];
     },
     onSuccess: (next) => {
@@ -76,18 +80,25 @@ export function CourseBookmarkButton({
   });
 
   return (
-    <button
-      type="button"
-      onClick={() => toggle.mutate()}
-      disabled={toggle.isPending}
-      aria-pressed={saved}
-      title={saved ? 'Remove bookmark' : 'Bookmark this course'}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold ${
-        saved ? 'bg-[#11183C] text-[#ADFF2F]' : 'bg-[#F6FDE8] text-black'
-      }`}
-    >
-      <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-[#ADFF2F]' : ''}`} />
-      {saved ? 'Saved' : 'Bookmark'}
-    </button>
+    <span className="inline-flex flex-col items-end gap-1">
+      <button
+        type="button"
+        onClick={() => toggle.mutate()}
+        disabled={toggle.isPending}
+        aria-pressed={saved}
+        title={saved ? 'Remove bookmark' : 'Bookmark this course'}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold ${
+          saved ? 'bg-[#11183C] text-[#ADFF2F]' : 'bg-[#F6FDE8] text-black'
+        }`}
+      >
+        <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-[#ADFF2F]' : ''}`} />
+        {saved ? 'Saved' : 'Bookmark'}
+      </button>
+      {toggle.isError && (
+        <span className="max-w-36 text-right text-[10px] font-bold text-red-600">
+          {toggle.error instanceof Error ? toggle.error.message : 'Could not update this bookmark.'}
+        </span>
+      )}
+    </span>
   );
 }

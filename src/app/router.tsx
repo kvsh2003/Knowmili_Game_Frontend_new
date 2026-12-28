@@ -1,9 +1,17 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Suspense, lazy, type ReactNode } from 'react';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import { StudentLayout } from '@/layouts/StudentLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
+import {
+  TeacherDashboardSubrouteRedirect,
+  TeacherLayout,
+  TeacherRootGate,
+} from '@/layouts/TeacherLayout';
 import { StudentHomePage } from '@/features/student-dashboard/StudentHomePage';
 import { CoursesPage } from '@/features/courses/CoursesPage';
+import { ExploreCatalogPage } from '@/features/explore/ExploreCatalogPage';
+import { SearchResultsPage } from '@/features/explore/SearchResultsPage';
 import { CourseBuyPage } from '@/features/courses/CourseBuyPage';
 import { DynamicCategoryPage } from '@/features/courses/DynamicCategoryPage';
 import { StudentExamPage } from '@/features/courses/StudentExamPage';
@@ -18,10 +26,198 @@ import { StudentVocabularyBankPage } from '@/features/student-dashboard/StudentV
 import { StudentKanjiBankPage } from '@/features/student-dashboard/StudentKanjiBankPage';
 import { StudentLeaderboardsPage } from '@/features/student-dashboard/StudentLeaderboardsPage';
 import { UserSettingsPage } from '@/features/student-dashboard/UserSettingsPage';
-import { TeacherDashboardPage } from '@/features/teacher-dashboard/TeacherDashboardPage';
+import { AdminQuestionsPage } from '@/features/admin-questions/AdminQuestionsPage';
+import { AdminQuestionBuilderPage } from '@/features/admin-questions/AdminQuestionBuilderPage';
+
+const TeacherOverviewPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherOverviewPage').then((m) => ({
+    default: m.TeacherOverviewPage,
+  })),
+);
+const TeacherSubjectSetupPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherSubjectSetupPage').then((m) => ({
+    default: m.TeacherSubjectSetupPage,
+  })),
+);
+const TeacherOnboardingPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherOnboardingPage').then((m) => ({
+    default: m.TeacherOnboardingPage,
+  })),
+);
+const TeacherHireRequestsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherWorkspaceCatalogPages').then((m) => ({
+    default: m.TeacherHireRequestsPage,
+  })),
+);
+const TeacherCoursesPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherWorkspaceCatalogPages').then((m) => ({
+    default: m.TeacherCoursesPage,
+  })),
+);
+const TeacherPackagesPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherPackagesPage').then((m) => ({
+    default: m.TeacherPackagesPage,
+  })),
+);
+const TeacherStudentsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherStudentsAndWorkspacePage').then((m) => ({
+    default: m.TeacherStudentsPage,
+  })),
+);
+const IndividualStudentWorkspacePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherStudentsAndWorkspacePage').then((m) => ({
+    default: m.IndividualStudentWorkspacePage,
+  })),
+);
+const TeacherLearningPlansPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherPlansClassesCalendarPages').then((m) => ({
+    default: m.TeacherLearningPlansPage,
+  })),
+);
+const TeacherLiveClassesPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherClassManagementPage').then((m) => ({
+    default: m.TeacherClassManagementPage,
+  })),
+);
+const TeacherCalendarPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherCalendarPage').then((m) => ({
+    default: m.TeacherCalendarPage,
+  })),
+);
+const TeacherAssignmentsPage = lazy(() =>
+  import(
+    '@/features/teacher-ecosystem/pages/TeacherAssignmentsMaterialsQuestionExamsPages'
+  ).then((m) => ({ default: m.TeacherAssignmentsPage })),
+);
+const TeacherStudyMaterialsPage = lazy(() =>
+  import(
+    '@/features/teacher-ecosystem/pages/TeacherAssignmentsMaterialsQuestionExamsPages'
+  ).then((m) => ({ default: m.TeacherStudyMaterialsPage })),
+);
+const TeacherAboutMePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAboutMePage').then((m) => ({
+    default: m.TeacherAboutMePage,
+  })),
+);
+const TeacherQuestionBankPage = lazy(() =>
+  import(
+    '@/features/teacher-ecosystem/pages/TeacherAssignmentsMaterialsQuestionExamsPages'
+  ).then((m) => ({ default: m.TeacherQuestionBankPage })),
+);
+const TeacherExamsPage = lazy(() =>
+  import(
+    '@/features/teacher-ecosystem/pages/TeacherAssignmentsMaterialsQuestionExamsPages'
+  ).then((m) => ({ default: m.TeacherExamsPage })),
+);
+const TeacherTheoryLibraryPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherTheoryLibraryPage').then((m) => ({
+    default: m.TeacherTheoryLibraryPage,
+  })),
+);
+const TeacherFullExamManagementPage = lazy(() =>
+  import('@/features/admin-courses/AdminPublicExamManagementPage').then((m) => ({
+    default: function TeacherFullExamManagementPage() {
+      return <m.AdminPublicExamManagementPage variant="teacher" />;
+    },
+  })),
+);
+const TeacherAnalyticsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherAnalyticsPage,
+  })),
+);
+const TeacherProgressReportsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherProgressReportsPage,
+  })),
+);
+const TeacherAiAssistantPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherAiAssistantPage,
+  })),
+);
+const TeacherMessagesPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherMessagesPage,
+  })),
+);
+const TeacherAnnouncementsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherAnnouncementsPage,
+  })),
+);
+const TeacherNotificationsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherAnalyticsAiCommsPages').then((m) => ({
+    default: m.TeacherNotificationsPage,
+  })),
+);
+const TeacherFinancePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherBusinessAndAccountPages').then((m) => ({
+    default: m.TeacherFinancePage,
+  })),
+);
+const TeacherReviewsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherBusinessAndAccountPages').then((m) => ({
+    default: m.TeacherReviewsPage,
+  })),
+);
+const TeacherAccountPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherBusinessAndAccountPages').then((m) => ({
+    default: m.TeacherAccountPage,
+  })),
+);
+const TeacherMarketplacePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/StudentMarketplaceAndGuidedPages').then((m) => ({
+    default: m.TeacherMarketplacePage,
+  })),
+);
+const PublicTeacherProfilePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/PublicTeacherProfilePage').then((m) => ({
+    default: m.PublicTeacherProfilePage,
+  })),
+);
+const TeacherHireCheckoutPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/TeacherHireCheckoutPage').then((m) => ({
+    default: m.TeacherHireCheckoutPage,
+  })),
+);
+const StudentMyTeachersPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/StudentMarketplaceAndGuidedPages').then((m) => ({
+    default: m.StudentMyTeachersPage,
+  })),
+);
+const StudentPersonalWorkspacePage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/StudentMarketplaceAndGuidedPages').then((m) => ({
+    default: m.StudentPersonalWorkspacePage,
+  })),
+);
+const AdminTeacherOperationsPage = lazy(() =>
+  import('@/features/teacher-ecosystem/pages/AdminTeacherOperationsPage').then((m) => ({
+    default: m.AdminTeacherOperationsPage,
+  })),
+);
+const AllTeachersPage = lazy(() =>
+  import('@/features/business/AllTeachersPage').then((m) => ({
+    default: m.AllTeachersPage,
+  })),
+);
+
+function LazyRoute({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6">
+          <div className="h-48 animate-pulse rounded-3xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 import { PlayRouteResolver } from '@/features/courses/PlayRouteResolver';
-import { LearningGuidePage } from '@/features/learning-guide/LearningGuidePage';
 import { GamifiedGuideDashboardPage } from '@/features/learning-guide/GamifiedGuideDashboardPage';
+import { StudentSkipExamPage } from '@/features/learning-guide/StudentSkipExamPage';
 import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
 import {
   AdminContentAnalyticsPage,
@@ -50,7 +246,9 @@ import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseC
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
 import { AdminCourseDurationPage } from '@/features/admin-courses/AdminCourseDurationPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
-import { AdminCourseTheoryManagementPage } from '@/features/admin-courses/AdminCourseTheoryManagementPage';
+import { AdminCourseContentManagementPage } from '@/features/admin-courses/AdminCourseContentManagementPage';
+import { AdminExploreMenuPage } from '@/features/admin-courses/AdminExploreMenuPage';
+import { AdminPublicExamManagementPage } from '@/features/admin-courses/AdminPublicExamManagementPage';
 import { AdminAllLearningPathsPage } from '@/features/admin-learning-paths/AdminAllLearningPathsPage';
 import { AdminCreateLearningPathPage } from '@/features/admin-learning-paths/AdminCreateLearningPathPage';
 import { AdminLearningPathOrganizerPage } from '@/features/admin-learning-paths/AdminLearningPathOrganizerPage';
@@ -71,7 +269,6 @@ import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudi
 import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
 import { AdminShopPage } from '@/features/admin-game-studio/AdminShopPage';
 import { AdminSubscriptionPlansPage } from '@/features/admin-game-studio/AdminSubscriptionPlansPage';
-import { StudentPricingPage } from '@/features/subscriptions/StudentPricingPage';
 import { StudentShopPage } from '@/features/student-dashboard/StudentShopPage';
 import { UserStreakCalendarPage } from '@/features/student-dashboard/UserStreakCalendarPage';
 import { KnowmiliBusinessPage } from '@/features/business/KnowmiliBusinessPage';
@@ -92,12 +289,62 @@ export const router = createBrowserRouter([
       { index: true, element: <StudentHomePage /> },
       { path: 'courses', element: <CoursesPage /> },
       { path: ':userId/courses', element: <CoursesPage /> },
-      { path: 'learning-guide', element: <LearningGuidePage /> },
-      { path: ':userId/learning-guide', element: <LearningGuidePage /> },
+      { path: 'explore', element: <ExploreCatalogPage /> },
+      { path: 'explore/*', element: <ExploreCatalogPage /> },
+      { path: ':userId/explore', element: <ExploreCatalogPage /> },
+      { path: ':userId/explore/*', element: <ExploreCatalogPage /> },
+      { path: 'search', element: <SearchResultsPage /> },
+      { path: ':userId/search', element: <SearchResultsPage /> },
+      {
+        path: 'teachers',
+        element: (
+          <LazyRoute>
+            <TeacherMarketplacePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teachers/:teacherId',
+        element: (
+          <LazyRoute>
+            <PublicTeacherProfilePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teachers/:teacherId/hire',
+        element: (
+          <LazyRoute>
+            <TeacherHireCheckoutPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: ':userId/teachers/:teacherId',
+        element: (
+          <LazyRoute>
+            <PublicTeacherProfilePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: ':userId/teachers/:teacherId/hire',
+        element: (
+          <LazyRoute>
+            <TeacherHireCheckoutPage />
+          </LazyRoute>
+        ),
+      },
+      { path: 'learning-guide', element: <Navigate to="/" replace /> },
+      { path: ':userId/learning-guide', element: <Navigate to="/" replace /> },
       { path: 'theory', element: <StudentTheoryLibraryPage /> },
       { path: ':userId/theory', element: <StudentTheoryLibraryPage /> },
       { path: 'exam/:subCategoryId', element: <StudentExamPage /> },
       { path: ':userId/exam/:subCategoryId', element: <StudentExamPage /> },
+      {
+        path: ':userId/learning-path/skip/:subCategoryId/:nodeId',
+        element: <StudentSkipExamPage />,
+      },
       { path: 'foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
       { path: ':userId/foundation/alphabet/:practiceId', element: <StudentAlphabetPracticePage /> },
       {
@@ -126,6 +373,23 @@ export const router = createBrowserRouter([
       },
       { path: 'pricing', element: <PublicPricingPage /> },
       { path: 'knowmili-business', element: <KnowmiliBusinessPage /> },
+      { path: ':userId/knowmili-business', element: <KnowmiliBusinessPage /> },
+      {
+        path: 'all-teachers',
+        element: (
+          <LazyRoute>
+            <AllTeachersPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: ':userId/all-teachers',
+        element: (
+          <LazyRoute>
+            <AllTeachersPage />
+          </LazyRoute>
+        ),
+      },
       { path: 'buy-course/:subCategoryId', element: <CourseBuyPage /> },
       { path: ':userId/buy-course/:subCategoryId', element: <CourseBuyPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
@@ -136,8 +400,298 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    path: '/teacher',
+    element: <TeacherRootGate />,
+  },
+  {
     path: '/teacher/dashboard',
-    element: <TeacherDashboardPage />,
+    element: <TeacherRootGate />,
+  },
+  {
+    path: '/teacher/:teacherId/subject-setup',
+    element: (
+      <LazyRoute>
+        <TeacherSubjectSetupPage />
+      </LazyRoute>
+    ),
+  },
+  {
+    path: '/teacher/:teacherId',
+    element: <TeacherLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <LazyRoute>
+            <TeacherOverviewPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'dashboard',
+        element: <TeacherDashboardSubrouteRedirect />,
+      },
+      {
+        path: 'about-me',
+        element: (
+          <LazyRoute>
+            <TeacherAboutMePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'onboarding',
+        element: (
+          <LazyRoute>
+            <TeacherOnboardingPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'students',
+        element: (
+          <LazyRoute>
+            <TeacherStudentsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'students/:contractId',
+        element: (
+          <LazyRoute>
+            <IndividualStudentWorkspacePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'hire-requests',
+        element: (
+          <LazyRoute>
+            <TeacherHireRequestsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'courses',
+        element: (
+          <LazyRoute>
+            <TeacherCoursesPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'packages',
+        element: (
+          <LazyRoute>
+            <TeacherPackagesPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'learning-plans',
+        element: (
+          <LazyRoute>
+            <TeacherLearningPlansPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'live-classes',
+        element: (
+          <LazyRoute>
+            <TeacherLiveClassesPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'calendar',
+        element: (
+          <LazyRoute>
+            <TeacherCalendarPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'assignments',
+        element: (
+          <LazyRoute>
+            <TeacherAssignmentsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'materials',
+        element: (
+          <LazyRoute>
+            <TeacherStudyMaterialsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'question-bank',
+        element: (
+          <LazyRoute>
+            <TeacherQuestionBankPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'ai-assistant',
+        element: (
+          <LazyRoute>
+            <TeacherAiAssistantPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams',
+        element: (
+          <LazyRoute>
+            <TeacherFullExamManagementPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams/:paperType',
+        element: (
+          <LazyRoute>
+            <TeacherFullExamManagementPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'theory',
+        element: (
+          <LazyRoute>
+            <TeacherTheoryLibraryPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exam-results',
+        element: (
+          <LazyRoute>
+            <TeacherExamsPage mode="results" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'analytics',
+        element: (
+          <LazyRoute>
+            <TeacherAnalyticsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'reports',
+        element: (
+          <LazyRoute>
+            <TeacherProgressReportsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'messages',
+        element: (
+          <LazyRoute>
+            <TeacherMessagesPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'announcements',
+        element: (
+          <LazyRoute>
+            <TeacherAnnouncementsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'notifications',
+        element: (
+          <LazyRoute>
+            <TeacherNotificationsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'earnings',
+        element: (
+          <LazyRoute>
+            <TeacherFinancePage section="earnings" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'transactions',
+        element: (
+          <LazyRoute>
+            <TeacherFinancePage section="transactions" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'withdrawals',
+        element: (
+          <LazyRoute>
+            <TeacherFinancePage section="withdrawals" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'reviews',
+        element: (
+          <LazyRoute>
+            <TeacherReviewsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'profile',
+        element: (
+          <LazyRoute>
+            <TeacherAccountPage tab="profile" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'availability',
+        element: (
+          <LazyRoute>
+            <TeacherAccountPage tab="availability" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'verification',
+        element: (
+          <LazyRoute>
+            <TeacherAccountPage tab="verification" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'settings',
+        element: (
+          <LazyRoute>
+            <TeacherAccountPage tab="settings" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'help',
+        element: (
+          <LazyRoute>
+            <TeacherAccountPage tab="help" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: '*',
+        element: <TeacherDashboardSubrouteRedirect />,
+      },
+    ],
   },
   {
     path: '/dashboard',
@@ -150,6 +704,30 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <UserDashboardPage /> },
       { path: 'courses', element: <UserDashboardSectionPage section="courses" /> },
+      {
+        path: 'find-teacher',
+        element: (
+          <LazyRoute>
+            <TeacherMarketplacePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'my-teachers',
+        element: (
+          <LazyRoute>
+            <StudentMyTeachersPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'my-teachers/:contractId',
+        element: (
+          <LazyRoute>
+            <StudentPersonalWorkspacePage />
+          </LazyRoute>
+        ),
+      },
       { path: 'practice', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'guide', element: <GamifiedGuideDashboardPage /> },
       { path: 'theory', element: <StudentTheoryLibraryPage /> },
@@ -159,7 +737,7 @@ export const router = createBrowserRouter([
       { path: 'leaderboards', element: <StudentLeaderboardsPage /> },
       { path: 'progress', element: <UserDashboardSectionPage section="progress" /> },
       { path: 'bookmarks', element: <UserDashboardSectionPage section="bookmarks" /> },
-      { path: 'plans', element: <StudentPricingPage /> },
+      { path: 'plans', element: <Navigate to=".." replace /> },
       { path: 'shop', element: <StudentShopPage /> },
       { path: 'settings', element: <UserSettingsPage /> },
       { path: 'help', element: <UserDashboardSectionPage section="help" /> },
@@ -167,8 +745,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/guide',
-    element: <DashboardLayout />,
-    children: [{ index: true, element: <LearningGuidePage /> }],
+    element: <Navigate to="/" replace />,
   },
   {
     path: '/play/:lessonId',
@@ -212,7 +789,16 @@ export const router = createBrowserRouter([
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
       { path: 'course-duration-management', element: <AdminCourseDurationPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
-      { path: 'theory-management', element: <AdminCourseTheoryManagementPage /> },
+      { path: 'course-content-management', element: <AdminCourseContentManagementPage /> },
+      { path: 'explore-menu', element: <AdminExploreMenuPage /> },
+      { path: 'public-exam-management', element: <AdminPublicExamManagementPage /> },
+      { path: 'public-exam-management/:examKind', element: <AdminPublicExamManagementPage /> },
+      {
+        path: 'public-exam-management/:examKind/:paperType',
+        element: <AdminPublicExamManagementPage />,
+      },
+      { path: 'theory-management', element: <Navigate to="/admin/all-theory" replace /> },
+      { path: 'course-theory-management', element: <Navigate to="/admin/all-theory" replace /> },
 
       // Academic Management — Learning Path Builder
       { path: 'all-learning-paths', element: <AdminAllLearningPathsPage /> },
@@ -224,7 +810,7 @@ export const router = createBrowserRouter([
       { path: 'all-theory', element: <AdminTheoryPage /> },
       { path: 'theory', element: <AdminTheoryPage /> },
       { path: 'theory/create', element: <AdminTheoryEditorPage /> },
-      { path: 'learning-guide', element: <LearningGuidePage /> },
+      { path: 'learning-guide', element: <Navigate to="/admin/all-learning-paths" replace /> },
 
       // Content Management — Knowledge Bank
       { path: 'vocabulary-bank', element: <AdminVocabularyBankPage /> },
@@ -392,12 +978,63 @@ export const router = createBrowserRouter([
         ),
       },
 
-      // User Management
+      // User Management & Teacher Marketplace Operations
       { path: 'all-students', element: <AdminStudentsPage /> },
+      { path: 'students', element: <AdminStudentsPage /> },
+      { path: 'questions', element: <AdminQuestionsPage /> },
+      { path: 'questions/create', element: <AdminQuestionBuilderPage /> },
       { path: 'enrollments-progress', element: <AdminEnrollmentsPage /> },
       { path: 'administrators-creators', element: <AdminStaffPage /> },
       { path: 'staff-invitations', element: <AdminStaffInvitationsPage /> },
       { path: 'roles-permissions', element: <AdminRolesPermissionsPage /> },
+      {
+        path: 'teacher-verifications',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="verifications" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teaching-contracts',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="contracts" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teacher-finances',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="finances" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teacher-payouts',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="payouts" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teacher-moderation',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="moderation" />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'teacher-audit-logs',
+        element: (
+          <LazyRoute>
+            <AdminTeacherOperationsPage initialTab="audit" />
+          </LazyRoute>
+        ),
+      },
 
       // Website Management
       {

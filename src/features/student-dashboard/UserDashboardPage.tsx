@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   Bell,
@@ -10,14 +10,19 @@ import {
   CalendarDays,
   Flame,
   Gamepad2,
+  MessageSquare,
   Pin,
   Plus,
+  ShieldCheck,
   Snowflake,
   Sparkles,
   Target,
   Trophy,
+  UserCheck,
+  Video,
   X,
 } from 'lucide-react';
+import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
 import { PlacementAd } from '@/features/marketing/marketingShared';
 import { env } from '@/config/env';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
@@ -33,9 +38,16 @@ import { useAuthStore } from '@/stores/auth.store';
 
 interface StartedCourseItem {
   id: string;
-  title: string;
-  progressPercent?: number;
-  category?: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
+  lastLevelNumber: number;
+  totalLevels: number;
+  completedLevelNumbers?: number[];
+  levelProgress?: Array<{
+    levelNumber: number;
+    questionCount: number;
+    questionsDone: number;
+  }>;
 }
 
 interface ProfileData {
@@ -46,9 +58,57 @@ interface ProfileData {
 
 export function UserDashboardPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const uid = user?.id ?? 'user';
   const firstName = (user?.displayName ?? 'John Doe').split(' ')[0] || 'Learner';
+
+  const { data: guidedFeed } = useQuery({
+    queryKey: ['eco-student-feed', uid],
+    enabled: Boolean(user?.id && accessToken),
+    queryFn: async () => {
+      try {
+        return await ecoFetch<{
+          hasActiveTeacher: boolean;
+          unreadMessagesCount: number;
+          activeContracts: Array<{
+            id: string;
+            courseTitle: string;
+            teacher: { fullName: string } | null;
+          }>;
+          todaysTasks: Array<{
+            id: string;
+            title: string;
+            courseTitle: string;
+            taskType: string;
+            status: string;
+          }>;
+          upcomingClasses: Array<{
+            id: string;
+            title: string;
+            courseTitle: string;
+            startTimeUtc: string;
+            meetingLink: string;
+          }>;
+          pendingHomeworkCount: number;
+        }>('/teacher-ecosystem/student/dashboard-feed');
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const completeAssignedTaskMutation = useMutation({
+    mutationFn: (vars: { id: string; done: boolean }) =>
+      ecoFetch(`/teacher-ecosystem/student/tasks/${vars.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: vars.done ? 'COMPLETED' : 'PENDING' }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['eco-student-feed', uid] });
+    },
+  });
 
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [economyModalOpen, setEconomyModalOpen] = useState(false);
@@ -74,10 +134,11 @@ export function UserDashboardPage() {
     queryKey: ['started-courses', uid],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const res = await fetch(`${env.VITE_API_BASE_URL}/courses/started?userId=${uid}`);
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(uid)}`,
+      );
       if (!res.ok) return [];
-      const data = (await res.json()) as { items?: StartedCourseItem[] } | StartedCourseItem[];
-      return Array.isArray(data) ? data : (data.items ?? []);
+      return (await res.json()) as StartedCourseItem[];
     },
   });
 
@@ -192,6 +253,137 @@ export function UserDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Personal Teacher & Guided Learning Strip */}
+      {guidedFeed?.hasActiveTeacher ? (
+        <div className="rounded-2xl border border-lime-300 bg-[#F6FDE8] p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-2.5 py-0.5 text-[10px] font-black text-black">
+                <ShieldCheck className="h-3 w-3" />
+                PERSONAL TEACHER WORKSPACE
+              </span>
+              <h2 className="mt-1.5 text-base font-black text-black">
+                Today's Teacher-Assigned Guidance &amp; Live Classes
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {guidedFeed.unreadMessagesCount > 0 && (
+                <Link
+                  to={`/${uid}/dashboard/my-teachers/${guidedFeed.activeContracts[0]?.id ?? ''}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  {guidedFeed.unreadMessagesCount} Unread Teacher Message(s)
+                </Link>
+              )}
+              <Link
+                to={`/${uid}/dashboard/my-teachers`}
+                className="inline-flex items-center gap-1 rounded-full bg-black px-4 py-1.5 text-xs font-extrabold text-[#ADFF2F]"
+              >
+                My Teachers ({guidedFeed.activeContracts.length}) <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="rounded-2xl bg-white p-4">
+              <p className="text-xs font-extrabold text-black">Teacher-Assigned Study Tasks</p>
+              {guidedFeed.todaysTasks.length === 0 ? (
+                <p className="mt-2 text-xs text-neutral-500">
+                  All assigned teacher tasks are complete!
+                </p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {guidedFeed.todaysTasks.slice(0, 4).map((t) => {
+                    const isDone = t.status === 'COMPLETED';
+                    return (
+                      <div key={t.id} className="flex items-center justify-between text-xs">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            completeAssignedTaskMutation.mutate({ id: t.id, done: !isDone })
+                          }
+                          className="flex items-center gap-2 text-left font-bold"
+                        >
+                          <CheckCircle2
+                            className={`h-4 w-4 shrink-0 ${
+                              isDone ? 'text-emerald-500' : 'text-neutral-300'
+                            }`}
+                          />
+                          <span className={isDone ? 'line-through opacity-60' : ''}>
+                            {t.title} ({t.courseTitle})
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-white p-4">
+              <p className="text-xs font-extrabold text-black">Upcoming Live Classes &amp; Homework</p>
+              {guidedFeed.upcomingClasses.length === 0 ? (
+                <p className="mt-2 text-xs text-neutral-500">
+                  No upcoming live sessions scheduled right now.{' '}
+                  {guidedFeed.pendingHomeworkCount > 0 &&
+                    `${guidedFeed.pendingHomeworkCount} homework item(s) pending.`}
+                </p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {guidedFeed.upcomingClasses.slice(0, 3).map((cls) => (
+                    <div key={cls.id} className="flex items-center justify-between text-xs">
+                      <div>
+                        <p className="flex items-center gap-1 font-bold">
+                          <Video className="h-3.5 w-3.5 text-emerald-600" />
+                          {cls.title}
+                        </p>
+                        <p className="text-[10px] text-neutral-500">
+                          {new Date(cls.startTimeUtc).toLocaleString()}
+                        </p>
+                      </div>
+                      {cls.meetingLink && (
+                        <a
+                          href={cls.meetingLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-full bg-[#ADFF2F] px-3 py-1 text-[10px] font-black text-black"
+                        >
+                          Join
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200/80 bg-[#F6FDE8] px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+              <UserCheck className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-black">
+                Want 1-on-1 Exam Coaching Alongside Self-Study?
+              </p>
+              <p className="text-[11px] text-neutral-600">
+                Hire a verified personal teacher for JLPT, JFT-Basic, or SSW courses with daily
+                plans and live classes.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/${uid}/dashboard/find-teacher`}
+            className="rounded-full bg-black px-4 py-2 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+          >
+            Browse Verified Teachers →
+          </Link>
+        </div>
+      )}
 
       {/* Middle Bento Row */}
       <div className="grid gap-5 lg:grid-cols-12">
@@ -332,22 +524,39 @@ export function UserDashboardPage() {
 
           <div className="mt-4 space-y-3">
             {startedCourses.length > 0 ? (
-              startedCourses.slice(0, 2).map((course) => (
-                <div
-                  key={course.id}
-                  className="flex items-center justify-between rounded-xl  -neutral-100 bg-[#F6FDE8]/70 p-3.5"
-                >
-                  <div>
-                    <p className="text-xs font-extrabold text-black">{course.title}</p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">
-                      {course.category ?? targetTrack}
-                    </p>
+              startedCourses.slice(0, 2).map((course) => {
+                const currentLevel =
+                  course.levelProgress?.find((item) => item.levelNumber === course.lastLevelNumber) ??
+                  course.levelProgress?.[0];
+                const questionsDone = currentLevel?.questionsDone ?? 0;
+                const questionCount = currentLevel?.questionCount ?? 0;
+                const completedCount = course.completedLevelNumbers?.length ?? 0;
+                const totalLevels = Math.max(1, course.totalLevels ?? 1);
+                const progressPercent = Math.min(
+                  100,
+                  Math.round((completedCount / totalLevels) * 100),
+                );
+                return (
+                  <div
+                    key={course.subCategoryId || course.id}
+                    className="flex items-center justify-between rounded-xl  -neutral-100 bg-[#F6FDE8]/70 p-3.5"
+                  >
+                    <div>
+                      <p className="text-xs font-extrabold text-black">
+                        {course.subCategoryTitle || 'Course'}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-neutral-500">
+                        {questionCount > 0
+                          ? `Level ${currentLevel?.levelNumber ?? course.lastLevelNumber}: ${questionsDone} of ${questionCount} questions`
+                          : `${completedCount} of ${totalLevels} levels`}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#ADFF2F] px-2.5 py-1 text-[10px] font-extrabold text-black">
+                      {progressPercent}%
+                    </span>
                   </div>
-                  <span className="rounded-full bg-[#ADFF2F] px-2.5 py-1 text-[10px] font-extrabold text-black">
-                    {course.progressPercent ?? 0}%
-                  </span>
-                </div>
-              ))
+                );
+              })
             ) : (
               <div className="rounded-xl  -neutral-100 bg-[#F6FDE8]/70 p-4">
                 <p className="text-xs font-extrabold text-black">{targetTrack} Foundation</p>

@@ -27,7 +27,6 @@ import {
   DEFAULT_ICON_BY_NODE_TYPE,
   LearningPathNodeIcon,
   NODE_CONTENT_TYPE_OPTIONS,
-  NODE_ICON_OPTIONS,
   NODE_TYPE_OPTIONS,
   OFFSET_PRESETS,
   broadcastLearningPathUpdate,
@@ -35,10 +34,14 @@ import {
   resolveNodeIconKey,
   subscribeLearningPathUpdates,
   type LearningPathContentType,
+  skipNodeOffsetPx,
   type LearningPathNode,
   type LearningPathNodeType,
   type LearningPathRecord,
+  type LearningPathSkipNode,
 } from '@/features/learning-guide/learningPathShared';
+import { alphabetNodeIconKey } from '@/features/learning-guide/learningPathNodeIcons';
+import { NodeIconPicker } from '@/features/admin-learning-paths/NodeIconPicker';
 
 interface CourseCategoryOption {
   id: string;
@@ -70,6 +73,18 @@ interface TheoryCatalogOption {
   title: string;
   category: string;
   summary?: string;
+}
+
+interface SkipPaperOption {
+  id: string;
+  title: string;
+  examKind: string;
+  paperType: string;
+  passingScore: number;
+  durationMinutes: number;
+  xpReward: number;
+  status: string;
+  subCategoryId: string;
 }
 
 const EMPTY_NODE: Omit<LearningPathNode, 'id'> = {
@@ -249,9 +264,26 @@ export function AdminCreateLearningPathPage() {
 
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [draftNode, setDraftNode] = useState<Omit<LearningPathNode, 'id'>>(EMPTY_NODE);
+  const [skipEditorNodeId, setSkipEditorNodeId] = useState<string | null>(null);
+  const [skipPaperId, setSkipPaperId] = useState('');
+  const [skipTitle, setSkipTitle] = useState('Skip exam');
   const [insertAtStep, setInsertAtStep] = useState<number>(-1);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  const { data: skipPapers = [] } = useQuery<SkipPaperOption[]>({
+    queryKey: ['admin-public-exam-papers-for-path', subCategoryId],
+    enabled: Boolean(subCategoryId),
+    queryFn: async () => {
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/admin/public-exam-papers?subCategoryId=${encodeURIComponent(subCategoryId)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return [];
+      const list = (await res.json()) as SkipPaperOption[];
+      return list.filter((paper) => paper.status !== 'DRAFT');
+    },
+  });
 
   const hydratedKeyRef = useRef<string | null>(null);
 
@@ -502,7 +534,7 @@ export function AdminCreateLearningPathPage() {
         ...prev,
         contentType: 'alphabet',
         nodeType: 'alphabet',
-        nodeIcon: 'alphabet',
+        nodeIcon: alphabetNodeIconKey(firstAlpha?.scriptName, alphaName),
         alphabetPracticeId: firstAlpha?.id ?? '',
         alphabetPracticeTitle: firstAlpha?.scriptName || alphaName,
         alphabetSubTopicId: '',
@@ -642,7 +674,11 @@ export function AdminCreateLearningPathPage() {
 
     let next: LearningPathNode[];
     if (editingNodeId) {
-      next = nodes.map((n) => (n.id === editingNodeId ? { ...normalizedDraft, id: editingNodeId } : n));
+      next = nodes.map((n) =>
+        n.id === editingNodeId
+          ? { ...normalizedDraft, id: editingNodeId, skipNode: n.skipNode }
+          : n,
+      );
     } else {
       const createdNode: LearningPathNode = { ...normalizedDraft, id: `node-${Date.now()}` };
       if (insertAtStep >= 0 && insertAtStep <= nodes.length) {
@@ -685,19 +721,77 @@ export function AdminCreateLearningPathPage() {
     });
   };
 
+  const openSkipEditor = (node: LearningPathNode) => {
+    setSkipEditorNodeId(node.id);
+    setSkipPaperId(node.skipNode?.paperId ?? '');
+    setSkipTitle(node.skipNode?.title || `Skip ${node.title}`);
+    setSaveError(null);
+  };
+
+  const saveSkipNode = () => {
+    if (!skipEditorNodeId) return;
+    const paper = skipPapers.find((item) => item.id === skipPaperId);
+    if (!paper) {
+      setSaveError('Select a published exam paper for this skip node.');
+      return;
+    }
+    const host = nodes.find((node) => node.id === skipEditorNodeId);
+    if (!host) return;
+    const skipNode: LearningPathSkipNode = {
+      id: host.skipNode?.id || `skip-${host.id}`,
+      title: skipTitle.trim() || `Skip ${host.title}`,
+      paperId: paper.id,
+      paperTitle: paper.title,
+      examKind: paper.examKind,
+      paperType: paper.paperType,
+      passingScore: paper.passingScore || 60,
+      durationMinutes: paper.durationMinutes || 30,
+      xp: paper.xpReward || 15,
+      nodeColor: '#F59E0B',
+      nodeIcon: 'target',
+      offsetPx: skipNodeOffsetPx(host.offsetPx ?? 0),
+    };
+    setNodes((current) =>
+      current.map((node) => (node.id === skipEditorNodeId ? { ...node, skipNode } : node)),
+    );
+    setSkipEditorNodeId(null);
+    setSavedNotice(`Skip node added beside ${host.title}. Save the learning path to publish it.`);
+  };
+
+  const removeSkipNode = (nodeId: string) => {
+    setNodes((current) =>
+      current.map((node) => (node.id === nodeId ? { ...node, skipNode: undefined } : node)),
+    );
+    if (skipEditorNodeId === nodeId) setSkipEditorNodeId(null);
+  };
+
   const moveNode = (idx: number, delta: -1 | 1) => {
-    const next = [...nodes];
     const target = idx + delta;
-    if (target < 0 || target >= next.length) return;
+    if (target < 0 || target >= nodes.length) return;
+    const slotOffsets = nodes.map((node) => node.offsetPx);
+    const next = [...nodes];
     const [item] = next.splice(idx, 1);
-    if (item) next.splice(target, 0, item);
-    setNodes(next);
+    if (!item) return;
+    next.splice(target, 0, item);
+    const moved = next.map((node, slot) => ({
+      ...node,
+      offsetPx: slotOffsets[slot] ?? 0,
+    }));
+    setNodes(moved);
+    if (editingNodeId) {
+      const editing = moved.find((node) => node.id === editingNodeId);
+      if (editing) {
+        setDraftNode((current) => ({ ...current, offsetPx: editing.offsetPx }));
+      }
+    }
   };
 
   const previewNodes = useMemo(() => {
     if (!editingNodeId || !draftNode.title.trim()) return nodes;
     const normalized = buildNormalizedNodePayload(draftNode);
-    return nodes.map((n) => (n.id === editingNodeId ? { ...normalized, id: editingNodeId } : n));
+    return nodes.map((n) =>
+      n.id === editingNodeId ? { ...normalized, id: editingNodeId, skipNode: n.skipNode } : n,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     alphabetPractices,
@@ -728,6 +822,7 @@ export function AdminCreateLearningPathPage() {
         const committed = {
           ...buildNormalizedNodePayload(draftNode),
           id: editingNodeId,
+          skipNode: nodes.find((n) => n.id === editingNodeId)?.skipNode,
         };
         nodesToSave = nodes.map((n) => (n.id === editingNodeId ? committed : n));
       } else if (!editingNodeId && draftNode.title.trim() && !validateDraftLinkage(draftNode)) {
@@ -1256,6 +1351,7 @@ export function AdminCreateLearningPathPage() {
                           title: label || prev.title,
                           xp: chosen?.xpReward ?? prev.xp,
                           nodeColor: chosen?.accentColor || prev.nodeColor,
+                          nodeIcon: alphabetNodeIconKey(chosen?.scriptName, label),
                         }));
                       }}
                       className="h-9 w-full rounded-xl bg-white px-3 text-xs font-bold text-[#11183C] ring-1 ring-slate-200"
@@ -1391,7 +1487,7 @@ export function AdminCreateLearningPathPage() {
                   Select Theory Lesson *
                 </span>
                 <Link
-                  to="/admin/course-theory-management"
+                  to="/admin/all-theory"
                   className="text-[11px] font-extrabold text-[#0B5FFF] underline"
                 >
                   + Manage Theory
@@ -1518,31 +1614,10 @@ export function AdminCreateLearningPathPage() {
 
           <div>
             <label className="text-xs font-bold text-slate-700">Node Icon</label>
-            <div className="mt-1.5 grid grid-cols-7 gap-1.5">
-              {NODE_ICON_OPTIONS.map(({ key, label, Icon: PickerIcon, glyph }) => {
-                const selected = resolveNodeIconKey(draftNode.nodeType, draftNode.nodeIcon) === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDraftNode({ ...draftNode, nodeIcon: key })}
-                    title={label}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition ${
-                      selected
-                        ? 'bg-[#ADFF2F] text-[#000000]'
-                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {glyph ? (
-                      <span className="text-sm font-extrabold leading-4">{glyph}</span>
-                    ) : (
-                      PickerIcon && <PickerIcon className="h-4 w-4" />
-                    )}
-                    <span className="max-w-full truncate px-0.5">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <NodeIconPicker
+              value={resolveNodeIconKey(draftNode.nodeType, draftNode.nodeIcon)}
+              onChange={(key) => setDraftNode({ ...draftNode, nodeIcon: key })}
+            />
           </div>
 
           <div>
@@ -1683,6 +1758,59 @@ export function AdminCreateLearningPathPage() {
                     <span className="text-[10px] font-bold text-slate-400">
                       {formatNodeLinkSummary(node)} · +{node.xp} XP
                     </span>
+                    {node.skipNode?.paperId ? (
+                      <div
+                        className="mt-2 flex flex-col items-center gap-1"
+                        style={{
+                          transform: `translateX(${(node.skipNode.offsetPx ?? skipNodeOffsetPx(node.offsetPx ?? 0)) - (node.offsetPx ?? 0)}px)`,
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md"
+                            style={{ backgroundColor: node.skipNode.nodeColor || '#F59E0B' }}
+                          >
+                            <LearningPathNodeIcon
+                              nodeType="checkpoint"
+                              nodeIcon={node.skipNode.nodeIcon || 'target'}
+                              className="h-5 w-5 text-white"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => openSkipEditor(node)}
+                              className="rounded p-1 text-[#000000] hover:bg-[#F6FDE8]"
+                              aria-label="Edit skip node"
+                            >
+                              <Edit3 className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeSkipNode(node.id)}
+                              className="rounded p-1 text-[#EA596F] hover:bg-rose-50"
+                              aria-label="Delete skip node"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#11183C]">
+                          Skip: {node.skipNode.title}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {node.skipNode.paperTitle} · Pass {node.skipNode.passingScore}%
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openSkipEditor(node)}
+                        className="mt-1 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold text-[#0B5FFF] shadow-sm ring-1 ring-slate-200"
+                      >
+                        Add skip node
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -1690,6 +1818,79 @@ export function AdminCreateLearningPathPage() {
           )}
         </div>
       </div>
+
+      {skipEditorNodeId && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">Skip node</h2>
+                <p className="mt-1 text-xs font-semibold text-slate-500">
+                  Attach an exam paper. If the student reaches the pass mark, this step is skipped.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSkipEditorNodeId(null)}
+                className="rounded-xl bg-slate-100 p-2 text-slate-600"
+                aria-label="Close skip node"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <label className="mt-4 block">
+              <span className="text-xs font-bold text-slate-700">Skip node title</span>
+              <input
+                value={skipTitle}
+                onChange={(event) => setSkipTitle(event.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-semibold"
+              />
+            </label>
+            <label className="mt-3 block">
+              <span className="text-xs font-bold text-slate-700">Exam paper</span>
+              <select
+                value={skipPaperId}
+                onChange={(event) => setSkipPaperId(event.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+              >
+                <option value="">-- Select exam paper --</option>
+                {skipPapers.map((paper) => (
+                  <option key={paper.id} value={paper.id}>
+                    {paper.title} · Pass {paper.passingScore}%
+                  </option>
+                ))}
+              </select>
+            </label>
+            {skipPapers.length === 0 && (
+              <p className="mt-2 text-[11px] font-semibold text-slate-500">
+                No published exam papers for this course yet. Create one in Public Exam Management.
+              </p>
+            )}
+            {skipPaperId && (
+              <p className="mt-2 text-[11px] font-bold text-slate-600">
+                Pass mark:{' '}
+                {skipPapers.find((paper) => paper.id === skipPaperId)?.passingScore ?? 60}%
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSkipEditorNodeId(null)}
+                className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveSkipNode}
+                className="rounded-xl bg-[#0B5FFF] px-3 py-2 text-xs font-bold text-white"
+              >
+                Save skip node
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

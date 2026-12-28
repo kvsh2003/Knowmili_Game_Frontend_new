@@ -7,8 +7,10 @@ import {
   ArrowUp,
   BookOpen,
   CheckCircle2,
+  Code2,
   Columns,
   Copy,
+  Download,
   FolderPlus,
   Layers,
   Palette,
@@ -19,12 +21,15 @@ import {
   Sparkles,
   Table2,
   Trash2,
+  Upload,
   Volume2,
   Wand2,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { JsonFileFormatButton } from '@/components/admin/JsonFileFormatButton';
 import { env } from '@/config/env';
+import { VOCABULARY_JSON_FORMAT } from '@/features/admin-courses/adminJsonFileFormats';
 import {
   QUICK_TOPIC_PRESETS,
   WORD_TYPE_OPTIONS,
@@ -42,6 +47,12 @@ import {
   type VocabularySubTopicTable,
   type VocabularyTopicGroup,
 } from './vocabularyBankShared';
+import {
+  SAMPLE_VOCABULARY_JSON,
+  countWordsInImportedBank,
+  downloadSampleVocabularyJson,
+  parseVocabularyJson,
+} from './adminVocabularyJsonImport';
 
 interface CourseCategoryOption {
   id: string;
@@ -49,6 +60,16 @@ interface CourseCategoryOption {
   ctaLink?: string;
   countryCode?: string;
   accentColor?: string;
+  status?: string;
+}
+
+interface CountryOption {
+  id: string;
+  code: string;
+  name: string;
+  flagEmoji?: string;
+  status?: string;
+  displayOrder?: number;
 }
 
 interface CategoryPageOption {
@@ -80,6 +101,7 @@ function normalizeRoute(raw?: string): string {
 export function AdminVocabularyBankPage() {
   const queryClient = useQueryClient();
 
+  const [countryCode, setCountryCode] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [subCategoryId, setSubCategoryId] = useState('');
   const [bankId, setBankId] = useState('');
@@ -100,7 +122,28 @@ export function AdminVocabularyBankPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null,
   );
+  const [jsonCodeOpen, setJsonCodeOpen] = useState(false);
+  const [jsonCodeText, setJsonCodeText] = useState('');
+  const [jsonCodeErrors, setJsonCodeErrors] = useState<string[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importPending, setImportPending] = useState(false);
+  const [drivePath, setDrivePath] = useState('');
+  const [savedDrivePath, setSavedDrivePath] = useState('');
+  const [drivePathEditing, setDrivePathEditing] = useState(true);
+  const [jsonSaveFileName, setJsonSaveFileName] = useState('');
+  const [driveSavePending, setDriveSavePending] = useState(false);
   const initializedRef = useRef(false);
+
+  const { data: countries = [], isFetched: countriesFetched } = useQuery<CountryOption[]>({
+    queryKey: ['admin-countries'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/countries`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as CountryOption[];
+    },
+  });
 
   const { data: categories = [], isFetched: catsFetched } = useQuery<CourseCategoryOption[]>({
     queryKey: ['admin-course-categories'],
@@ -137,6 +180,34 @@ export function AdminVocabularyBankPage() {
     },
   });
 
+  const publishedCountries = useMemo(
+    () =>
+      countries
+        .filter((country) => String(country.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED')
+        .slice()
+        .sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name),
+        ),
+    [countries],
+  );
+
+  const publishedCategories = useMemo(
+    () =>
+      categories.filter(
+        (category) => String(category.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED',
+      ),
+    [categories],
+  );
+
+  const categoriesForCountry = useMemo(
+    () =>
+      publishedCategories.filter(
+        (category) =>
+          String(category.countryCode ?? 'JP').toUpperCase() === countryCode.toUpperCase(),
+      ),
+    [countryCode, publishedCategories],
+  );
+
   const getSubCategoriesForCategory = useMemo(() => {
     return (catId: string): Array<{ id: string; title: string }> => {
       const cat = categories.find((c) => c.id === catId);
@@ -169,6 +240,9 @@ export function AdminVocabularyBankPage() {
     setFeedback(null);
 
     const cat = categories.find((c) => c.id === nextCatId);
+    if (cat?.countryCode) {
+      setCountryCode(String(cat.countryCode).toUpperCase());
+    }
     const subs = getSubCategoriesForCategory(nextCatId);
     const sub = subs.find((s) => s.id === nextSubId);
     const matchedBank = banksList.find(
@@ -226,8 +300,9 @@ export function AdminVocabularyBankPage() {
   };
 
   useEffect(() => {
-    if (!catsFetched || !pagesFetched || !banksFetched || initializedRef.current) return;
-    if (categories.length === 0) return;
+    if (!countriesFetched || !catsFetched || !pagesFetched || !banksFetched || initializedRef.current) {
+      return;
+    }
 
     const firstSaved = savedBanks[0];
     if (firstSaved && categories.some((c) => c.id === firstSaved.categoryId)) {
@@ -236,16 +311,35 @@ export function AdminVocabularyBankPage() {
       return;
     }
 
-    const firstCat = categories[0];
-    if (firstCat) {
-      const subs = getSubCategoriesForCategory(firstCat.id);
-      hydrateScope(firstCat.id, subs[0]?.id ?? '', savedBanks);
-      initializedRef.current = true;
-    }
+    initializedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [banksFetched, categories, catsFetched, getSubCategoriesForCategory, pagesFetched, savedBanks]);
+  }, [
+    banksFetched,
+    categories,
+    catsFetched,
+    countriesFetched,
+    getSubCategoriesForCategory,
+    pagesFetched,
+    savedBanks,
+  ]);
 
-  const selectedCategoryObj = categories.find((c) => c.id === categoryId) ?? null;
+  useEffect(() => {
+    void fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { drivePath?: string };
+        const nextPath = String(data.drivePath ?? '').trim();
+        setSavedDrivePath(nextPath);
+        setDrivePath(nextPath);
+        setDrivePathEditing(!nextPath);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const selectedCategoryObj =
+    categoriesForCountry.find((c) => c.id === categoryId) ??
+    publishedCategories.find((c) => c.id === categoryId) ??
+    null;
   const subCategoriesForSelected = useMemo(
     () => (categoryId ? getSubCategoriesForCategory(categoryId) : []),
     [categoryId, getSubCategoriesForCategory],
@@ -484,8 +578,213 @@ export function AdminVocabularyBankPage() {
     [topics],
   );
 
+  const formatJsonForView = (text: string) => {
+    try {
+      return JSON.stringify(JSON.parse(text) as unknown, null, 2);
+    } catch {
+      return text;
+    }
+  };
+
+  const persistDrivePath = async (nextPath: string) => {
+    const trimmed = nextPath.trim();
+    if (trimmed.length < 3) {
+      setFeedback({ type: 'error', text: 'Please enter a Google Drive path.' });
+      return false;
+    }
+    setDriveSavePending(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drivePath: trimmed }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the Google Drive path.');
+      }
+      const data = (await res.json()) as { drivePath?: string };
+      const stored = String(data.drivePath ?? trimmed).trim();
+      setSavedDrivePath(stored);
+      setDrivePath(stored);
+      setDrivePathEditing(false);
+      setFeedback({
+        type: 'success',
+        text: 'Google Drive path saved. You do not need to enter it again unless you want to change it.',
+      });
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not save the Google Drive path.',
+      });
+      return false;
+    } finally {
+      setDriveSavePending(false);
+    }
+  };
+
+  const saveImportedJsonToDrive = async (text: string, sourceLabel: string) => {
+    const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
+    const fileName =
+      jsonSaveFileName.trim() ||
+      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'vocabulary'}.json`);
+    if (!nextPath) {
+      return ' Add a Google Drive path to save this JSON file.';
+    }
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(fileName);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive/save-file`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          drivePath: nextPath,
+          fileName,
+          jsonText: text,
+        }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the JSON file to Google Drive.');
+      }
+      const data = (await res.json()) as { fileName?: string; drivePath?: string };
+      if (data.drivePath) {
+        setSavedDrivePath(data.drivePath);
+        setDrivePath(data.drivePath);
+        setDrivePathEditing(false);
+      }
+      return ` JSON saved as ${data.fileName ?? fileName}.`;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Vocabulary was imported, but the JSON file could not be saved to Google Drive.',
+      });
+      return ' JSON file was not saved to Google Drive.';
+    }
+  };
+
+  const applyImportedVocabularyJson = async (text: string, sourceLabel: string) => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return false;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return false;
+    }
+    setImportFileName(sourceLabel);
+    setJsonCodeErrors([]);
+    setImportPending(true);
+    try {
+      const parsed = parseVocabularyJson(text);
+      if (!parsed.bank || parsed.errors.length > 0) {
+        setJsonCodeErrors(parsed.errors);
+        setFeedback({
+          type: 'error',
+          text: parsed.errors[0] || 'JSON import failed. Fix the JSON and try again.',
+        });
+        return false;
+      }
+
+      const imported = parsed.bank;
+      const nextTitle =
+        imported.title ||
+        title.trim() ||
+        (selectedSubCategoryObj
+          ? `${selectedSubCategoryObj.title} — Vocabulary Master Bank`
+          : `${selectedCategoryObj?.title ?? 'Course'} — Vocabulary Bank`);
+      const nextDescription = imported.description || description;
+      const nextLocale = imported.ttsLocale || ttsLocale || 'ja-JP';
+      const nextStatus = imported.status ?? 'DRAFT';
+      const wordCount = countWordsInImportedBank(imported);
+
+      setTitle(nextTitle);
+      setDescription(nextDescription);
+      setTtsLocale(nextLocale);
+      setStatus(nextStatus);
+      setTopics(imported.topics);
+      setActiveTopicId(imported.topics[0]?.id ?? '');
+
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/vocabulary-banks`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: bankId || undefined,
+          categoryId,
+          categoryTitle: selectedCategoryObj?.title ?? '',
+          subCategoryId,
+          subCategoryTitle: selectedSubCategoryObj?.title ?? '',
+          title: nextTitle,
+          description: nextDescription,
+          ttsLocale: nextLocale,
+          accentColor: imported.topics[0]?.accentColor || '#0B5FFF',
+          topics: imported.topics,
+          status: nextStatus,
+        }),
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(errText || 'Failed to save the imported vocabulary bank');
+      }
+      const saved = (await res.json()) as VocabularyBankRecord;
+      setBankId(saved.id);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-vocabulary-banks'] }),
+        queryClient.invalidateQueries({ queryKey: ['catalog-vocabulary-banks'] }),
+      ]);
+      broadcastVocabularyUpdate();
+      const driveNotice = await saveImportedJsonToDrive(text, sourceLabel);
+      setFeedback({
+        type: 'success',
+        text: `Imported "${saved.title}" from ${sourceLabel} (${imported.topics.length} topics, ${wordCount} words).${driveNotice}`,
+      });
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'JSON import failed.',
+      });
+      return false;
+    } finally {
+      setImportPending(false);
+    }
+  };
+
+  const handleImportVocabularyFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
+    const text = await file.text();
+    setJsonCodeText(formatJsonForView(text));
+    setJsonCodeOpen(true);
+    await applyImportedVocabularyJson(text, file.name);
+  };
+
+  const openJsonCodeModal = () => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return;
+    }
+    setJsonCodeErrors([]);
+    setJsonCodeOpen(true);
+  };
+
+  const handleRunJsonCode = async () => {
+    const ok = await applyImportedVocabularyJson(jsonCodeText, 'JSON code');
+    if (ok) setJsonCodeOpen(false);
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (!countryCode) {
+        throw new Error('Please select a Country first.');
+      }
       if (!categoryId) {
         throw new Error('Please select a Course Category first.');
       }
@@ -581,9 +880,9 @@ export function AdminVocabularyBankPage() {
             Advanced Course Vocabulary Bank Studio
           </h1>
           <p className="text-xs text-slate-500">
-            Select Course Category &amp; Sub-Category, organize Topics (Nouns, Verbs, Adjectives)
-            into Sub-Topic Tables (e.g. People, Places), customize grid columns &amp; rows, and
-            preview native word pronunciation.
+            Select Country, then Course Category and Sub-Category, organize Topics (Nouns, Verbs,
+            Adjectives) into Sub-Topic Tables, upload a JSON file, or paste JSON code to create the
+            full vocabulary bank.
           </p>
         </div>
 
@@ -607,7 +906,7 @@ export function AdminVocabularyBankPage() {
           )}
           <Button
             type="button"
-            disabled={saveMutation.isPending || !categoryId}
+            disabled={saveMutation.isPending || !countryCode || !categoryId}
             onClick={() => saveMutation.mutate()}
             className="h-10 rounded-xl bg-black px-5 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
           >
@@ -647,7 +946,7 @@ export function AdminVocabularyBankPage() {
               1
             </span>
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-black">
-              Select Course Category &amp; Sub-Category
+              Select Country, Course Category &amp; Sub-Category
             </h2>
             {bankId ? (
               <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#2E7D1B]">
@@ -675,50 +974,84 @@ export function AdminVocabularyBankPage() {
         </div>
 
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
-              1A. Course Category *
+              1. Country *
             </label>
             <select
-              value={categoryId}
+              value={countryCode}
               onChange={(e) => {
-                const nextCatId = e.target.value;
-                const subs = getSubCategoriesForCategory(nextCatId);
-                hydrateScope(nextCatId, subs[0]?.id ?? '', savedBanks);
+                setCountryCode(e.target.value);
+                setCategoryId('');
+                setSubCategoryId('');
+                setBankId('');
+                setTitle('');
+                setDescription('');
+                setTopics([]);
+                setActiveTopicId('');
               }}
               className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
             >
-              <option value="">-- Select Course Category --</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.title}
+              <option value="">-- Select Country --</option>
+              {publishedCountries.map((country) => (
+                <option key={country.id} value={country.code}>
+                  {country.flagEmoji ? `${country.flagEmoji} ` : ''}
+                  {country.name} ({country.code})
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="md:col-span-4">
-            <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
-              1B. Sub-Category / Level
-            </label>
-            <select
-              value={subCategoryId}
-              disabled={!categoryId}
-              onChange={(e) => hydrateScope(categoryId, e.target.value, savedBanks)}
-              className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C] disabled:opacity-50"
-            >
-              <option value="">
-                {categoryId
-                  ? `-- Entire "${selectedCategoryObj?.title ?? 'Course Category'}" --`
-                  : '-- Select Category First --'}
-              </option>
-              {subCategoriesForSelected.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.title}
+          {countryCode && (
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
+                2. Course Category *
+              </label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  const nextCatId = e.target.value;
+                  const subs = getSubCategoriesForCategory(nextCatId);
+                  hydrateScope(nextCatId, subs[0]?.id ?? '', savedBanks);
+                }}
+                className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
+              >
+                <option value="">-- Select Course Category --</option>
+                {categoriesForCountry.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.title}
+                  </option>
+                ))}
+              </select>
+              {categoriesForCountry.length === 0 && (
+                <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                  No courses in this country yet.
+                </p>
+              )}
+            </div>
+          )}
+
+          {categoryId && (
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
+                3. Sub-Category
+              </label>
+              <select
+                value={subCategoryId}
+                onChange={(e) => hydrateScope(categoryId, e.target.value, savedBanks)}
+                className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
+              >
+                <option value="">
+                  {`-- Entire "${selectedCategoryObj?.title ?? 'Course Category'}" --`}
                 </option>
-              ))}
-            </select>
-          </div>
+                {subCategoriesForSelected.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="md:col-span-2">
             <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
@@ -800,6 +1133,123 @@ export function AdminVocabularyBankPage() {
             })}
           </div>
         )}
+      </div>
+
+      <div className="space-y-4 rounded-2xl bg-white p-5 shadow-md shadow-black/5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#000000]">
+              Import Vocabulary from JSON
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Upload a complete JSON file or paste JSON code to create the full vocabulary bank.
+              You can still add topics and words one by one below.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openJsonCodeModal}
+              disabled={!countryCode || !categoryId || importPending}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              JSON code
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadSampleVocabularyJson()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download sample JSON
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 lg:grid-cols-2">
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">Google Drive path</span>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="text"
+                value={drivePath}
+                disabled={!drivePathEditing || driveSavePending}
+                onChange={(event) => setDrivePath(event.target.value)}
+                placeholder="Paste Google Drive folder path or folder link"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black disabled:bg-slate-100"
+              />
+              {drivePathEditing ? (
+                <button
+                  type="button"
+                  onClick={() => void persistDrivePath(drivePath)}
+                  disabled={driveSavePending || drivePath.trim().length < 3}
+                  className="shrink-0 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Save path
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrivePathEditing(true)}
+                  className="shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              {savedDrivePath
+                ? 'This Drive path is saved. You do not need to enter it again unless you want to change it.'
+                : 'Enter the Drive path once. It will be remembered for later JSON uploads.'}
+            </p>
+          </label>
+          <label className="block">
+            <span className="text-xs font-bold text-slate-700">JSON file name</span>
+            <input
+              type="text"
+              value={jsonSaveFileName}
+              onChange={(event) => setJsonSaveFileName(event.target.value)}
+              placeholder="Japanese_N5_Vocabulary.json"
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+              The uploaded JSON is saved to the Drive path with this file name.
+            </p>
+          </label>
+        </div>
+
+        <div className="block">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-700">JSON file</span>
+            <JsonFileFormatButton
+              title="Vocabulary bank JSON file format"
+              hint="Copy this format, fill in the vocabulary topics, then upload the JSON file."
+              formatJson={VOCABULARY_JSON_FORMAT}
+            />
+          </div>
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={!countryCode || !categoryId || importPending}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              void handleImportVocabularyFile(file);
+            }}
+            className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
+          />
+        </div>
+
+        <p className="text-[11px] font-semibold text-slate-500">
+          JSON can include title, topics, tables, or a words list.{' '}
+          {importFileName ? `Last file: ${importFileName}.` : 'After a file upload, open JSON code to view the uploaded JSON.'}
+          {importPending ? ' Importing…' : ''}
+        </p>
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+          <Upload className="h-3.5 w-3.5" />
+          Import saves the vocabulary bank automatically for the selected country and course.
+        </div>
       </div>
 
       {/* STEP 2: Main Topics / Parts of Speech Tabs (Nouns, Verbs, Adjectives, Custom Topics) */}
@@ -1405,6 +1855,96 @@ export function AdminVocabularyBankPage() {
               );
             })
           )}
+        </div>
+      )}
+
+      {jsonCodeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vocab-json-code-title"
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="vocab-json-code-title" className="text-sm font-extrabold text-slate-900">
+                  JSON code
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {importFileName && importFileName !== 'JSON code'
+                    ? `Uploaded file: ${importFileName}. Review the JSON code here, edit it if needed, then Save and Run.`
+                    : 'Paste the full vocabulary JSON, then Save and Run. The vocabulary bank is created automatically for the selected country and course.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Close JSON code"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <textarea
+              value={jsonCodeText}
+              onChange={(event) => setJsonCodeText(event.target.value)}
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData('text');
+                if (!pasted) return;
+                event.preventDefault();
+                const field = event.currentTarget;
+                const start = field.selectionStart ?? jsonCodeText.length;
+                const end = field.selectionEnd ?? jsonCodeText.length;
+                setJsonCodeText(`${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`);
+              }}
+              placeholder='Paste JSON here, for example { "topics": [ ... ] }'
+              spellCheck={false}
+              className="mt-4 min-h-[320px] max-h-[50vh] w-full flex-1 resize-y overflow-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-2 text-[11px] font-semibold text-slate-500">
+              {jsonCodeText.trim()
+                ? `Loaded ${jsonCodeText.length.toLocaleString()} characters. You can review this JSON code, then Save and Run.`
+                : 'Paste the complete JSON, or upload a JSON file to view its code here.'}
+            </p>
+
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setJsonCodeText(JSON.stringify(SAMPLE_VOCABULARY_JSON, null, 2))}
+                className="text-xs font-bold text-slate-600 hover:text-black"
+              >
+                Insert sample JSON
+              </button>
+            </div>
+
+            {jsonCodeErrors.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700">
+                {jsonCodeErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRunJsonCode()}
+                disabled={importPending || !jsonCodeText.trim()}
+                className="rounded-xl bg-black px-4 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {importPending ? 'Running…' : 'Save and Run'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -100,9 +100,10 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
             ],
           },
           { label: 'Course Levels / Sub-Categories', to: '/admin/course-levels' },
-          { label: 'Course Duration Management', to: '/admin/course-duration-management' },
+          { label: 'Paid Course Duration Management', to: '/admin/course-duration-management' },
           { label: 'Exam Management', to: '/admin/exam-management' },
-          { label: 'Theory Management', to: '/admin/theory-management' },
+          { label: 'Course Content Management', to: '/admin/course-content-management' },
+          { label: 'Explore Menu', to: '/admin/explore-menu' },
         ],
       },
       {
@@ -128,7 +129,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'All Theory', to: '/admin/all-theory' },
           { label: 'Create Theory', to: '/admin/theory/create' },
-          { label: 'Learning Guide Builder', to: '/admin/learning-guide' },
         ],
       },
       {
@@ -202,6 +202,52 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     section: 'EXAM MANAGEMENT',
     items: [
       {
+        id: 'public-exam-management',
+        label: 'Public Exam Management',
+        Icon: FileCheck2,
+        children: [
+          {
+            id: 'public-level-exam',
+            label: 'Level Exam',
+            children: [
+              { label: 'Vocabulary papers', to: '/admin/public-exam-management/level-exam/vocabulary-papers' },
+              { label: 'Grammar papers', to: '/admin/public-exam-management/level-exam/grammar-papers' },
+              { label: 'Reading papers', to: '/admin/public-exam-management/level-exam/reading-papers' },
+              { label: 'Listening papers', to: '/admin/public-exam-management/level-exam/listening-papers' },
+              { label: 'Spoken Exam', to: '/admin/public-exam-management/level-exam/spoken-exam' },
+              { label: 'MCQ Exam', to: '/admin/public-exam-management/level-exam/mcq-exam' },
+              { label: 'Writing exams', to: '/admin/public-exam-management/level-exam/writing-exams' },
+            ],
+          },
+          {
+            id: 'public-mock-exam',
+            label: 'Mock Exam',
+            children: [
+              { label: 'Vocabulary papers', to: '/admin/public-exam-management/mock-exam/vocabulary-papers' },
+              { label: 'Grammar papers', to: '/admin/public-exam-management/mock-exam/grammar-papers' },
+              { label: 'Reading papers', to: '/admin/public-exam-management/mock-exam/reading-papers' },
+              { label: 'Listening papers', to: '/admin/public-exam-management/mock-exam/listening-papers' },
+              { label: 'Spoken Exam', to: '/admin/public-exam-management/mock-exam/spoken-exam' },
+              { label: 'MCQ Exam', to: '/admin/public-exam-management/mock-exam/mcq-exam' },
+              { label: 'Writing exams', to: '/admin/public-exam-management/mock-exam/writing-exams' },
+            ],
+          },
+          {
+            id: 'public-full-exam',
+            label: 'Full Exam',
+            children: [
+              { label: 'Vocabulary papers', to: '/admin/public-exam-management/full-exam/vocabulary-papers' },
+              { label: 'Grammar papers', to: '/admin/public-exam-management/full-exam/grammar-papers' },
+              { label: 'Reading papers', to: '/admin/public-exam-management/full-exam/reading-papers' },
+              { label: 'Listening papers', to: '/admin/public-exam-management/full-exam/listening-papers' },
+              { label: 'Spoken Exam', to: '/admin/public-exam-management/full-exam/spoken-exam' },
+              { label: 'MCQ Exam', to: '/admin/public-exam-management/full-exam/mcq-exam' },
+              { label: 'Writing exams', to: '/admin/public-exam-management/full-exam/writing-exams' },
+            ],
+          },
+        ],
+      },
+      {
         id: 'certificates',
         label: 'Certificates',
         Icon: Award,
@@ -254,6 +300,12 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Administrators & Creators', to: '/admin/administrators-creators' },
           { label: 'Staff Invitations', to: '/admin/staff-invitations' },
+          { label: 'Teacher Verifications', to: '/admin/teacher-verifications' },
+          { label: 'Teaching Contracts', to: '/admin/teaching-contracts' },
+          { label: 'Commission & Refunds', to: '/admin/teacher-finances' },
+          { label: 'Teacher Payouts', to: '/admin/teacher-payouts' },
+          { label: 'Moderation & Disputes', to: '/admin/teacher-moderation' },
+          { label: 'Ecosystem Audit Logs', to: '/admin/teacher-audit-logs' },
         ],
       },
       {

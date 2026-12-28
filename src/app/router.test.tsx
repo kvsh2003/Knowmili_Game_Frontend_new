@@ -11,7 +11,6 @@ import { CoursesPage } from '@/features/courses/CoursesPage';
 import { DynamicCategoryPage } from '@/features/courses/DynamicCategoryPage';
 import { UserDashboardPage } from '@/features/student-dashboard/UserDashboardPage';
 import { GamePlayerPage } from '@/features/game-player/GamePlayerPage';
-import { LearningGuidePage } from '@/features/learning-guide/LearningGuidePage';
 import { GamifiedGuideDashboardPage } from '@/features/learning-guide/GamifiedGuideDashboardPage';
 import { AdminHomePage } from '@/features/admin-dashboard/AdminHomePage';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -23,14 +22,17 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
   });
 
   it('renders student portal under StudentLayout', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<StudentLayout />}>
-            <Route index element={<StudentHomePage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<StudentLayout />}>
+              <Route index element={<StudentHomePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     expect(screen.getByText('Start exploring')).toBeInTheDocument();
@@ -57,14 +59,17 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
       'token-123',
     );
 
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<StudentLayout />}>
-            <Route index element={<StudentHomePage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<StudentLayout />}>
+              <Route index element={<StudentHomePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     expect(screen.queryByText('Log In')).not.toBeInTheDocument();
@@ -150,7 +155,7 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
     // mascot gif is rendered in AuthShell
   });
 
-  it('renders user dashboard, game player, and learning guide', () => {
+  it('renders user dashboard and game player', () => {
     useAuthStore.getState().setSession(
       {
         id: 'user-1',
@@ -178,25 +183,16 @@ describe('Independent Student, Auth, Dashboard, Game Player, Guide and Admin Rou
     dash.unmount();
 
     const play = render(
-      <MemoryRouter initialEntries={['/play/demo']}>
-        <Routes>
-          <Route path="/play/:lessonId" element={<GamePlayerPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/play/demo']}>
+          <Routes>
+            <Route path="/play/:lessonId" element={<GamePlayerPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     expect(screen.getByText('Check Answer')).toBeInTheDocument();
     play.unmount();
-
-    render(
-      <MemoryRouter initialEntries={['/guide']}>
-        <Routes>
-          <Route path="/guide" element={<DashboardLayout />}>
-            <Route index element={<LearningGuidePage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByText('Interactive Reference')).toBeInTheDocument();
   });
 
   it('renders gamified /:userId/dashboard/guide inside DashboardLayout without images', () => {

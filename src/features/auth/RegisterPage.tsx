@@ -9,6 +9,7 @@ import { env } from '@/config/env';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 import { AuthShell } from './AuthShell';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { postLoginPath, teacherPostRegisterPath } from './postLoginPath';
 
 const registerSchema = z
   .object({
@@ -34,11 +35,18 @@ export function RegisterPage() {
   const [pendingAuth, setPendingAuth] = useState<{
     user: AuthUser;
     accessToken: string;
+    refreshToken?: string;
   } | null>(null);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+
+  const redirectParam = searchParams.get('redirect') ?? '';
+  const initialIsTeacher =
+    searchParams.get('as') === 'teacher' ||
+    redirectParam === '/teacher' ||
+    redirectParam.startsWith('/teacher/');
 
   const {
     register,
@@ -49,7 +57,7 @@ export function RegisterPage() {
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      accountType: searchParams.get('as') === 'teacher' ? 'TEACHER' : 'STUDENT',
+      accountType: initialIsTeacher ? 'TEACHER' : 'STUDENT',
     },
   });
   const accountType = watch('accountType');
@@ -70,6 +78,7 @@ export function RegisterPage() {
 
       const data = (await response.json()) as {
         accessToken?: string;
+        refreshToken?: string;
         user?: AuthUser;
         message?: string | string[];
       };
@@ -80,18 +89,32 @@ export function RegisterPage() {
         return;
       }
 
-      setPendingAuth({ user: data.user, accessToken: data.accessToken });
+      setPendingAuth({
+        user: data.user,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+      });
     } catch {
       setServerError('Unable to reach the server. Please make sure the backend is running.');
     }
   };
 
+  const loginParams = new URLSearchParams(searchParams);
+  if (accountType === 'TEACHER') {
+    loginParams.set('as', 'teacher');
+  } else if (loginParams.get('as') === 'teacher') {
+    loginParams.delete('as');
+  }
+  const loginHref = loginParams.toString() ? `/login?${loginParams.toString()}` : '/login';
+
   return (
-    <AuthShell mode="register">
+    <AuthShell mode="register" accountType={accountType}>
       <div>
         <h1 className="text-2xl font-extrabold text-[#11183C]">Create your free account</h1>
         <p className="mt-1 text-sm text-[#5A6282]">
-          Enter your details below to get started with your personal learning dashboard.
+          {accountType === 'TEACHER'
+            ? 'Create your Knowmili Educator account to set up your subjects and teach students worldwide.'
+            : 'Enter your details below to get started with your personal learning dashboard.'}
         </p>
 
         {serverError && (
@@ -127,6 +150,7 @@ export function RegisterPage() {
             <GoogleAuthButton
               mode="register"
               accountType={accountType}
+              explicitAccountType
               onError={setServerError}
             />
           </div>
@@ -240,7 +264,7 @@ export function RegisterPage() {
         <p className="mt-5 text-center text-xs text-[#5A6282]">
           Already have an account?{' '}
           <Link
-            to="/login"
+            to={loginHref}
             className="font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4 hover:text-neutral-700"
           >
             Sign in instead
@@ -341,11 +365,18 @@ export function RegisterPage() {
                     setOtpError(body.message ?? 'Invalid verification code.');
                     return;
                   }
-                  setSession(pendingAuth.user, pendingAuth.accessToken);
+                  setSession(
+                    pendingAuth.user,
+                    pendingAuth.accessToken,
+                    pendingAuth.refreshToken ?? null,
+                  );
                   if (pendingAuth.user.role === 'TEACHER') {
-                    void navigate('/teacher/dashboard', { replace: true });
+                    void navigate(teacherPostRegisterPath(pendingAuth.user.id), { replace: true });
                   } else {
-                    void navigate(`/${pendingAuth.user.id}/dashboard`, { replace: true });
+                    void navigate(
+                      postLoginPath(pendingAuth.user, searchParams.get('redirect')),
+                      { replace: true },
+                    );
                   }
                 } catch {
                   setOtpError('Unable to verify email. Please try again.');

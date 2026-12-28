@@ -9,6 +9,7 @@ import {
   Bold,
   BookOpen,
   CheckCircle2,
+  Code2,
   Columns,
   Eraser,
   ExternalLink,
@@ -29,23 +30,36 @@ import {
   Trash2,
   Underline,
   Undo2,
-  Wand2,
+  Upload,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { JsonFileFormatButton } from '@/components/admin/JsonFileFormatButton';
 import { env } from '@/config/env';
+import { THEORY_JSON_FORMAT } from '@/features/admin-courses/adminJsonFileFormats';
 import { useAuthStore } from '@/stores/auth.store';
 import {
-  SAMPLE_DOCS_THEORY_HTML,
   broadcastTheoryUpdate,
   sanitizeTheoryHtml,
   type TheoryDocumentRecord,
 } from './theoryDocShared';
+import { parseTheoryJson } from './adminTheoryJsonImport';
 
 interface CourseCategoryOption {
   id: string;
   title: string;
   ctaLink?: string;
+  countryCode?: string;
+  status?: string;
+}
+
+interface CountryOption {
+  id: string;
+  code: string;
+  name: string;
+  flagEmoji?: string;
+  status?: string;
+  displayOrder?: number;
 }
 
 interface CategoryPageOption {
@@ -54,6 +68,25 @@ interface CategoryPageOption {
   targetRoute: string;
   heading: string;
   subCategories: Array<{ id: string; title: string }>;
+}
+
+interface ExamLevelOption {
+  id?: string;
+  subCategoryId: string;
+  levelNumber: number;
+  levelTitle?: string;
+}
+
+interface AlphabetPracticeOption {
+  id: string;
+  title?: string;
+  cardTitle?: string;
+  scriptName?: string;
+  categoryId?: string;
+  categoryRoute?: string;
+  courseId?: string;
+  countryCode?: string;
+  status?: string;
 }
 
 const FONT_FAMILIES = [
@@ -150,6 +183,24 @@ function normalizeRoute(raw?: string): string {
   return withSlash.length > 1 ? withSlash.replace(/\/+$/, '').toLowerCase() : withSlash;
 }
 
+const EMPTY_THEORY_PAGE = '<p><br /></p>';
+const THEORY_PAGE_BREAK = '<hr data-theory-page-break="true" />';
+
+function splitTheoryPages(html: string) {
+  const clean = String(html ?? '').trim();
+  if (!clean) return [EMPTY_THEORY_PAGE];
+  const parts = clean
+    .split(/<hr[^>]*data-theory-page-break[^>]*>/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts : [clean];
+}
+
+function joinTheoryPages(pages: string[]) {
+  const cleaned = pages.map((page) => page.trim() || EMPTY_THEORY_PAGE);
+  return cleaned.join(THEORY_PAGE_BREAK);
+}
+
 export function AdminTheoryEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -158,15 +209,22 @@ export function AdminTheoryEditorPage() {
   const requestedEditId = searchParams.get('id') ?? '';
 
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const savedRangeRef = useRef<Range | null>(null);
+  const pendingOverflowPageRef = useRef<number | null>(null);
+  const reflowRetryRef = useRef(0);
 
   const [editingId, setEditingId] = useState<string>('');
+  const [countryCode, setCountryCode] = useState<string>('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [subCategoryId, setSubCategoryId] = useState<string>('');
+  const [levelNumber, setLevelNumber] = useState<number>(0);
   const [title, setTitle] = useState<string>('');
   const [summary, setSummary] = useState<string>('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [status, setStatus] = useState<'PUBLISHED' | 'DRAFT'>('PUBLISHED');
+  const [pageHtmls, setPageHtmls] = useState<string[]>([EMPTY_THEORY_PAGE]);
+  const [activePageIndex, setActivePageIndex] = useState(0);
 
   // Toolbar active pickers
   const [selectedFont, setSelectedFont] = useState<string>(FONT_FAMILIES[0].value);
@@ -187,7 +245,29 @@ export function AdminTheoryEditorPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null,
   );
+  const [jsonCodeOpen, setJsonCodeOpen] = useState(false);
+  const [jsonCodeText, setJsonCodeText] = useState('');
+  const [jsonCodeErrors, setJsonCodeErrors] = useState<string[]>([]);
+  const [importFileName, setImportFileName] = useState('');
+  const [importPending, setImportPending] = useState(false);
+  const [drivePath, setDrivePath] = useState('');
+  const [savedDrivePath, setSavedDrivePath] = useState('');
+  const [drivePathEditing, setDrivePathEditing] = useState(true);
+  const [jsonSaveFileName, setJsonSaveFileName] = useState('');
+  const [driveSavePending, setDriveSavePending] = useState(false);
   const hydratedIdRef = useRef<string | null>(null);
+  const theoryJsonFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const { data: countries = [], isFetched: countriesFetched } = useQuery<CountryOption[]>({
+    queryKey: ['admin-countries'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/countries`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as CountryOption[];
+    },
+  });
 
   const { data: categories = [], isFetched: catsFetched } = useQuery<CourseCategoryOption[]>({
     queryKey: ['admin-course-categories'],
@@ -200,6 +280,34 @@ export function AdminTheoryEditorPage() {
     },
   });
 
+  const publishedCountries = useMemo(
+    () =>
+      countries
+        .filter((country) => String(country.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED')
+        .slice()
+        .sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name),
+        ),
+    [countries],
+  );
+
+  const publishedCategories = useMemo(
+    () =>
+      categories.filter(
+        (category) => String(category.status ?? 'PUBLISHED').toUpperCase() === 'PUBLISHED',
+      ),
+    [categories],
+  );
+
+  const categoriesForCountry = useMemo(
+    () =>
+      publishedCategories.filter(
+        (category) =>
+          String(category.countryCode ?? 'JP').toUpperCase() === countryCode.toUpperCase(),
+      ),
+    [countryCode, publishedCategories],
+  );
+
   const { data: categoryPages = [], isFetched: pagesFetched } = useQuery<CategoryPageOption[]>({
     queryKey: ['admin-category-pages'],
     queryFn: async () => {
@@ -208,6 +316,28 @@ export function AdminTheoryEditorPage() {
       });
       if (!res.ok) return [];
       return (await res.json()) as CategoryPageOption[];
+    },
+  });
+
+  const { data: examLevels = [], isFetched: examLevelsFetched } = useQuery<ExamLevelOption[]>({
+    queryKey: ['admin-exam-levels'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as ExamLevelOption[];
+    },
+  });
+
+  const { data: alphabetPractices = [] } = useQuery<AlphabetPracticeOption[]>({
+    queryKey: ['admin-foundation-alphabet'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/foundation/alphabet-practice`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as AlphabetPracticeOption[];
     },
   });
 
@@ -243,34 +373,270 @@ export function AdminTheoryEditorPage() {
         list.push({ id: sub.id, title: sub.title });
       }
     }
-    return list;
-  }, [categories, categoryId, categoryPages]);
 
-  const selectedCategoryObj = categories.find((c) => c.id === categoryId) ?? null;
+    const courseSubIds = new Set(list.map((item) => item.id));
+    for (const alphabet of alphabetPractices) {
+      if (!alphabet.id || seen.has(alphabet.id)) continue;
+      const status = String(alphabet.status ?? 'PUBLISHED').toUpperCase();
+      if (status !== 'PUBLISHED' && alphabet.id !== subCategoryId) continue;
+      const alphabetCategoryId = String(alphabet.categoryId ?? '').trim();
+      const alphabetCourseId = String(alphabet.courseId ?? '').trim();
+      const alphabetRoute = normalizeRoute(alphabet.categoryRoute);
+      const alphabetCountry = String(alphabet.countryCode ?? '').trim().toUpperCase();
+      const belongsToCourse =
+        alphabetCategoryId === cat.id ||
+        (alphabetCourseId && courseSubIds.has(alphabetCourseId)) ||
+        (catRoute && alphabetRoute === catRoute) ||
+        (!alphabetCategoryId &&
+          !alphabetCourseId &&
+          alphabetCountry &&
+          alphabetCountry === String(cat.countryCode ?? countryCode).toUpperCase());
+      if (!belongsToCourse) continue;
+      seen.add(alphabet.id);
+      list.push({
+        id: alphabet.id,
+        title:
+          (alphabet.cardTitle ?? '').trim() ||
+          (alphabet.scriptName ?? '').trim() ||
+          (alphabet.title ?? '').trim() ||
+          'Alphabet',
+      });
+    }
+    return list;
+  }, [alphabetPractices, categories, categoryId, categoryPages, countryCode, subCategoryId]);
+
+  const selectedCategoryObj =
+    categoriesForCountry.find((c) => c.id === categoryId) ??
+    publishedCategories.find((c) => c.id === categoryId) ??
+    null;
   const selectedSubCategoryObj =
     subCategoriesForCategory.find((s) => s.id === subCategoryId) ?? null;
 
-  // Existing theories belonging to the selected Course Category / Sub-Category
+  const levelsForSubCategory = useMemo(() => {
+    if (!subCategoryId) return [];
+    const seen = new Set<number>();
+    const list: Array<{ levelNumber: number; levelTitle: string }> = [];
+    for (const level of examLevels) {
+      if (level.subCategoryId !== subCategoryId) continue;
+      const nextNumber = Math.max(1, Math.round(Number(level.levelNumber) || 0));
+      if (!nextNumber || seen.has(nextNumber)) continue;
+      seen.add(nextNumber);
+      list.push({
+        levelNumber: nextNumber,
+        levelTitle: (level.levelTitle ?? '').trim() || `Level ${nextNumber}`,
+      });
+    }
+    list.sort((a, b) => a.levelNumber - b.levelNumber);
+    if (list.length === 0) {
+      list.push({ levelNumber: 1, levelTitle: 'Level 1' });
+    }
+    if (levelNumber > 0 && !seen.has(levelNumber) && !list.some((item) => item.levelNumber === levelNumber)) {
+      list.push({ levelNumber, levelTitle: `Level ${levelNumber}` });
+      list.sort((a, b) => a.levelNumber - b.levelNumber);
+    }
+    return list;
+  }, [examLevels, levelNumber, subCategoryId]);
+
+  const selectedLevelObj =
+    levelsForSubCategory.find((level) => level.levelNumber === levelNumber) ?? null;
+
+  // Existing theories belonging to the selected Course Category / Sub-Category / Level
   const theoriesInCurrentSelection = useMemo(() => {
     return allTheories
       .filter((t) => {
-        if (subCategoryId) return t.subCategoryId === subCategoryId;
-        if (categoryId) return t.categoryId === categoryId;
+        if (subCategoryId && t.subCategoryId !== subCategoryId) return false;
+        if (!subCategoryId && categoryId && t.categoryId !== categoryId) return false;
+        if (levelNumber > 0) {
+          const theoryLevel = Math.max(0, Math.round(Number(t.levelNumber) || 0));
+          return theoryLevel === 0 || theoryLevel === levelNumber;
+        }
         return true;
       })
       .sort((a, b) => (a.displayOrder ?? 1) - (b.displayOrder ?? 1));
-  }, [allTheories, categoryId, subCategoryId]);
+  }, [allTheories, categoryId, levelNumber, subCategoryId]);
+
+  const liveEditorPages = () =>
+    Array.from(
+      document.querySelectorAll<HTMLDivElement>(
+        '[aria-label^="Google Docs style theory document editor page"]',
+      ),
+    );
+
+  const readPagesFromDom = () => {
+    const pages = liveEditorPages();
+    return (pages.length ? pages : pageRefs.current).map(
+      (page) => page?.innerHTML || EMPTY_THEORY_PAGE,
+    );
+  };
 
   const setEditorHtml = (html: string) => {
-    if (editorRef.current) {
-      editorRef.current.innerHTML = html;
+    const pages = splitTheoryPages(html);
+    setPageHtmls(pages);
+    setActivePageIndex(0);
+    requestAnimationFrame(() => {
+      const live = liveEditorPages();
+      pages.forEach((page, index) => {
+        const target = live[index] ?? pageRefs.current[index];
+        if (target) target.innerHTML = page;
+      });
+      editorRef.current = live[0] ?? pageRefs.current[0] ?? null;
+      scheduleReflowFrom(0);
+    });
+  };
+
+  const focusPage = (index: number) => {
+    const page = pageRefs.current[index];
+    if (!page) return;
+    setActivePageIndex(index);
+    editorRef.current = page;
+    page.focus();
+  };
+
+  const addTheoryPage = (afterIndex = pageHtmls.length - 1, focusNewPage = true) => {
+    const current = readPagesFromDom();
+    const next = [...current];
+    next.splice(afterIndex + 1, 0, EMPTY_THEORY_PAGE);
+    setPageHtmls(next);
+    requestAnimationFrame(() => {
+      const newPage = pageRefs.current[afterIndex + 1];
+      if (newPage && !newPage.innerHTML.trim()) newPage.innerHTML = EMPTY_THEORY_PAGE;
+      if (focusNewPage) focusPage(afterIndex + 1);
+      else scheduleReflowFrom(afterIndex);
+    });
+  };
+
+  const pageHasVisibleContent = (page: HTMLDivElement) =>
+    Boolean(page.textContent?.replace(/\u200b/g, '').trim() || page.querySelector('table, img, hr, [data-theory-row]'));
+
+  const reflowOverflowFrom = (index: number) => {
+    const pages = liveEditorPages();
+    const page = pages[index] ?? pageRefs.current[index];
+    if (!page) return;
+    if (page.clientHeight < 120) {
+      if (reflowRetryRef.current < 20) {
+        reflowRetryRef.current += 1;
+        scheduleReflowFrom(index);
+      }
+      return;
     }
+    reflowRetryRef.current = 0;
+    while (page.childNodes.length > 1 && page.firstChild) {
+      const first = page.firstChild;
+      const firstText = (first.textContent || '').replace(/\u200b/g, '').trim();
+      const firstHasRow =
+        first.nodeType === Node.ELEMENT_NODE &&
+        Boolean((first as HTMLElement).querySelector?.('[data-theory-row], table, img'));
+      if (firstText || firstHasRow) break;
+      first.remove();
+    }
+    const nextExisting = pages[index + 1] ?? pageRefs.current[index + 1];
+    if (
+      nextExisting &&
+      !pageHasVisibleContent(page) &&
+      pageHasVisibleContent(nextExisting)
+    ) {
+      while (nextExisting.firstChild && page.scrollHeight <= page.clientHeight + 2) {
+        page.appendChild(nextExisting.firstChild);
+        if (page.scrollHeight > page.clientHeight + 2 && page.lastChild) {
+          nextExisting.insertBefore(page.lastChild, nextExisting.firstChild);
+          break;
+        }
+      }
+    }
+    if (page.scrollHeight <= page.clientHeight + 2) {
+      if (nextExisting && nextExisting.scrollHeight > nextExisting.clientHeight + 2) {
+        reflowOverflowFrom(index + 1);
+      }
+      return;
+    }
+    const next = pages[index + 1] ?? pageRefs.current[index + 1];
+    if (!next) {
+      pendingOverflowPageRef.current = index;
+      addTheoryPage(index, false);
+      return;
+    }
+    const textLength = (node: HTMLElement) =>
+      (node.innerText || '').replace(/\u200b/g, '').replace(/\s+/g, '').length;
+    const pageSnapshot = page.innerHTML;
+    const nextSnapshot = next.innerHTML;
+    const beforeLength = textLength(page) + textLength(next);
+    let guard = 0;
+    while (page.scrollHeight > page.clientHeight + 2 && page.childNodes.length > 0 && guard < 400) {
+      guard += 1;
+      const last = page.lastChild;
+      if (!last) break;
+      const lastEl = last.nodeType === Node.ELEMENT_NODE ? (last as HTMLElement) : null;
+      if (
+        lastEl &&
+        lastEl.childNodes.length > 0 &&
+        lastEl.getBoundingClientRect().height > page.clientHeight
+      ) {
+        const inner = lastEl.lastChild;
+        if (!inner) break;
+        next.insertBefore(inner, next.firstChild);
+        if (!lastEl.childNodes.length) lastEl.remove();
+      } else {
+        next.insertBefore(last, next.firstChild);
+      }
+      if (page.scrollHeight <= page.clientHeight + 2) break;
+      if (textLength(page) + textLength(next) + 8 < beforeLength) {
+        page.innerHTML = pageSnapshot;
+        next.innerHTML = nextSnapshot;
+        break;
+      }
+    }
+    while (
+      !pageHasVisibleContent(page) &&
+      next.firstChild &&
+      page.scrollHeight <= page.clientHeight + 2
+    ) {
+      page.appendChild(next.firstChild);
+      if (page.scrollHeight > page.clientHeight + 2 && page.lastChild) {
+        next.insertBefore(page.lastChild, next.firstChild);
+        break;
+      }
+    }
+    if (next.scrollHeight > next.clientHeight + 2) reflowOverflowFrom(index + 1);
+  };
+
+  const settleEmptyPages = () => {
+    const pages = liveEditorPages();
+    for (let index = 0; index < pages.length - 1; index += 1) {
+      const page = pages[index];
+      const next = pages[index + 1];
+      if (!page || !next) continue;
+      if (pageHasVisibleContent(page) || !pageHasVisibleContent(next)) continue;
+      while (page.firstChild && !(page.firstChild.textContent || '').replace(/\u200b/g, '').trim()) {
+        page.firstChild.remove();
+      }
+      while (next.firstChild) {
+        page.appendChild(next.firstChild);
+        if (page.scrollHeight > page.clientHeight + 2 && page.childNodes.length > 1 && page.lastChild) {
+          next.insertBefore(page.lastChild, next.firstChild);
+          break;
+        }
+      }
+    }
+  };
+
+  const scheduleReflowFrom = (index: number) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        reflowOverflowFrom(index);
+        settleEmptyPages();
+      });
+    });
   };
 
   const loadTheoryIntoEditor = (doc: TheoryDocumentRecord) => {
     setEditingId(doc.id);
+    const matchedCategory = publishedCategories.find((c) => c.id === doc.categoryId);
+    setCountryCode(
+      String(doc.countryCode || matchedCategory?.countryCode || '').toUpperCase(),
+    );
     setCategoryId(doc.categoryId ?? '');
     setSubCategoryId(doc.subCategoryId ?? '');
+    setLevelNumber(Math.max(0, Math.round(Number(doc.levelNumber) || 0)));
     setTitle(doc.title);
     setSummary(doc.summary ?? '');
     setDisplayOrder(doc.displayOrder ?? 1);
@@ -296,8 +662,10 @@ export function AdminTheoryEditorPage() {
   const startFreshTheory = (keepCourseSelection = true) => {
     setEditingId('');
     if (!keepCourseSelection) {
-      setCategoryId(categories[0]?.id ?? '');
+      setCountryCode('');
+      setCategoryId('');
       setSubCategoryId('');
+      setLevelNumber(0);
     }
     setTitle('');
     setSummary('');
@@ -305,12 +673,18 @@ export function AdminTheoryEditorPage() {
     setStatus('PUBLISHED');
     setEditorHtml('<p style="font-size: 16px; color: #11183c;"><br /></p>');
     setSearchParams({}, { replace: true });
+    hydratedIdRef.current = '__cleared__';
+    setJsonCodeOpen(false);
+    setJsonCodeText('');
+    setJsonCodeErrors([]);
+    setImportFileName('');
+    setJsonSaveFileName('');
     setFeedback(null);
   };
 
   // Initial hydration (either editing ?id=... or selecting first Course Category & Sub-Category)
   useEffect(() => {
-    if (!catsFetched || !pagesFetched || !theoriesFetched) return;
+    if (!countriesFetched || !catsFetched || !pagesFetched || !theoriesFetched || !examLevelsFetched) return;
 
     if (requestedEditId && hydratedIdRef.current !== requestedEditId) {
       const target = allTheories.find((t) => t.id === requestedEditId);
@@ -321,30 +695,56 @@ export function AdminTheoryEditorPage() {
       }
     }
 
+    if (!requestedEditId && hydratedIdRef.current === '__cleared__') {
+      return;
+    }
+
     if (!hydratedIdRef.current) {
-      const firstCat = categories[0];
-      if (firstCat && !categoryId) {
-        setCategoryId(firstCat.id);
-        const catRoute = normalizeRoute(firstCat.ctaLink);
-        const matchedPage = categoryPages.find(
-          (p) =>
-            p.categoryId === firstCat.id ||
-            (catRoute && normalizeRoute(p.targetRoute) === catRoute),
-        );
-        const firstSub = matchedPage?.subCategories?.[0];
-        if (firstSub) {
-          setSubCategoryId(firstSub.id);
-        }
-      }
-      if (editorRef.current && !editorRef.current.innerHTML.trim()) {
-        setEditorHtml(SAMPLE_DOCS_THEORY_HTML);
-        setTitle('Chapter 1 — Topic Particle は (wa) & Basic Sentences');
-        setSummary('Core topic particle grammar rules, affirmative/negative table & pronunciation notes.');
-      }
+      setTitle('');
+      setSummary('');
+      setEditorHtml(EMPTY_THEORY_PAGE);
       hydratedIdRef.current = '__init__';
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allTheories, categories, categoryPages, catsFetched, pagesFetched, requestedEditId, theoriesFetched]);
+  }, [
+    allTheories,
+    catsFetched,
+    countriesFetched,
+    examLevelsFetched,
+    pagesFetched,
+    publishedCategories,
+    requestedEditId,
+    theoriesFetched,
+  ]);
+
+  useEffect(() => {
+    if (!subCategoryId) {
+      if (levelNumber !== 0) setLevelNumber(0);
+      return;
+    }
+    if (levelsForSubCategory.some((level) => level.levelNumber === levelNumber)) return;
+    setLevelNumber(levelsForSubCategory[0]?.levelNumber ?? 0);
+  }, [levelNumber, levelsForSubCategory, subCategoryId]);
+
+  useEffect(() => {
+    if (pageRefs.current[0] && !pageRefs.current[0].innerHTML.trim()) {
+      pageRefs.current[0].innerHTML = pageHtmls[0] || EMPTY_THEORY_PAGE;
+    }
+    editorRef.current = pageRefs.current[activePageIndex] ?? pageRefs.current[0] ?? null;
+    const overflowFrom = pendingOverflowPageRef.current;
+    if (overflowFrom != null) {
+      pendingOverflowPageRef.current = null;
+      scheduleReflowFrom(overflowFrom);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageHtmls.length, activePageIndex]);
+
+  useEffect(() => {
+    const onResize = () => scheduleReflowFrom(0);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Selection saving & restoring helpers for Google Docs toolbar controls
   const saveCurrentSelection = () => {
@@ -352,19 +752,27 @@ export function AdminTheoryEditorPage() {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
     const range = sel.getRangeAt(0);
-    if (editorRef.current && editorRef.current.contains(range.commonAncestorContainer)) {
+    const page = pageRefs.current.find((item) => item?.contains(range.commonAncestorContainer));
+    if (page) {
+      editorRef.current = page;
       savedRangeRef.current = range.cloneRange();
     }
   };
 
   const restoreSelection = () => {
-    if (typeof window === 'undefined' || !editorRef.current) return;
-    editorRef.current.focus();
-    if (savedRangeRef.current) {
+    if (typeof window === 'undefined') return;
+    const saved = savedRangeRef.current;
+    const page =
+      pageRefs.current.find((item) => item?.contains(saved?.commonAncestorContainer ?? null)) ??
+      editorRef.current;
+    if (!page) return;
+    editorRef.current = page;
+    page.focus();
+    if (saved) {
       const sel = window.getSelection();
       if (sel) {
         sel.removeAllRanges();
-        sel.addRange(savedRangeRef.current);
+        sel.addRange(saved);
       }
     }
   };
@@ -442,6 +850,7 @@ export function AdminTheoryEditorPage() {
       <p><br /></p>
     `;
     insertHtmlAtCursor(html);
+    scheduleReflowFrom(activePageIndex);
     setShowColorMenu(null);
   };
 
@@ -449,6 +858,7 @@ export function AdminTheoryEditorPage() {
     insertHtmlAtCursor(
       '<hr style="border: none; border-top: 2px solid #e2e8f0; margin: 18px 0;" /><p><br /></p>',
     );
+    scheduleReflowFrom(activePageIndex);
   };
 
   const handleInsertTable = () => {
@@ -482,6 +892,7 @@ export function AdminTheoryEditorPage() {
       <p><br /></p>
     `;
     insertHtmlAtCursor(tableHtml);
+    scheduleReflowFrom(activePageIndex);
     setShowColorMenu(null);
   };
 
@@ -490,14 +901,17 @@ export function AdminTheoryEditorPage() {
     const sel = window.getSelection();
     let node: Node | null =
       (sel && sel.anchorNode) || savedRangeRef.current?.commonAncestorContainer || null;
-    while (node && node !== editorRef.current) {
+    while (node) {
       if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName === 'TABLE') {
         return node as HTMLTableElement;
       }
+      if (pageRefs.current.includes(node as HTMLDivElement)) break;
       node = node.parentNode;
     }
     // Fallback to last table in document
-    const tables = editorRef.current.querySelectorAll('table');
+    const tables = pageRefs.current.flatMap((page) =>
+      page ? Array.from(page.querySelectorAll('table')) : [],
+    );
     return (tables[tables.length - 1] as HTMLTableElement | undefined) ?? null;
   };
 
@@ -539,15 +953,25 @@ export function AdminTheoryEditorPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (!countryCode) {
+        throw new Error('Please select a Country first.');
+      }
       if (!categoryId) {
         throw new Error('Please select a Course Category first.');
+      }
+      if (!subCategoryId) {
+        throw new Error('Please select a Sub-Category first.');
+      }
+      if (!levelNumber) {
+        throw new Error('Please select a Level first.');
       }
       if (!title.trim()) {
         throw new Error('Please enter a Theory Title.');
       }
-      const rawHtml = editorRef.current?.innerHTML ?? '';
+      const rawHtml = joinTheoryPages(readPagesFromDom());
       const cleanHtml = sanitizeTheoryHtml(rawHtml);
-      if (!cleanHtml || !editorRef.current?.textContent?.trim()) {
+      const text = pageRefs.current.map((page) => page?.textContent ?? '').join('').trim();
+      if (!cleanHtml || !text) {
         throw new Error('Please write your theory content on the document page before saving.');
       }
 
@@ -558,10 +982,13 @@ export function AdminTheoryEditorPage() {
           id: editingId || undefined,
           title: title.trim(),
           summary: summary.trim(),
+          countryCode,
           categoryId,
           categoryTitle: selectedCategoryObj?.title ?? '',
           subCategoryId,
           subCategoryTitle: selectedSubCategoryObj?.title ?? '',
+          levelNumber,
+          levelTitle: selectedLevelObj?.levelTitle ?? `Level ${levelNumber}`,
           category:
             selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'THEORY',
           documentHtml: cleanHtml,
@@ -576,8 +1003,7 @@ export function AdminTheoryEditorPage() {
       return (await res.json()) as TheoryDocumentRecord;
     },
     onSuccess: async (saved) => {
-      setEditingId(saved.id);
-      setSearchParams({ id: saved.id }, { replace: true });
+      startFreshTheory(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-theory'] }),
         queryClient.invalidateQueries({ queryKey: ['catalog-theory-options'] }),
@@ -586,7 +1012,7 @@ export function AdminTheoryEditorPage() {
       broadcastTheoryUpdate();
       setFeedback({
         type: 'success',
-        text: `Saved "${saved.title}" under ${saved.subCategoryTitle || saved.categoryTitle || 'Theory Library'}! Visible immediately on the User Theory Library.`,
+        text: `Saved "${saved.title}" to All Theory under ${saved.subCategoryTitle || saved.categoryTitle || 'Theory Library'}${saved.levelNumber ? ` · Level ${saved.levelNumber}` : ''}.`,
       });
     },
     onError: (err: Error) => {
@@ -614,7 +1040,268 @@ export function AdminTheoryEditorPage() {
     },
   });
 
-  const userTheoryPageUrl = authUser ? `/${authUser.id}/dashboard/theory` : '/guide';
+  useEffect(() => {
+    void fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { drivePath?: string };
+        const nextPath = String(data.drivePath ?? '').trim();
+        setSavedDrivePath(nextPath);
+        setDrivePath(nextPath);
+        setDrivePathEditing(!nextPath);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!jsonCodeOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setJsonCodeOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [jsonCodeOpen]);
+
+  const formatJsonForView = (text: string) => {
+    try {
+      return JSON.stringify(JSON.parse(text) as unknown, null, 2);
+    } catch {
+      return text;
+    }
+  };
+
+  const persistDrivePath = async (nextPath: string) => {
+    const trimmed = nextPath.trim();
+    if (trimmed.length < 3) {
+      setFeedback({ type: 'error', text: 'Please enter a Google Drive path.' });
+      return false;
+    }
+    setDriveSavePending(true);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drivePath: trimmed }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the Google Drive path.');
+      }
+      const data = (await res.json()) as { drivePath?: string };
+      const stored = String(data.drivePath ?? trimmed).trim();
+      setSavedDrivePath(stored);
+      setDrivePath(stored);
+      setDrivePathEditing(false);
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not save the Google Drive path.',
+      });
+      return false;
+    } finally {
+      setDriveSavePending(false);
+    }
+  };
+
+  const saveImportedJsonToDrive = async (text: string, sourceLabel: string) => {
+    const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
+    const fileName =
+      jsonSaveFileName.trim() ||
+      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'theory'}.json`);
+    if (!nextPath) {
+      return ' Add a Google Drive path to save this JSON file.';
+    }
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(fileName);
+    try {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/exam-json-drive/save-file`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          drivePath: nextPath,
+          fileName,
+          jsonText: text,
+        }),
+      });
+      if (!res.ok) {
+        const message = await res.text().catch(() => '');
+        throw new Error(message || 'Could not save the JSON file to Google Drive.');
+      }
+      const data = (await res.json()) as { fileName?: string; drivePath?: string };
+      if (data.drivePath) {
+        setSavedDrivePath(data.drivePath);
+        setDrivePath(data.drivePath);
+        setDrivePathEditing(false);
+      }
+      return ` JSON saved as ${data.fileName ?? fileName}.`;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Theory was imported, but the JSON file could not be saved to Google Drive.',
+      });
+      return ' JSON file was not saved to Google Drive.';
+    }
+  };
+
+  const applyImportedTheoryJson = async (text: string, sourceLabel: string) => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return false;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return false;
+    }
+    if (!subCategoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Sub-Category first.' });
+      return false;
+    }
+    if (!levelNumber) {
+      setFeedback({ type: 'error', text: 'Please select a Level first.' });
+      return false;
+    }
+    setImportFileName(sourceLabel);
+    setJsonCodeErrors([]);
+    setImportPending(true);
+    try {
+      const parsed = parseTheoryJson(text);
+      if (!parsed.theory || parsed.errors.length > 0) {
+        setJsonCodeErrors(parsed.errors);
+        setFeedback({
+          type: 'error',
+          text: parsed.errors[0] || 'JSON import failed. Fix the JSON and try again.',
+        });
+        return false;
+      }
+
+      const imported = parsed.theory;
+      const cleanHtml = sanitizeTheoryHtml(imported.documentHtml);
+      if (!cleanHtml) {
+        setJsonCodeErrors(['Theory content could not be read from that JSON.']);
+        setFeedback({ type: 'error', text: 'Theory content could not be read from that JSON.' });
+        return false;
+      }
+
+      setTitle(imported.title);
+      setSummary(imported.summary);
+      if (imported.displayOrder) setDisplayOrder(imported.displayOrder);
+      if (imported.status) setStatus(imported.status);
+      const importedLevel =
+        imported.levelNumber &&
+        levelsForSubCategory.some((level) => level.levelNumber === imported.levelNumber)
+          ? imported.levelNumber
+          : levelNumber;
+      if (importedLevel) setLevelNumber(importedLevel);
+      setEditorHtml(cleanHtml);
+
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/theory`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingId || undefined,
+          title: imported.title,
+          summary: imported.summary,
+          countryCode,
+          categoryId,
+          categoryTitle: selectedCategoryObj?.title ?? '',
+          subCategoryId,
+          subCategoryTitle: selectedSubCategoryObj?.title ?? '',
+          levelNumber: importedLevel,
+          levelTitle:
+            levelsForSubCategory.find((level) => level.levelNumber === importedLevel)?.levelTitle ??
+            `Level ${importedLevel}`,
+          category: selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'THEORY',
+          documentHtml: cleanHtml,
+          displayOrder: imported.displayOrder ?? displayOrder,
+          status: imported.status ?? 'PUBLISHED',
+        }),
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(errText || 'Failed to save the imported theory document');
+      }
+      const saved = (await res.json()) as TheoryDocumentRecord;
+      setEditingId(saved.id);
+      setSearchParams({ id: saved.id }, { replace: true });
+      hydratedIdRef.current = saved.id;
+      const listRes = await fetch(`${env.VITE_API_BASE_URL}/admin/theory`, { cache: 'no-store' });
+      const savedFromDb = listRes.ok
+        ? ((await listRes.json()) as TheoryDocumentRecord[]).find((item) => item.id === saved.id)
+        : null;
+      if (savedFromDb) loadTheoryIntoEditor(savedFromDb);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-theory'] }),
+        queryClient.invalidateQueries({ queryKey: ['catalog-theory-options'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-theory-library'] }),
+      ]);
+      broadcastTheoryUpdate();
+      const driveNotice = await saveImportedJsonToDrive(text, sourceLabel);
+      setFeedback({
+        type: 'success',
+        text: `Imported "${saved.title}" from ${sourceLabel}.${driveNotice}`,
+      });
+      return true;
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not import that JSON.',
+      });
+      return false;
+    } finally {
+      setImportPending(false);
+    }
+  };
+
+  const handleImportTheoryFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
+    const text = await file.text();
+    setImportFileName(file.name);
+    setJsonCodeText(formatJsonForView(text));
+    setJsonCodeErrors([]);
+    setJsonCodeOpen(true);
+    setFeedback({
+      type: 'success',
+      text:
+        !countryCode || !categoryId || !subCategoryId || !levelNumber
+          ? 'JSON file loaded. Select Country, Course Category, Sub-Category, and Level, then Save and Run.'
+          : 'JSON file loaded. Review it, then Save and Run to create one theory document.',
+    });
+  };
+
+  const openJsonCodeModal = () => {
+    if (!countryCode) {
+      setFeedback({ type: 'error', text: 'Please select a Country first.' });
+      return;
+    }
+    if (!categoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Course Category first.' });
+      return;
+    }
+    if (!subCategoryId) {
+      setFeedback({ type: 'error', text: 'Please select a Sub-Category first.' });
+      return;
+    }
+    if (!levelNumber) {
+      setFeedback({ type: 'error', text: 'Please select a Level first.' });
+      return;
+    }
+    setJsonCodeErrors([]);
+    setJsonCodeOpen(true);
+  };
+
+  const handleRunJsonCode = async () => {
+    const ok = await applyImportedTheoryJson(
+      jsonCodeText,
+      importFileName && importFileName !== 'JSON code' ? importFileName : 'JSON code',
+    );
+    if (ok) setJsonCodeOpen(false);
+  };
+
+  const userTheoryPageUrl = authUser ? `/${authUser.id}/dashboard/theory` : '/theory';
 
   return (
     <div className="space-y-4">
@@ -629,8 +1316,8 @@ export function AdminTheoryEditorPage() {
             Create &amp; Design Course Theory
           </h1>
           <p className="text-xs text-slate-500">
-            Select Course Category &amp; Sub-Category, then design complete Google Docs–style theory
-            chapters with headings, separated rows, fonts, colors, and tables.
+            Select Country, then Course Category, Sub-Category, and Level, then design the theory on
+            A4 pages, upload a JSON file, or paste JSON code to create the full theory document.
           </p>
         </div>
 
@@ -690,57 +1377,111 @@ export function AdminTheoryEditorPage() {
       {/* Course Category & Sub-Category Selector + Chapter Switcher */}
       <div className="space-y-4 rounded-2xl bg-white p-5 shadow-md shadow-black/5">
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
-              1. Course Category *
+              1. Country *
             </label>
             <select
-              value={categoryId}
+              value={countryCode}
               onChange={(e) => {
-                const nextCatId = e.target.value;
-                setCategoryId(nextCatId);
-                const cat = categories.find((c) => c.id === nextCatId);
-                const catRoute = normalizeRoute(cat?.ctaLink);
-                const page = categoryPages.find(
-                  (p) =>
-                    p.categoryId === nextCatId ||
-                    (catRoute && normalizeRoute(p.targetRoute) === catRoute),
-                );
-                setSubCategoryId(page?.subCategories?.[0]?.id ?? '');
+                setCountryCode(e.target.value);
+                setCategoryId('');
+                setSubCategoryId('');
+                setLevelNumber(0);
               }}
               className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
             >
-              <option value="">-- Select Course Category --</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.title}
+              <option value="">-- Select Country --</option>
+              {publishedCountries.map((country) => (
+                <option key={country.id} value={country.code}>
+                  {country.flagEmoji ? `${country.flagEmoji} ` : ''}
+                  {country.name} ({country.code})
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="md:col-span-4">
-            <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
-              2. Sub-Category / Level
-            </label>
-            <select
-              value={subCategoryId}
-              onChange={(e) => setSubCategoryId(e.target.value)}
-              disabled={!categoryId}
-              className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C] disabled:opacity-50"
-            >
-              <option value="">
-                {categoryId
-                  ? `-- Entire "${selectedCategoryObj?.title ?? 'Category'}" --`
-                  : '-- Select Course Category First --'}
-              </option>
-              {subCategoriesForCategory.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.title}
+          {countryCode && (
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
+                2. Course Category *
+              </label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  const nextCatId = e.target.value;
+                  setCategoryId(nextCatId);
+                  const cat = categoriesForCountry.find((c) => c.id === nextCatId);
+                  const catRoute = normalizeRoute(cat?.ctaLink);
+                  const page = categoryPages.find(
+                    (p) =>
+                      p.categoryId === nextCatId ||
+                      (catRoute && normalizeRoute(p.targetRoute) === catRoute),
+                  );
+                  setSubCategoryId(page?.subCategories?.[0]?.id ?? '');
+                  setLevelNumber(0);
+                }}
+                className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
+              >
+                <option value="">-- Select Course Category --</option>
+                {categoriesForCountry.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.title}
+                  </option>
+                ))}
+              </select>
+              {categoriesForCountry.length === 0 && (
+                <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                  No courses in this country yet.
+                </p>
+              )}
+            </div>
+          )}
+
+          {categoryId && (
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
+                3. Sub-Category
+              </label>
+              <select
+                value={subCategoryId}
+                onChange={(e) => {
+                  setSubCategoryId(e.target.value);
+                  setLevelNumber(0);
+                }}
+                className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
+              >
+                <option value="">
+                  {`-- Entire "${selectedCategoryObj?.title ?? 'Category'}" --`}
                 </option>
-              ))}
-            </select>
-          </div>
+                {subCategoriesForCategory.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {subCategoryId && (
+            <div className="md:col-span-3">
+              <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
+                4. Level
+              </label>
+              <select
+                value={levelNumber || ''}
+                onChange={(e) => setLevelNumber(Math.max(0, Number(e.target.value) || 0))}
+                className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-extrabold text-[#11183C]"
+              >
+                <option value="">-- Select Level --</option>
+                {levelsForSubCategory.map((level) => (
+                  <option key={level.levelNumber} value={level.levelNumber}>
+                    {level.levelTitle || `Level ${level.levelNumber}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="md:col-span-2">
             <label className="mb-1 block text-[11px] font-extrabold uppercase text-slate-600">
@@ -779,7 +1520,7 @@ export function AdminTheoryEditorPage() {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Chapter 1 — Particles は, が, を & Sentence Structure"
+              placeholder="Enter the theory document title"
               className="h-10 w-full rounded-xl bg-slate-50 px-3.5 text-sm font-extrabold text-[#11183C]"
             />
           </div>
@@ -791,9 +1532,140 @@ export function AdminTheoryEditorPage() {
             <input
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Brief overview shown under the chapter title..."
+              placeholder="Optional short summary"
               className="h-10 w-full rounded-xl bg-slate-50 px-3 text-xs"
             />
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-2xl bg-slate-50 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-black">
+                Import Theory from JSON
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Upload a complete JSON file or paste JSON code to create the full theory document.
+                You can still write the theory on the A4 pages below.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openJsonCodeModal}
+                disabled={!countryCode || !categoryId || !subCategoryId || !levelNumber || importPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                JSON code
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <label className="block">
+              <span className="text-xs font-bold text-slate-700">Google Drive path</span>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="text"
+                  value={drivePath}
+                  disabled={!drivePathEditing || driveSavePending}
+                  onChange={(event) => setDrivePath(event.target.value)}
+                  placeholder="Paste Google Drive folder path or folder link"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black disabled:bg-slate-100"
+                />
+                {drivePathEditing ? (
+                  <button
+                    type="button"
+                    onClick={() => void persistDrivePath(drivePath)}
+                    disabled={driveSavePending || drivePath.trim().length < 3}
+                    className="shrink-0 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Save path
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDrivePathEditing(true)}
+                    className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  >
+                    Change
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                {savedDrivePath
+                  ? 'This Drive path is saved. You do not need to enter it again unless you want to change it.'
+                  : 'Enter the Drive path once. It will be remembered for later JSON uploads.'}
+              </p>
+            </label>
+            <label className="block">
+              <span className="text-xs font-bold text-slate-700">JSON file name</span>
+              <input
+                type="text"
+                value={jsonSaveFileName}
+                onChange={(event) => setJsonSaveFileName(event.target.value)}
+                placeholder="theory-chapter.json"
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 outline-none focus:border-black"
+              />
+              <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                The uploaded JSON is saved to the Drive path with this file name.
+              </p>
+            </label>
+          </div>
+
+          <div className="block">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700">JSON file</span>
+              <JsonFileFormatButton
+                title="Theory JSON file format"
+                hint="Copy this format, fill in the theory pages, then upload the JSON file."
+                formatJson={THEORY_JSON_FORMAT}
+              />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+              <input
+                ref={theoryJsonFileInputRef}
+                type="file"
+                accept=".json,application/json,text/json,text/plain"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  void handleImportTheoryFile(file);
+                }}
+              />
+              <button
+                type="button"
+                disabled={importPending}
+                onClick={() => theoryJsonFileInputRef.current?.click()}
+                className="rounded-lg bg-black px-3 py-1.5 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Choose File
+              </button>
+              <span className="text-xs font-semibold text-slate-600">
+                {importFileName && importFileName !== 'JSON code'
+                  ? importFileName
+                  : jsonSaveFileName.trim() || 'No file chosen'}
+              </span>
+            </div>
+            {(!countryCode || !categoryId || !subCategoryId || !levelNumber) && (
+              <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                Choose File works now. Select Country, Course Category, Sub-Category, and Level before the theory is saved.
+              </p>
+            )}
+          </div>
+
+          <p className="text-[11px] font-semibold text-slate-500">
+            JSON can include title, summary, documentHtml, pages, or blocks.{' '}
+            {importFileName ? `Last file: ${importFileName}.` : 'After a file upload, open JSON code to view the uploaded JSON.'}
+            {importPending ? ' Importing…' : ''}
+          </p>
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+            <Upload className="h-3.5 w-3.5" />
+            Save and Run creates one theory document for the selected country, course, and level.
           </div>
         </div>
 
@@ -801,7 +1673,10 @@ export function AdminTheoryEditorPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-extrabold uppercase text-slate-400">
-              Theories in {selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'Course'}{' '}
+              Theories in{' '}
+              {selectedLevelObj
+                ? `${selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'Course'} · Level ${selectedLevelObj.levelNumber}`
+                : selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'Course'}{' '}
               ({theoriesInCurrentSelection.length}):
             </span>
             {theoriesInCurrentSelection.map((item, idx) => {
@@ -838,14 +1713,6 @@ export function AdminTheoryEditorPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setEditorHtml(SAMPLE_DOCS_THEORY_HTML)}
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
-            >
-              <Wand2 className="h-3 w-3" />
-              Load Sample Docs Layout
-            </button>
             {editingId && (
               <button
                 type="button"
@@ -1294,50 +2161,169 @@ export function AdminTheoryEditorPage() {
           >
             <Eraser className="h-3.5 w-3.5" />
           </button>
+
+          <div className="mx-0.5 h-5 w-px bg-slate-200" />
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => addTheoryPage(activePageIndex)}
+            title="Add A4 page"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-100 px-2 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+          >
+            <FilePlus2 className="h-3.5 w-3.5" />
+            <span>Add page</span>
+          </button>
+          <span className="px-1 text-[11px] font-bold text-slate-500">
+            {pageHtmls.length} A4 page{pageHtmls.length === 1 ? '' : 's'}
+          </span>
         </div>
 
-        {/* Google Docs Centered White Paper Sheet */}
+        {/* Google Docs A4 pages stacked downward */}
         <div
-          className="px-3 py-6 sm:px-8 sm:py-8"
+          className="space-y-6 px-3 py-6 sm:px-8 sm:py-8"
           onClick={() => {
             if (showColorMenu) setShowColorMenu(null);
           }}
         >
-          <div className="mx-auto max-w-4xl rounded-xl border border-slate-200/90 bg-white px-6 py-8 shadow-lg sm:px-14 sm:py-12">
-            {/* Document Meta Ribbon inside Top of Sheet */}
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedCategoryObj && (
-                  <span className="rounded-full bg-slate-900 px-3 py-0.5 text-[10px] font-extrabold text-[#ADFF2F]">
-                    {selectedCategoryObj.title}
-                  </span>
-                )}
-                {selectedSubCategoryObj && (
-                  <span className="rounded-full bg-[#F6FDE8] px-3 py-0.5 text-[10px] font-extrabold text-[#11183C]">
-                    {selectedSubCategoryObj.title}
-                  </span>
-                )}
-              </div>
-              <span className="text-[11px] font-bold text-slate-400">
-                Chapter #{displayOrder} • Click anywhere below to type, format, add rows &amp;
-                tables
-              </span>
+          <div className="mx-auto mb-3 flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedCategoryObj && (
+                <span className="rounded-full bg-slate-900 px-3 py-0.5 text-[10px] font-extrabold text-[#ADFF2F]">
+                  {selectedCategoryObj.title}
+                </span>
+              )}
+              {selectedSubCategoryObj && (
+                <span className="rounded-full bg-[#F6FDE8] px-3 py-0.5 text-[10px] font-extrabold text-[#11183C]">
+                  {selectedSubCategoryObj.title}
+                </span>
+              )}
             </div>
-
-            {/* Editable Rich Document Body */}
+            <span className="text-[11px] font-bold text-slate-400">Chapter #{displayOrder}</span>
+          </div>
+          {pageHtmls.map((_, index) => (
             <div
-              ref={editorRef}
-              contentEditable
-              suppressContentEditableWarning
-              onMouseUp={saveCurrentSelection}
-              onKeyUp={saveCurrentSelection}
-              onBlur={saveCurrentSelection}
-              aria-label="Google Docs style theory document editor"
-              className="min-h-[560px] w-full text-base leading-relaxed text-[#11183C] focus:outline-none [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-bold [&_hr]:my-4 [&_hr]:border-slate-200 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2.5 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2.5 [&_th]:font-extrabold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6"
-            />
+              key={`theory-page-${index}`}
+              className="mx-auto flex w-full max-w-[210mm] aspect-[210/297] flex-col overflow-hidden bg-white shadow-lg"
+              style={{ width: 'min(210mm, 100%)' }}
+            >
+              <div
+                ref={(node) => {
+                  pageRefs.current[index] = node;
+                  if (index === activePageIndex) editorRef.current = node;
+                }}
+                contentEditable
+                suppressContentEditableWarning
+                onFocus={() => {
+                  setActivePageIndex(index);
+                  editorRef.current = pageRefs.current[index];
+                }}
+                onInput={() => scheduleReflowFrom(index)}
+                onMouseUp={saveCurrentSelection}
+                onKeyUp={saveCurrentSelection}
+                onBlur={saveCurrentSelection}
+                aria-label={`Google Docs style theory document editor page ${index + 1}`}
+                className="min-h-0 flex-1 overflow-y-auto px-[12mm] py-[10mm] text-base leading-relaxed text-[#11183C] focus:outline-none [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-bold [&_hr]:my-4 [&_hr]:border-slate-200 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2.5 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2.5 [&_th]:font-extrabold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6"
+              />
+              <div className="flex items-center justify-between px-[12mm] pb-3 text-[11px] font-bold text-slate-400">
+                <span>A4</span>
+                <span>Page {index + 1}</span>
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => addTheoryPage(pageHtmls.length - 1)}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-700 shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              Add A4 page
+            </button>
           </div>
         </div>
       </div>
+
+      {jsonCodeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="theory-json-code-title"
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="theory-json-code-title" className="text-sm font-extrabold text-slate-900">
+                  JSON code
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {importFileName && importFileName !== 'JSON code'
+                    ? `Uploaded file: ${importFileName}. Review the JSON code here, edit it if needed, then Save and Run.`
+                    : 'Paste the full theory JSON, then Save and Run. The theory document is created automatically for the selected country and course.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Close JSON code"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <textarea
+              value={jsonCodeText}
+              onChange={(event) => setJsonCodeText(event.target.value)}
+              onPaste={(event) => {
+                const pasted = event.clipboardData.getData('text');
+                if (!pasted) return;
+                event.preventDefault();
+                const field = event.currentTarget;
+                const start = field.selectionStart ?? jsonCodeText.length;
+                const end = field.selectionEnd ?? jsonCodeText.length;
+                setJsonCodeText(`${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`);
+              }}
+              placeholder='Paste JSON here, for example { "title": "...", "documentHtml": "<p>...</p>" }'
+              spellCheck={false}
+              className="mt-4 min-h-[320px] max-h-[50vh] w-full flex-1 resize-y overflow-auto rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs text-slate-800 outline-none focus:border-black"
+            />
+            <p className="mt-2 text-[11px] font-semibold text-slate-500">
+              {jsonCodeText.trim()
+                ? `Loaded ${jsonCodeText.length.toLocaleString()} characters. You can review this JSON code, then Save and Run.`
+                : 'Paste the complete JSON, or upload a JSON file to view its code here.'}
+            </p>
+
+            {jsonCodeErrors.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700">
+                {jsonCodeErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setJsonCodeOpen(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRunJsonCode()}
+                disabled={importPending || !jsonCodeText.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-black px-4 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {importPending ? 'Running…' : 'Save and Run'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

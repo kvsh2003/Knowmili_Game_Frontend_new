@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Layers,
-  Mic,
   PenTool,
   Plus,
   Save,
@@ -276,7 +275,7 @@ export function AdminAlphabetLessonArrangerPage() {
           <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Alphabet Lesson Arranger</h1>
           <p className="text-xs text-slate-500">
             Configure the 5-stage interactive mastery lesson for each letter tile: 1) Select Letter,
-            2) Select Sound, 3) Trace &amp; Draw, 4) Select Words, and 5) Voice Pronunciation Check.
+            2) Select Sound, 3) Trace &amp; Draw, 4) Select Words, and 5) Snake Word Game.
           </p>
         </div>
 
@@ -635,6 +634,10 @@ export function AdminAlphabetLessonArrangerPage() {
                 <PenTool className="h-3.5 w-3.5 text-[#58CC02]" />
                 3. Draw &amp; Trace Over Letter — Writing Guidance Tip
               </p>
+              <p className="text-[11px] text-slate-500">
+                The writing pad is black around the letter. A drawing is correct only when it stays
+                on top of the letter. Drawing on the black background asks the learner to draw again.
+              </p>
               <input
                 value={draftConfig.tracingTip}
                 onChange={(e) => setDraftConfig({ ...draftConfig, tracingTip: e.target.value })}
@@ -767,30 +770,46 @@ export function AdminAlphabetLessonArrangerPage() {
               </div>
             </div>
 
-            {/* Stage 5: Voice Pronunciation Accepted Variants */}
-            <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+            {/* Stage 5: Snake board game */}
+            <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
               <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#11183C]">
-                <Mic className="h-3.5 w-3.5 text-[#EA596F]" />
-                5. Voice Pronunciation Recognition — Accepted Spoken Variants
+                <Sparkles className="h-3.5 w-3.5 text-[#58CC02]" />
+                5. Snake Board Game — Eat Words With &ldquo;{selectedChar.character}&rdquo;
               </p>
               <p className="text-[11px] text-slate-500">
-                When the student speaks into the microphone, matching any of these transcripts marks{' '}
-                <strong>Correct</strong>:
+                The board mixes wrong words with 4 correct words that contain this letter. The
+                learner moves the snake to those correct words so the snake eats them.
               </p>
-              <input
-                value={draftConfig.acceptedPronunciations.join(', ')}
-                onChange={(e) =>
-                  setDraftConfig({
-                    ...draftConfig,
-                    acceptedPronunciations: e.target.value
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  })
-                }
-                placeholder="e.g. あ, ア, a, あー"
-                className="h-9 w-full rounded-xl bg-white px-3 text-xs font-semibold"
-              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold text-emerald-700">
+                    4 correct words the snake must eat
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {draftConfig.correctWords.slice(0, 4).map((w) => (
+                      <span
+                        key={w.word}
+                        className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900"
+                      >
+                        {w.word}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold text-rose-700">Wrong words mixed on the board</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {draftConfig.distractorWords.slice(0, 5).map((w) => (
+                      <span
+                        key={w.word}
+                        className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+                      >
+                        {w.word}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end pt-2">

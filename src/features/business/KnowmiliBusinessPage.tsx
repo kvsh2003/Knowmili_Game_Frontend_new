@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowRight,
   BadgeCheck,
   BookOpenCheck,
   Globe2,
@@ -10,6 +13,14 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth.store';
+import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
+import {
+  LecturerCard,
+  LecturerDetailModal,
+  type SystemLecturerItem,
+  type SystemLecturersListResponse,
+} from './GlobalLecturersComponents';
 
 const teacherSteps = [
   {
@@ -48,6 +59,23 @@ const makerSteps = [
 ];
 
 export function KnowmiliBusinessPage() {
+  const user = useAuthStore((s) => s.user);
+  const [selectedLecturer, setSelectedLecturer] = useState<SystemLecturerItem | null>(null);
+  const allTeachersPath = user ? `/${user.id}/all-teachers` : '/all-teachers';
+
+  const { data: lecturersData, isLoading: lecturersLoading } = useQuery({
+    queryKey: ['eco-business-lecturers-preview'],
+    queryFn: () =>
+      ecoFetch<SystemLecturersListResponse>(
+        '/teacher-ecosystem/lecturers?limit=6&sort=featured&realOnly=true',
+      ),
+  });
+
+  const featuredLecturers = (lecturersData?.items ?? [])
+    .filter((lecturer) => lecturer.isDemoSeed !== true && !lecturer.professionalTitle.includes('(DEMO)'))
+    .slice(0, 6);
+  const totalSystemLecturers = lecturersData?.totalSystemLecturers ?? featuredLecturers.length;
+
   return (
     <div className="pb-16">
       <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-16">
@@ -98,6 +126,72 @@ export function KnowmiliBusinessPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section id="lecturers" className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-extrabold tracking-[0.16em] text-slate-500">
+              GLOBAL EDUCATOR NETWORK
+            </p>
+            <h2 className="mt-2 text-3xl font-black text-[#11183C] sm:text-4xl">
+              Our Lecturers Around the World
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+              Meet active Knowmili lecturers teaching languages, exam preparation, and career skills
+              to learners across borders.
+            </p>
+          </div>
+
+          <Link
+            to={allTeachersPath}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#11183C] px-6 text-xs font-extrabold text-[#ADFF2F] shadow-sm transition hover:bg-black"
+          >
+            View All
+            {totalSystemLecturers > 0 ? ` (${totalSystemLecturers})` : ''}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {lecturersLoading ? (
+          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="h-80 animate-pulse rounded-[28px] bg-slate-100" />
+            ))}
+          </div>
+        ) : featuredLecturers.length === 0 ? (
+          <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-8 text-center">
+            <p className="text-base font-black text-[#11183C]">
+              Our global lecturer roster is opening up
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Be among the first educators in your country to join Knowmili and lecture worldwide.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {featuredLecturers.map((lecturer) => (
+                <LecturerCard
+                  key={lecturer.userId}
+                  lecturer={lecturer}
+                  onViewDetails={setSelectedLecturer}
+                  realDataOnly
+                />
+              ))}
+            </div>
+
+            <div className="mt-8 flex justify-center">
+              <Link
+                to={allTeachersPath}
+                className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#11183C] bg-white px-8 text-sm font-extrabold text-[#11183C] transition hover:bg-[#11183C] hover:text-[#ADFF2F]"
+              >
+                View All Teachers
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="mx-auto mt-8 grid max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-3">
@@ -214,6 +308,11 @@ export function KnowmiliBusinessPage() {
           </div>
         </div>
       </section>
+
+      <LecturerDetailModal
+        lecturer={selectedLecturer}
+        onClose={() => setSelectedLecturer(null)}
+      />
     </div>
   );
 }

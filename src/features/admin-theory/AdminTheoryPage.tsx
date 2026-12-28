@@ -65,7 +65,7 @@ export function AdminTheoryPage() {
     });
   }, [categoryFilter, items, search]);
 
-  const userTheoryUrl = authUser ? `/${authUser.id}/dashboard/theory` : '/guide';
+  const userTheoryUrl = authUser ? `/${authUser.id}/dashboard/theory` : '/theory';
 
   return (
     <div className="space-y-6">
@@ -148,12 +148,17 @@ export function AdminTheoryPage() {
                   </span>
                 </div>
 
-                {item.categoryTitle && item.subCategoryTitle && (
+                {(item.countryCode || item.categoryTitle) && (
                   <p className="mt-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    {item.categoryTitle}
+                    {[item.countryCode, item.categoryTitle].filter(Boolean).join(' · ')}
                   </p>
                 )}
                 <h2 className="mt-1 text-base font-extrabold text-[#11183C]">{item.title}</h2>
+                {item.levelNumber ? (
+                  <p className="mt-1 text-[11px] font-bold text-slate-500">
+                    {item.levelTitle || `Level ${item.levelNumber}`}
+                  </p>
+                ) : null}
                 {item.summary && (
                   <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.summary}</p>
                 )}

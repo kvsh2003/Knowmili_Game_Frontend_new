@@ -23,6 +23,20 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setSession = useAuthStore((state) => state.setSession);
+  const redirectParam = searchParams.get('redirect') ?? '';
+  const asParam = (searchParams.get('as') ?? '').toLowerCase();
+  const urlIndicatesTeacher =
+    asParam === 'teacher' ||
+    redirectParam === '/teacher' ||
+    redirectParam.startsWith('/teacher/');
+  const urlIndicatesStudent = asParam === 'student';
+
+  const [accountType, setAccountType] = useState<'STUDENT' | 'TEACHER'>(
+    urlIndicatesTeacher ? 'TEACHER' : 'STUDENT',
+  );
+  const [explicitAccountType, setExplicitAccountType] = useState<boolean>(
+    urlIndicatesTeacher || urlIndicatesStudent,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [unverifiedCreds, setUnverifiedCreds] = useState<{
@@ -65,6 +79,7 @@ export function LoginPage() {
 
       const data = (await response.json()) as {
         accessToken?: string;
+        refreshToken?: string;
         user?: AuthUser;
         message?: string | string[];
         code?: string;
@@ -90,19 +105,31 @@ export function LoginPage() {
         return;
       }
 
-      setSession(data.user, data.accessToken);
+      setSession(data.user, data.accessToken, data.refreshToken);
       void navigate(postLoginPath(data.user, searchParams.get('redirect')));
     } catch {
       setServerError('Unable to reach the server. Please make sure the backend is running.');
     }
   };
 
+  const registerParams = new URLSearchParams(searchParams);
+  if (accountType === 'TEACHER') {
+    registerParams.set('as', 'teacher');
+  } else if (registerParams.get('as') === 'teacher') {
+    registerParams.delete('as');
+  }
+  const registerHref = registerParams.toString()
+    ? `/register?${registerParams.toString()}`
+    : '/register';
+
   return (
-    <AuthShell mode="login">
+    <AuthShell mode="login" accountType={accountType}>
       <div>
         <h1 className="text-2xl font-extrabold text-[#11183C]">Welcome back</h1>
         <p className="mt-1 text-sm text-[#5A6282]">
-          Sign in to continue your JLPT, JFT-Basic, or SSW preparation.
+          {accountType === 'TEACHER'
+            ? 'Sign in to manage your classes, students, and courses in Knowmili Teacher Studio.'
+            : 'Sign in to continue your JLPT, JFT-Basic, or SSW preparation.'}
         </p>
 
         {serverError && (
@@ -112,7 +139,37 @@ export function LoginPage() {
         )}
 
         <div className="mt-5">
-          <GoogleAuthButton mode="login" onError={setServerError} />
+          <label className="mb-1.5 block text-xs font-bold text-[#11183C]">
+            I am signing in as
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {(['STUDENT', 'TEACHER'] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => {
+                  setAccountType(type);
+                  setExplicitAccountType(true);
+                }}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  accountType === type
+                    ? 'border-neutral-300 bg-[#ADFF2F] text-black'
+                    : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                }`}
+              >
+                {type === 'STUDENT' ? 'Student (Learner)' : 'Teacher (Educator)'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-3.5">
+          <GoogleAuthButton
+            mode="login"
+            accountType={accountType}
+            explicitAccountType={explicitAccountType}
+            onError={setServerError}
+          />
         </div>
 
         <div className="relative my-5 flex items-center">
@@ -205,7 +262,7 @@ export function LoginPage() {
 
         <p className="mt-6 text-center text-xs text-[#5A6282]">
           New to Knowmili?{' '}
-          <Link to="/register" className="font-bold text-black hover:underline">
+          <Link to={registerHref} className="font-bold text-black hover:underline">
             Create a free account
           </Link>
         </p>
@@ -313,15 +370,15 @@ export function LoginPage() {
                   });
                   const loginBody = (await loginRes.json()) as {
                     accessToken?: string;
+                    refreshToken?: string;
                     user?: AuthUser;
                   };
                   if (loginRes.ok && loginBody.accessToken && loginBody.user) {
-                    setSession(loginBody.user, loginBody.accessToken);
-                    if (loginBody.user.role === 'TEACHER') {
-                      void navigate('/teacher/dashboard', { replace: true });
-                    } else {
-                      void navigate(`/${loginBody.user.id}/dashboard`, { replace: true });
-                    }
+                    setSession(loginBody.user, loginBody.accessToken, loginBody.refreshToken);
+                    void navigate(
+                      postLoginPath(loginBody.user, searchParams.get('redirect')),
+                      { replace: true },
+                    );
                   }
                 } catch {
                   setOtpError('Unable to verify email. Please try again.');

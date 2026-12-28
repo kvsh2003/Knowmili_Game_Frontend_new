@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2 } from 'lucide-react';
@@ -10,6 +10,13 @@ import {
 } from '@/features/admin-theory/theoryDocShared';
 import { markLocalPathNodeCompleted } from '@/features/learning-guide/learningPathShared';
 import { useAuthStore } from '@/stores/auth.store';
+import {
+  findPathCourseIdForTheory,
+  useFreeCoursePathLock,
+} from '@/features/learning-guide/freeCoursePathLock';
+import { LearningPathLockScreen } from '@/features/learning-guide/LearningPathLockScreen';
+import { SkipExamOfferDialog } from '@/features/learning-guide/SkipExamOfferDialog';
+import { useSkipExamOffer } from '@/features/learning-guide/useSkipExamOffer';
 
 export function StudentTheoryLessonPage() {
   const { theoryId = '', userId: routeUserId } = useParams();
@@ -19,6 +26,25 @@ export function StudentTheoryLessonPage() {
   const uid = authUser?.id ?? routeUserId ?? 'guest';
 
   const subCategoryId = searchParams.get('subCategoryId') ?? '';
+  const [pathCourseId, setPathCourseId] = useState(subCategoryId);
+  const { data: pathLock } = useFreeCoursePathLock(uid, pathCourseId);
+  const skipOffer = useSkipExamOffer({
+    userId: uid === 'guest' ? '' : uid,
+    subCategoryId: pathCourseId,
+    nodeId: searchParams.get('nodeId') ?? '',
+    theoryId,
+    enabled: Boolean(uid && uid !== 'guest' && pathCourseId && theoryId),
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void findPathCourseIdForTheory(theoryId, subCategoryId).then((courseId) => {
+      if (!cancelled) setPathCourseId(courseId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [subCategoryId, theoryId]);
   const nodeId = searchParams.get('nodeId') ?? '';
   const stepNum = searchParams.get('level') ?? '';
   const xpReward = Math.max(5, Number(searchParams.get('xp')) || 15);
@@ -48,7 +74,7 @@ export function StudentTheoryLessonPage() {
         ? `/${effectiveUid}/dashboard/guide?subCategoryId=${encodeURIComponent(subCategoryId)}`
         : `/${effectiveUid}/dashboard/guide`;
     }
-    return '/guide';
+    return '/theory';
   }, [authUser?.id, routeUserId, subCategoryId]);
 
   const handleCompleteTheory = () => {
@@ -62,6 +88,15 @@ export function StudentTheoryLessonPage() {
         Loading theory lesson...
       </div>
     );
+  }
+
+  if (
+    authUser?.role !== 'ADMIN' &&
+    pathLock?.sequentialRequired &&
+    pathLock.path &&
+    !pathLock.isTheoryUnlocked(theoryId)
+  ) {
+    return <LearningPathLockScreen lock={pathLock} />;
   }
 
   if (!theory) {
@@ -122,6 +157,18 @@ export function StudentTheoryLessonPage() {
           </div>
         </div>
       </div>
+      <SkipExamOfferDialog
+        open={skipOffer.open}
+        stepTitle={skipOffer.node?.title || theory?.title || 'this level'}
+        passingScore={skipOffer.skipNode?.passingScore ?? 60}
+        onSkipExam={() => {
+          if (!skipOffer.node || !pathCourseId) return;
+          void navigate(
+            `/${uid}/learning-path/skip/${encodeURIComponent(pathCourseId)}/${encodeURIComponent(skipOffer.node.id)}`,
+          );
+        }}
+        onContinue={skipOffer.continueLesson}
+      />
     </div>
   );
 }

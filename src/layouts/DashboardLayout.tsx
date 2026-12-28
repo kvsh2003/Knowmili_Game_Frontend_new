@@ -15,7 +15,6 @@ import {
   Bookmark,
   CheckCheck,
   CalendarDays,
-  CreditCard,
   Diamond,
   Flame,
   Gamepad2,
@@ -38,6 +37,8 @@ import {
   ShoppingBag,
   Snowflake,
   Trophy,
+  UserCheck,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -63,6 +64,7 @@ import {
   type StudentNotificationItem,
 } from '@/features/notifications/notificationsShared';
 import { useAuthStore } from '@/stores/auth.store';
+import { SiteActivityTracker } from '@/features/activity/SiteActivityTracker';
 
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,6 +97,12 @@ export function DashboardLayout() {
     setNotificationsOpen(false);
     void refreshNotifications();
   }, [location.pathname, refreshNotifications]);
+
+  useEffect(() => {
+    if (location.pathname.endsWith('/dashboard/streak')) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!notificationsOpen) return;
@@ -279,6 +287,8 @@ export function DashboardLayout() {
   const primaryNav = [
     { label: 'Dashboard', to: `/${uid}/dashboard`, Icon: LayoutDashboard, end: true },
     { label: 'My Courses', to: `/${uid}/dashboard/courses`, Icon: GraduationCap },
+    { label: 'Find a Teacher', to: `/${uid}/dashboard/find-teacher`, Icon: UserCheck },
+    { label: 'My Teachers', to: `/${uid}/dashboard/my-teachers`, Icon: Users },
     { label: 'Practice', to: `/${uid}/dashboard/practice`, Icon: Gamepad2 },
     { label: 'Learning Guide', to: `/${uid}/dashboard/guide`, Icon: BookOpen },
     { label: 'Theory Library', to: `/${uid}/dashboard/theory`, Icon: Layers },
@@ -292,7 +302,6 @@ export function DashboardLayout() {
     { label: 'Leaderboards', to: `/${uid}/dashboard/leaderboards`, Icon: Trophy },
     { label: 'Progress', to: `/${uid}/dashboard/progress`, Icon: BarChart3 },
     { label: 'Bookmarks', to: `/${uid}/dashboard/bookmarks`, Icon: Bookmark },
-    { label: 'Pricing Plans', to: `/${uid}/dashboard/plans`, Icon: CreditCard },
     { label: 'Shop', to: `/${uid}/dashboard/shop`, Icon: ShoppingBag },
   ];
 
@@ -305,7 +314,9 @@ export function DashboardLayout() {
     e.preventDefault();
     const q = searchQuery.trim().toLowerCase();
     if (!q) return;
-    if (hasUserCourseVocab && (q.includes('vocab') || q.includes('word'))) {
+    if (q.includes('teacher') || q.includes('tutor') || q.includes('mentor')) {
+      void navigate(`/${uid}/dashboard/find-teacher`);
+    } else if (hasUserCourseVocab && (q.includes('vocab') || q.includes('word'))) {
       void navigate(`/${uid}/dashboard/vocabulary`);
     } else if (hasUserCourseKanji && q.includes('kanji')) {
       void navigate(`/${uid}/dashboard/kanji`);
@@ -387,17 +398,34 @@ export function DashboardLayout() {
           </nav>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            logout();
-            void navigate('/login');
-          }}
-          className="mt-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Sign Out</span>
-        </button>
+        <div className="mt-5 border-t border-neutral-100 pt-4">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              logout();
+              void navigate('/login');
+            }}
+            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-white to-rose-50/60 p-2.5 text-left shadow-2xs transition-all duration-200 hover:border-rose-300 hover:from-rose-500 hover:to-rose-600 hover:text-white hover:shadow-md hover:shadow-rose-500/20"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-black text-[11px] font-black text-[#ADFF2F] transition-colors group-hover:bg-white/20 group-hover:text-white">
+                {initials || 'JD'}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-rose-600 transition-colors group-hover:text-white">
+                  Log Out
+                </p>
+                <p className="truncate text-[10px] font-medium text-neutral-500 transition-colors group-hover:text-rose-100">
+                  {user.email || displayName}
+                </p>
+              </div>
+            </div>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-white group-hover:text-rose-600">
+              <LogOut className="h-3.5 w-3.5" />
+            </span>
+          </button>
+        </div>
       </aside>
 
       {/* Main Full-Page Shell */}
@@ -408,9 +436,15 @@ export function DashboardLayout() {
             sidebarOpen ? 'w-60 px-4' : 'w-[76px] items-center px-2'
           }`}
         >
-          <div className={`flex flex-col gap-4 ${sidebarOpen ? 'w-full' : 'items-center'}`}>
+          <div
+            className={`flex min-h-0 flex-1 flex-col gap-4 ${
+              sidebarOpen ? 'w-full' : 'items-center'
+            }`}
+          >
             <div
-              className={`flex items-center ${sidebarOpen ? 'justify-between px-1' : 'justify-center'}`}
+              className={`flex shrink-0 items-center ${
+                sidebarOpen ? 'justify-between px-1' : 'justify-center'
+              }`}
             >
               <Link to="/" title="Knowmili Home" className="flex items-center gap-2.5">
                 <img
@@ -439,13 +473,17 @@ export function DashboardLayout() {
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 title="Expand sidebar"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
             )}
 
-            <nav className={`mt-1 flex flex-col gap-1 ${sidebarOpen ? 'w-full' : 'items-center'}`}>
+            <nav
+              className={`mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto ${
+                sidebarOpen ? 'w-full pr-0.5' : 'items-center'
+              }`}
+            >
               {primaryNav.map((item) => {
                 const Icon = item.Icon;
                 return (
@@ -455,7 +493,7 @@ export function DashboardLayout() {
                     end={item.end}
                     title={item.label}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl transition ${
+                      `flex shrink-0 items-center gap-3 rounded-xl transition ${
                         sidebarOpen ? 'px-3.5 py-2.5 text-xs font-bold' : 'h-10 w-10 justify-center'
                       } ${
                         isActive
@@ -473,7 +511,7 @@ export function DashboardLayout() {
           </div>
 
           <div
-            className={`flex flex-col gap-1 -t -white/10 pt-4 ${
+            className={`mt-3 flex shrink-0 flex-col gap-1 border-t border-white/10 pt-3.5 ${
               sidebarOpen ? 'w-full' : 'items-center'
             }`}
           >
@@ -486,7 +524,7 @@ export function DashboardLayout() {
                   title={item.label}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl transition ${
-                      sidebarOpen ? 'px-3.5 py-2.5 text-xs font-bold' : 'h-10 w-10 justify-center'
+                      sidebarOpen ? 'px-3.5 py-2 text-xs font-bold' : 'h-10 w-10 justify-center'
                     } ${
                       isActive
                         ? 'bg-white text-black'
@@ -499,6 +537,48 @@ export function DashboardLayout() {
                 </NavLink>
               );
             })}
+
+            {sidebarOpen ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  void navigate('/login');
+                }}
+                aria-label="Log Out"
+                className="group mt-2 flex w-full items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-gradient-to-r from-white/[0.07] via-white/[0.04] to-transparent p-2.5 text-left transition-all duration-200 hover:border-rose-500/50 hover:from-rose-500/20 hover:via-rose-500/10 hover:to-transparent hover:shadow-lg hover:shadow-rose-500/10"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ADFF2F] text-[11px] font-black text-black shadow-sm transition-all duration-200 group-hover:bg-rose-500 group-hover:text-white">
+                    {initials || 'JD'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-white transition-colors group-hover:text-rose-200">
+                      Log Out
+                    </p>
+                    <p className="truncate text-[10px] font-medium text-neutral-400 transition-colors group-hover:text-rose-300/80">
+                      {user.email || displayName}
+                    </p>
+                  </div>
+                </div>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-rose-500 group-hover:text-white">
+                  <LogOut className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  void navigate('/login');
+                }}
+                title="Log Out"
+                aria-label="Log Out"
+                className="group mt-1.5 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-rose-500/10 text-rose-400 transition-all duration-200 hover:border-rose-500/60 hover:bg-rose-500 hover:text-white hover:shadow-lg hover:shadow-rose-500/25"
+              >
+                <LogOut className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </button>
+            )}
           </div>
         </aside>
 
@@ -568,6 +648,7 @@ export function DashboardLayout() {
 
             {/* Right Actions */}
             <div className="flex items-center gap-2">
+              <SiteActivityTracker />
               {/* Live Hearts Pill with Auto-Refill Countdown */}
               <button
                 type="button"
@@ -598,8 +679,8 @@ export function DashboardLayout() {
               </button>
 
               <Link
-                to={`/${uid}/dashboard/plans`}
-                title="Diamonds and pricing plan"
+                to={`/${uid}/dashboard`}
+                title="Diamonds"
                 className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-extrabold text-violet-800 transition hover:bg-violet-100"
               >
                 <Diamond className="h-3.5 w-3.5 text-violet-600" />
@@ -888,7 +969,13 @@ export function DashboardLayout() {
           )}
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto bg-[#FAFAFA] p-4 sm:p-7">
+          <main
+            className={
+              location.pathname.endsWith('/dashboard/streak')
+                ? 'flex min-h-0 flex-1 overflow-hidden bg-white'
+                : 'flex-1 overflow-y-auto bg-[#FAFAFA] p-4 sm:p-7'
+            }
+          >
             <Outlet />
           </main>
         </div>

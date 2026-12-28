@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Globe2, GraduationCap, Trophy } from 'lucide-react';
 
 interface AuthShellProps {
   mode: 'login' | 'register';
+  accountType?: 'STUDENT' | 'TEACHER';
   children: ReactNode;
 }
 
@@ -13,7 +14,16 @@ const HIGHLIGHTS = [
   { text: 'Multilingual translations & instant feedback', Icon: Globe2 },
 ] as const;
 
-export function AuthShell({ mode, children }: AuthShellProps) {
+export function AuthShell({ mode, accountType, children }: AuthShellProps) {
+  const [searchParams] = useSearchParams();
+  const nextParams = new URLSearchParams(searchParams);
+  if (accountType === 'TEACHER') {
+    nextParams.set('as', 'teacher');
+  } else if (accountType === 'STUDENT' && nextParams.get('as') === 'teacher') {
+    nextParams.delete('as');
+  }
+  const querySuffix = nextParams.toString() ? `?${nextParams.toString()}` : '';
+
   return (
     <div className="relative flex min-h-[calc(100vh-76px)] items-stretch justify-center overflow-hidden bg-[#F6FDE8] px-2 py-2 sm:px-4 sm:py-3">
       <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#ADFF2F]/25 blur-3xl" />
@@ -74,7 +84,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
           {/* Tab Switcher */}
           <div className="mb-7 grid grid-cols-2 rounded-xl bg-[#F6FDE8] p-1">
             <Link
-              to="/login"
+              to={`/login${querySuffix}`}
               className={`rounded-lg py-2 text-center text-sm font-bold transition ${
                 mode === 'login'
                   ? 'bg-black text-[#ADFF2F] shadow-md shadow-black/5'
@@ -84,7 +94,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
               Sign In
             </Link>
             <Link
-              to="/register"
+              to={`/register${querySuffix}`}
               className={`rounded-lg py-2 text-center text-sm font-bold transition ${
                 mode === 'register'
                   ? 'bg-black text-[#ADFF2F] shadow-md shadow-black/5'

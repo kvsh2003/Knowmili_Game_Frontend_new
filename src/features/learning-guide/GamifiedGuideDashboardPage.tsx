@@ -28,14 +28,19 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import {
   LearningPathNodeIcon,
+  pathStepCompletionLabel,
   readLocalCompletedPathNodes,
+  readPassedSkipNodeIds,
   resolveNodeContentType,
+  skipNodeOffsetPx,
   subscribeLearningPathUpdates,
   type LearningPathNode,
   type LearningPathOrganizerRecord,
   type LearningPathRecord,
+  type LearningPathSkipProgress,
   type PublishedSubCategoryOption,
 } from './learningPathShared';
+import { SkipExamOfferDialog } from './SkipExamOfferDialog';
 
 interface UserAlphabetProgressItem {
   practiceId: string;
@@ -91,6 +96,12 @@ export function GamifiedGuideDashboardPage() {
   const [publishedReadings, setPublishedReadings] = useState<ReadingPracticeRecord[]>([]);
   const [publishedAlphabets, setPublishedAlphabets] = useState<AlphabetPracticeRecord[]>([]);
   const [alphabetProgress, setAlphabetProgress] = useState<UserAlphabetProgressItem[]>([]);
+  const [skipProgress, setSkipProgress] = useState<LearningPathSkipProgress[]>([]);
+  const [skipOffer, setSkipOffer] = useState<{
+    node: LearningPathNode;
+    subCategoryId: string;
+    continueLesson: () => void;
+  } | null>(null);
   const [selectedTabKey, setSelectedTabKey] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [courseSubscriptionIds, setCourseSubscriptionIds] = useState<string[]>([]);
@@ -125,6 +136,7 @@ export function GamifiedGuideDashboardPage() {
     let rSessions: ReadingPracticeRecord[] = [];
     let alphas: AlphabetPracticeRecord[] = [];
     let aProg: UserAlphabetProgressItem[] = [];
+    let skips: LearningPathSkipProgress[] = [];
 
     const [
       coursesResult,
@@ -135,6 +147,7 @@ export function GamifiedGuideDashboardPage() {
       readingSessionsResult,
       alphabetsResult,
       alphabetProgressResult,
+      skipProgressResult,
     ] = await Promise.allSettled([
       fetch(`${env.VITE_API_BASE_URL}/catalog/user-courses?userId=${encodeURIComponent(uid)}`, {
         cache: 'no-store',
@@ -160,6 +173,10 @@ export function GamifiedGuideDashboardPage() {
       }),
       fetch(
         `${env.VITE_API_BASE_URL}/catalog/foundation/alphabet-progress?userId=${encodeURIComponent(uid)}`,
+        { cache: 'no-store' },
+      ),
+      fetch(
+        `${env.VITE_API_BASE_URL}/catalog/learning-path-skips?userId=${encodeURIComponent(uid)}`,
         { cache: 'no-store' },
       ),
     ]);
@@ -253,6 +270,14 @@ export function GamifiedGuideDashboardPage() {
       }
     }
 
+    if (skipProgressResult.status === 'fulfilled' && skipProgressResult.value.ok) {
+      try {
+        skips = (await skipProgressResult.value.json()) as LearningPathSkipProgress[];
+      } catch {
+        skips = [];
+      }
+    }
+
     setStartedCourses(courses);
     setPublishedPaths(paths);
     setPublishedOrganizers(organizers);
@@ -261,6 +286,7 @@ export function GamifiedGuideDashboardPage() {
     setPublishedReadings(rSessions);
     setPublishedAlphabets(alphas);
     setAlphabetProgress(aProg);
+    setSkipProgress(skips);
     setIsLoading(false);
   }, [uid]);
 
@@ -492,6 +518,8 @@ export function GamifiedGuideDashboardPage() {
     [publishedPaths, readingProgress, startedCourses, uid],
   );
 
+  const skippedNodeIds = useMemo(() => readPassedSkipNodeIds(skipProgress), [skipProgress]);
+
   const getCompletedExamLevelsForSub = useCallback(
     (subId: string): number[] => {
       if (!subId) return [];
@@ -512,7 +540,7 @@ export function GamifiedGuideDashboardPage() {
 
   const isPathNodeCompleted = useCallback(
     (node: LearningPathNode, stageSubCategoryId: string): boolean => {
-      if (completedLocalNodes.has(node.id)) return true;
+      if (completedLocalNodes.has(node.id) || skippedNodeIds.has(node.id)) return true;
       const ct = resolveNodeContentType(node);
 
       if (ct === 'reading') {
@@ -557,6 +585,7 @@ export function GamifiedGuideDashboardPage() {
       completedReadingState,
       getCompletedExamLevelsForSub,
       publishedAlphabets,
+      skippedNodeIds,
       uid,
     ],
   );
@@ -814,6 +843,7 @@ export function GamifiedGuideDashboardPage() {
 
                             const handleNodeClick = () => {
                               const guideSub = stage.subCategoryId;
+                              const startLesson = () => {
                               if (ct === 'reading') {
                                 if (!resolvedReadingId) return;
                                 void navigate(
@@ -846,6 +876,16 @@ export function GamifiedGuideDashboardPage() {
                               void navigate(
                                 `/${uid}/exam/${encodeURIComponent(resolvedExamSubId)}?level=${node.levelNumber}`,
                               );
+                              };
+                              if (node.skipNode?.paperId && !isCompleted) {
+                                setSkipOffer({
+                                  node,
+                                  subCategoryId: guideSub,
+                                  continueLesson: startLesson,
+                                });
+                                return;
+                              }
+                              startLesson();
                             };
 
                             const activeCalloutLabel =
@@ -939,7 +979,57 @@ export function GamifiedGuideDashboardPage() {
                                   <span className="text-[10px] font-bold text-slate-400">
                                     {typeMetaLabel} · +{node.xp} XP
                                   </span>
+                                  {pathStepCompletionLabel(isCompleted, skippedNodeIds.has(node.id)) && (
+                                    <span className="text-[10px] font-extrabold text-[#2E7D1B]">
+                                      {pathStepCompletionLabel(isCompleted, skippedNodeIds.has(node.id))}
+                                    </span>
+                                  )}
                                 </div>
+
+                                {node.skipNode?.paperId && (
+                                  <div
+                                    className="mt-3 flex flex-col items-center gap-1.5"
+                                    style={{
+                                      transform: `translateX(${node.skipNode.offsetPx ?? skipNodeOffsetPx(node.offsetPx ?? 0)}px)`,
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={!isUnlocked && !isCompleted}
+                                      onClick={() =>
+                                        navigate(
+                                          `/${uid}/learning-path/skip/${encodeURIComponent(stage.subCategoryId)}/${encodeURIComponent(node.id)}`,
+                                        )
+                                      }
+                                      aria-label={`Skip ${node.title}`}
+                                      className={`relative flex h-14 w-14 items-center justify-center rounded-full text-white shadow-md transition ${
+                                        isCompleted
+                                          ? 'opacity-70'
+                                          : isUnlocked
+                                            ? 'ring-4 ring-[#F59E0B]/40 hover:brightness-105'
+                                            : 'cursor-not-allowed opacity-60'
+                                      }`}
+                                      style={{ backgroundColor: node.skipNode.nodeColor || '#F59E0B' }}
+                                    >
+                                      <LearningPathNodeIcon
+                                        nodeType="checkpoint"
+                                        nodeIcon={node.skipNode.nodeIcon || 'target'}
+                                        className="h-5 w-5 text-white"
+                                      />
+                                      {!isUnlocked && !isCompleted && (
+                                        <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-white ring-2 ring-white">
+                                          <Lock className="h-3 w-3" />
+                                        </span>
+                                      )}
+                                    </button>
+                                    <span className="text-[11px] font-extrabold text-[#11183C]">
+                                      Skip: {node.skipNode.title || node.skipNode.paperTitle}
+                                    </span>
+                                    <span className="text-[10px] font-bold text-slate-400">
+                                      Pass {node.skipNode.passingScore}% to skip this step
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -1093,6 +1183,23 @@ export function GamifiedGuideDashboardPage() {
             </p>
           </div>
         </div>
+
+        <SkipExamOfferDialog
+          open={Boolean(skipOffer)}
+          stepTitle={skipOffer?.node.title ?? ''}
+          passingScore={skipOffer?.node.skipNode?.passingScore ?? 60}
+          onSkipExam={() => {
+            if (!skipOffer) return;
+            void navigate(
+              `/${uid}/learning-path/skip/${encodeURIComponent(skipOffer.subCategoryId)}/${encodeURIComponent(skipOffer.node.id)}`,
+            );
+            setSkipOffer(null);
+          }}
+          onContinue={() => {
+            skipOffer?.continueLesson();
+            setSkipOffer(null);
+          }}
+        />
 
         <div className="rounded-2xl bg-white p-5 shadow-md shadow-black/5">
           <div className="flex items-center justify-between">

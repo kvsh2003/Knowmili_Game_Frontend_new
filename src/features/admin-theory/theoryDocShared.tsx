@@ -18,10 +18,13 @@ export interface TheoryDocumentRecord {
   title: string;
   summary?: string;
   category: string;
+  countryCode?: string;
   categoryId?: string;
   categoryTitle?: string;
   subCategoryId?: string;
   subCategoryTitle?: string;
+  levelNumber?: number;
+  levelTitle?: string;
   documentHtml?: string;
   blocks?: LegacyTheoryBlock[];
   displayOrder?: number;
@@ -74,6 +77,7 @@ const ALLOWED_ATTRS = new Set([
   'rowspan',
   'align',
   'data-theory-row',
+  'data-theory-page-break',
 ]);
 
 const ALLOWED_STYLE_PROPS = new Set([
@@ -186,51 +190,6 @@ export function sanitizeTheoryHtml(rawHtml?: string): string {
   return doc.body.innerHTML;
 }
 
-export const SAMPLE_DOCS_THEORY_HTML = `
-<h1 style="font-size: 26px; font-weight: 800; color: #11183c; margin-bottom: 8px;">1. Topic Particle は (wa) — Core Sentence Pattern</h1>
-<p style="font-size: 15px; color: #475569; line-height: 1.75; margin-bottom: 16px;">In Japanese, the particle <strong style="color: #0b5fff;">は</strong> (written with Hiragana <em>ha</em>, pronounced <strong>&ldquo;wa&rdquo;</strong>) marks the main topic of a sentence.</p>
-
-<div data-theory-row="true" style="border: 1px solid #bbf7d0; border-left: 5px solid #58cc02; background-color: #f6fde8; border-radius: 14px; padding: 14px 18px; margin: 14px 0;">
-  <h3 style="font-size: 16px; font-weight: 800; color: #14532d; margin-bottom: 4px;">Key Grammar Formula</h3>
-  <p style="font-size: 15px; color: #11183c; margin: 0;"><strong>[Topic Noun] + は + [Predicate / Noun / Adjective] + です。</strong></p>
-</div>
-
-<hr style="border: none; border-top: 1px solid #e2e8f0; margin: 18px 0;" />
-
-<h2 style="font-size: 20px; font-weight: 800; color: #11183c; margin-bottom: 10px;">2. Affirmative &amp; Negative Examples Table</h2>
-<table style="width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px;">
-  <thead>
-    <tr>
-      <th style="background-color: #adff2f; color: #11183c; border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; font-weight: 800;">Japanese Sentence</th>
-      <th style="background-color: #adff2f; color: #11183c; border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; font-weight: 800;">Romaji Reading</th>
-      <th style="background-color: #adff2f; color: #11183c; border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; font-weight: 800;">Meaning</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px; font-weight: 700;">わたし<span style="color: #0b5fff;">は</span> がくせい です。</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">Watashi <strong>wa</strong> gakusei desu.</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">I am a student.</td>
-    </tr>
-    <tr>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px; font-weight: 700;">たなかさん<span style="color: #0b5fff;">は</span> せんせい です。</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">Tanaka-san <strong>wa</strong> sensei desu.</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">Mr. Tanaka is a teacher.</td>
-    </tr>
-    <tr>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px; font-weight: 700;">これ<span style="color: #ea596f;">は</span> コーヒー ではありません。</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">Kore <strong>wa</strong> koohii dewa arimasen.</td>
-      <td style="border: 1px solid #cbd5e1; padding: 10px 12px;">This is not coffee.</td>
-    </tr>
-  </tbody>
-</table>
-
-<div data-theory-row="true" style="border: 1px solid #bfdbfe; border-left: 5px solid #0b5fff; background-color: #eff6ff; border-radius: 14px; padding: 14px 18px; margin: 16px 0;">
-  <h3 style="font-size: 15px; font-weight: 800; color: #1e3a8a; margin-bottom: 4px;">Pronunciation Note</h3>
-  <p style="font-size: 14px; color: #1e293b; margin: 0;">When <strong>は</strong> is inside a word (like <em>はな — flower</em>), pronounce it <strong>&ldquo;ha&rdquo;</strong>. Only as a particle is it pronounced <strong>&ldquo;wa&rdquo;</strong>.</p>
-</div>
-`.trim();
-
 export function TheoryRichContentRenderer({
   documentHtml,
   blocks = [],
@@ -240,7 +199,10 @@ export function TheoryRichContentRenderer({
   blocks?: LegacyTheoryBlock[];
   summary?: string;
 }) {
-  const safeHtml = sanitizeTheoryHtml(documentHtml);
+  const safeHtml = sanitizeTheoryHtml(documentHtml).replace(
+    /<hr[^>]*data-theory-page-break[^>]*>/gi,
+    '',
+  );
 
   if (safeHtml) {
     return (

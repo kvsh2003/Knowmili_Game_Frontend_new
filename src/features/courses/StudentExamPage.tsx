@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -31,6 +31,15 @@ import {
   type UserEconomyWallet,
 } from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';
+import { useFreeCoursePathLock } from '@/features/learning-guide/freeCoursePathLock';
+import { LearningPathLockScreen } from '@/features/learning-guide/LearningPathLockScreen';
+import { SkipExamOfferDialog } from '@/features/learning-guide/SkipExamOfferDialog';
+import { useSkipExamOffer } from '@/features/learning-guide/useSkipExamOffer';
+import { recordQuestionTime } from '@/features/activity/siteActivity';
+import {
+  pathStepCompletionLabel,
+  readPassedSkipNodeIds,
+} from '@/features/learning-guide/learningPathShared';
 
 type QuestionStructure =
   | 'MULTIPLE_CHOICE'
@@ -73,6 +82,8 @@ interface ExamQuestion {
   prompt: string;
   japaneseText?: string;
   audioText?: string;
+  imageDataUrl?: string;
+  imageUrl?: string;
   options: string[];
   correctOptionIndex: number;
   wordTiles: string[];
@@ -403,6 +414,9 @@ export function StudentExamPage() {
       !courseAccess.dailyGemGift.claimedToday,
   );
 
+  const { data: pathLock } = useFreeCoursePathLock(storageUserId, subCategoryId);
+  const pathLockPending = Boolean(storageUserId && subCategoryId) && !pathLock;
+
   const { data: courseLevelsSeparate = false } = useQuery({
     queryKey: ['course-subscription-access', storageUserId, subCategoryId],
     enabled: Boolean(storageUserId && subCategoryId),
@@ -431,6 +445,7 @@ export function StudentExamPage() {
 
   const { data: savedCourse, isFetched: savedCourseFetched } = useQuery<{
     completedLevelNumbers?: number[];
+    lastLevelNumber?: number;
     levelProgress?: LevelProgressStat[];
     xpEarned?: number;
   } | null>({
@@ -445,6 +460,7 @@ export function StudentExamPage() {
       const list = (await res.json()) as Array<{
         subCategoryId: string;
         completedLevelNumbers?: number[];
+        lastLevelNumber?: number;
         levelProgress?: LevelProgressStat[];
         xpEarned?: number;
       }>;
@@ -480,6 +496,8 @@ export function StudentExamPage() {
   const [lastEarnedHearts, setLastEarnedHearts] = useState(0);
   const [levelStats, setLevelStats] = useState<LevelProgressStat[]>([]);
   const [progressReady, setProgressReady] = useState(false);
+  const [lastLevelRestored, setLastLevelRestored] = useState(false);
+  const resumedLevelKeyRef = useRef('');
   const [repracticeSaved, setRepracticeSaved] = useState(false);
   const [shopModalOpen, setShopModalOpen] = useState(false);
   const [diamondNotice, setDiamondNotice] = useState<string | null>(null);
@@ -497,22 +515,35 @@ export function StudentExamPage() {
     applyWallet,
   } = useEconomyWallet(storageUserId);
 
+  const navigate = useNavigate();
   const activeLevel = levels[activeLevelIdx] ?? null;
   const allQuestions = useMemo(() => activeLevel?.questions ?? [], [activeLevel]);
+  const skipOffer = useSkipExamOffer({
+    userId: storageUserId,
+    subCategoryId,
+    levelNumber: activeLevel?.levelNumber,
+    alreadyCompleted: Boolean(
+      activeLevel && completedLevelNums.includes(activeLevel.levelNumber),
+    ),
+    enabled: Boolean(storageUserId && subCategoryId && activeLevel),
+  });
+  const skippedNodeIds = useMemo(() => readPassedSkipNodeIds(skipOffer.skips), [skipOffer.skips]);
+
+  const isLevelUnlocked = (idx: number) => {
+    if (courseLevelsSeparate) return true;
+    if (pathLock?.sequentialRequired && pathLock.path) {
+      return pathLock.isExamLevelUnlocked(levels[idx]?.levelNumber ?? 0);
+    }
+    return idx === 0 || completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+  };
 
   useEffect(() => {
-    if (!requestedLevel || levels.length === 0) return;
+    if (!requestedLevel || levels.length === 0 || pathLockPending) return;
     const idx = levels.findIndex((l) => l.levelNumber === requestedLevel);
-    if (idx >= 0) {
-      const isUnlocked =
-        courseLevelsSeparate ||
-        idx === 0 ||
-        completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
-      if (isUnlocked) {
-        setActiveLevelIdx(idx);
-      }
+    if (idx >= 0 && isLevelUnlocked(idx)) {
+      setActiveLevelIdx(idx);
     }
-  }, [completedLevelNums, courseLevelsSeparate, levels, requestedLevel]);
+  }, [completedLevelNums, courseLevelsSeparate, levels, pathLock, pathLockPending, requestedLevel]);
 
   useEffect(() => {
     if (!savedCourseFetched || progressReady) return;
@@ -542,7 +573,63 @@ export function StudentExamPage() {
   }, [progressReady, savedCourse, savedCourseFetched]);
 
   useEffect(() => {
-    if (!progressReady || !courseAllowed || !activeLevel || !subCategoryId || !storageUserId) return;
+    if (!progressReady || lastLevelRestored || levels.length === 0 || pathLockPending) return;
+    if (!requestedLevel) {
+      const last = savedCourse?.lastLevelNumber ?? 1;
+      const idx = levels.findIndex((level) => level.levelNumber === last);
+      if (idx >= 0 && isLevelUnlocked(idx)) {
+        setActiveLevelIdx(idx);
+      } else {
+        const firstOpen = levels.findIndex((_, levelIdx) => isLevelUnlocked(levelIdx));
+        if (firstOpen >= 0) setActiveLevelIdx(firstOpen);
+      }
+    }
+    setLastLevelRestored(true);
+  }, [
+    lastLevelRestored,
+    levels,
+    progressReady,
+    requestedLevel,
+    savedCourse?.lastLevelNumber,
+    pathLock,
+    pathLockPending,
+    courseLevelsSeparate,
+    completedLevelNums,
+  ]);
+
+  useEffect(() => {
+    if (!progressReady || !lastLevelRestored || !activeLevel || levelCompleted || phase !== 'main') return;
+    const resumeKey = `${subCategoryId}:${activeLevel.levelNumber}`;
+    if (resumedLevelKeyRef.current === resumeKey) return;
+    resumedLevelKeyRef.current = resumeKey;
+    if (completedLevelNums.includes(activeLevel.levelNumber)) return;
+    const savedDone =
+      levelStats.find((item) => item.levelNumber === activeLevel.levelNumber)?.questionsDone ?? 0;
+    const total = activeLevel.questions.length;
+    if (savedDone > 0 && total > 0) {
+      setQuestionIdx(Math.min(savedDone, Math.max(0, total - 1)));
+    }
+  }, [
+    activeLevel,
+    completedLevelNums,
+    lastLevelRestored,
+    levelCompleted,
+    levelStats,
+    phase,
+    progressReady,
+    subCategoryId,
+  ]);
+
+  useEffect(() => {
+    if (
+      !progressReady ||
+      !lastLevelRestored ||
+      !courseAllowed ||
+      !activeLevel ||
+      !subCategoryId ||
+      !storageUserId
+    )
+      return;
     const entry = {
       userId: storageUserId,
       subCategoryId,
@@ -578,6 +665,7 @@ export function StudentExamPage() {
     completedLevelNums,
     courseAllowed,
     levelStats,
+    lastLevelRestored,
     levels.length,
     progressReady,
     queryClient,
@@ -592,6 +680,7 @@ export function StudentExamPage() {
       .filter((q): q is ExamQuestion => Boolean(q));
   }, [allQuestions, phase, queueIds]);
   const currentQ = activeQuestions[questionIdx] ?? null;
+  const questionStartedAtRef = useRef(Date.now());
   const currentQHasOwnTheory = hasQuestionTheory(currentQ);
   const levelFallbackTheory = useMemo(
     () => allQuestions.find((q) => hasQuestionTheory(q))?.theory,
@@ -607,6 +696,9 @@ export function StudentExamPage() {
 
   // Automatically pop up the Theory Modal FIRST whenever entering a question that has attached theory
   const questionInstanceKey = `${activeLevel?.id ?? ''}:${attemptNonce}:${phase}:${questionIdx}:${currentQ?.id ?? ''}`;
+  useEffect(() => {
+    questionStartedAtRef.current = Date.now();
+  }, [questionInstanceKey]);
   useEffect(() => {
     if (
       !levelCompleted &&
@@ -648,12 +740,23 @@ export function StudentExamPage() {
   };
 
   const selectLevel = (idx: number) => {
+    if (!isLevelUnlocked(idx)) return;
+    const nextLevel = levels[idx];
+    const savedDone =
+      nextLevel && !completedLevelNums.includes(nextLevel.levelNumber)
+        ? (levelStats.find((item) => item.levelNumber === nextLevel.levelNumber)?.questionsDone ?? 0)
+        : 0;
+    const resumeIdx =
+      nextLevel && savedDone > 0
+        ? Math.min(savedDone, Math.max(0, nextLevel.questions.length - 1))
+        : 0;
+    resumedLevelKeyRef.current = nextLevel ? `${subCategoryId}:${nextLevel.levelNumber}` : '';
     setActiveLevelIdx(idx);
     setPhase('main');
     setGuidedStep('read_theory');
     setQueueIds([]);
     setWrongIds([]);
-    setQuestionIdx(0);
+    setQuestionIdx(resumeIdx);
     setLevelCompleted(false);
     setHadAnyMistakeInLevel(false);
     setLastEarnedGems(0);
@@ -777,7 +880,10 @@ export function StudentExamPage() {
       const questionCount = allQuestions.length;
       setLevelStats((prev) => {
         const current = prev.find((item) => item.levelNumber === levelNumber);
-        const done = Math.min(questionCount, (current?.questionsDone ?? 0) + 1);
+        const done = Math.min(
+          questionCount,
+          Math.max(current?.questionsDone ?? 0, questionIdx + 1),
+        );
         return rememberLevel(prev, levelNumber, { questionCount, questionsDone: done });
       });
     }
@@ -792,6 +898,18 @@ export function StudentExamPage() {
       isCorrect = selectedOption === currentQ.correctOptionIndex;
     }
 
+    if (storageUserId && currentQ) {
+      recordQuestionTime({
+        userId: storageUserId,
+        questionId: currentQ.id,
+        prompt: currentQ.prompt,
+        subCategoryId,
+        levelNumber,
+        timeMs: Math.max(0, Date.now() - questionStartedAtRef.current),
+        correct: isCorrect,
+        source: phase === 'main' ? 'course-exam' : 'course-replay',
+      });
+    }
     if (isCorrect) {
       setCheckedResult('correct');
     } else {
@@ -949,12 +1067,21 @@ export function StudentExamPage() {
     );
   }
 
-  if (isLoading || (!courseAccess && !accessError)) {
+  if (isLoading || pathLockPending || (!courseAccess && !accessError)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-slate-500">
         Loading exam levels...
       </div>
     );
+  }
+
+  if (
+    pathLock?.sequentialRequired &&
+    pathLock.path &&
+    activeLevel &&
+    !pathLock.isExamLevelUnlocked(activeLevel.levelNumber)
+  ) {
+    return <LearningPathLockScreen lock={pathLock} />;
   }
 
   if (levels.length === 0) {
@@ -1094,16 +1221,32 @@ export function StudentExamPage() {
         {activeLevel && completedLevelNums.includes(activeLevel.levelNumber) && !levelCompleted && (
           <div className="rounded-2xl bg-[#F6FDE8] px-4 py-3 text-sm font-bold text-[#11183C]">
             Repractice. This level is already finished, so gems, hearts, and diamonds stay the same. The session is saved on your progress.
+            {pathStepCompletionLabel(
+              true,
+              Boolean(
+                skipOffer.path?.nodes.some(
+                  (node) =>
+                    node.levelNumber === activeLevel.levelNumber && skippedNodeIds.has(node.id),
+                ),
+              ),
+            )
+              ? ` ${pathStepCompletionLabel(
+                  true,
+                  Boolean(
+                    skipOffer.path?.nodes.some(
+                      (node) =>
+                        node.levelNumber === activeLevel.levelNumber && skippedNodeIds.has(node.id),
+                    ),
+                  ),
+                )}.`
+              : ''}
           </div>
         )}
 
         {/* Level Selector */}
         <div className="flex flex-wrap items-center gap-2">
           {levels.map((lvl, idx) => {
-            const isUnlocked =
-              courseLevelsSeparate ||
-              idx === 0 ||
-              completedLevelNums.includes(levels[idx - 1]?.levelNumber ?? -1);
+            const isUnlocked = isLevelUnlocked(idx);
             const isDone = completedLevelNums.includes(lvl.levelNumber);
             return (
               <button
@@ -1129,6 +1272,17 @@ export function StudentExamPage() {
                 ) : null}
                 <span>
                   Level {lvl.levelNumber}: {lvl.levelTitle}
+                  {isDone
+                    ? ` · ${pathStepCompletionLabel(
+                        true,
+                        Boolean(
+                          skipOffer.path?.nodes.some(
+                            (node) =>
+                              node.levelNumber === lvl.levelNumber && skippedNodeIds.has(node.id),
+                          ),
+                        ),
+                      )}`
+                    : ''}
                 </span>
               </button>
             );
@@ -1156,6 +1310,18 @@ export function StudentExamPage() {
               level!
             </span>
           </div>
+        )}
+
+        {!levelCompleted && phase === 'main' && activeLevel && (
+          <p className="text-xs font-extrabold text-[#11183C]">
+            {Math.min(
+              levelStats.find((item) => item.levelNumber === activeLevel.levelNumber)?.questionsDone ??
+                questionIdx,
+              allQuestions.length,
+            )}{' '}
+            of {allQuestions.length} questions done. Continue from question{' '}
+            {Math.min(questionIdx + 1 + (checkedResult ? 1 : 0), allQuestions.length)}.
+          </p>
         )}
 
         {/* Progress Bar */}
@@ -1392,6 +1558,14 @@ export function StudentExamPage() {
                   </div>
                 )}
 
+                {(currentQ.imageDataUrl || currentQ.imageUrl) && (
+                  <img
+                    src={currentQ.imageDataUrl || currentQ.imageUrl}
+                    alt="Listening scene"
+                    className="max-h-[420px] w-full rounded-2xl border border-slate-200 bg-slate-50 object-contain"
+                  />
+                )}
+
                 {currentQ.structure === 'LISTENING' && (
                   <button
                     type="button"
@@ -1595,6 +1769,18 @@ export function StudentExamPage() {
           onClose={() => setShopModalOpen(false)}
           quitHref={`/${storageUserId}/dashboard/guide`}
           quitLabel="Return to Learning Guide"
+        />
+        <SkipExamOfferDialog
+          open={skipOffer.open}
+          stepTitle={skipOffer.node?.title || activeLevel?.levelTitle || 'this level'}
+          passingScore={skipOffer.skipNode?.passingScore ?? 60}
+          onSkipExam={() => {
+            if (!skipOffer.node) return;
+            void navigate(
+              `/${storageUserId}/learning-path/skip/${encodeURIComponent(subCategoryId)}/${encodeURIComponent(skipOffer.node.id)}`,
+            );
+          }}
+          onContinue={skipOffer.continueLesson}
         />
       </div>
     </div>

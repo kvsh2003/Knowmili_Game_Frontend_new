@@ -3,9 +3,14 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { CourseBookmarkButton } from '@/features/courses/CourseBookmarkButton';
+import { CategoryTeachersSection } from '@/features/courses/CategoryTeachersSection';
 import { env } from '@/config/env';
 import { AlphabetCourseCardVisual } from '@/features/admin-courses/AdminAlphabetPracticePage';
 import { useAuthStore } from '@/stores/auth.store';
+import {
+  TeacherIssuedExamList,
+  useTeacherIssuedExamPapers,
+} from '@/features/courses/TeacherIssuedExamList';
 
 interface StartedCourseProgress {
   subCategoryId: string;
@@ -177,6 +182,7 @@ export function DynamicCategoryPage() {
     },
   });
 
+  const { data: teacherExamPapers = [] } = useTeacherIssuedExamPapers();
   const [lockedCourse, setLockedCourse] = useState<SubCategoryCard | null>(null);
   const { data: durationOffers = [] } = useQuery({
     queryKey: ['public-course-duration-offers'],
@@ -213,6 +219,7 @@ export function DynamicCategoryPage() {
       );
       if (!res.ok) return null;
       return (await res.json()) as {
+        planId?: string;
         unlimitedCourses: boolean;
         freeCourseId: string | null;
         freeCourseTitle: string | null;
@@ -226,6 +233,26 @@ export function DynamicCategoryPage() {
     if (courseAccess.subscribedCourseIds.includes(courseId)) return false;
     if (!courseAccess.freeCourseId || courseAccess.freeCourseId === courseId) return false;
     return true;
+  };
+
+  const { data: publishedPaths = [] } = useQuery<Array<{ subCategoryId?: string; nodes?: unknown[] }>>({
+    queryKey: ['catalog-learning-paths'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/learning-paths`, { cache: 'no-store' });
+      if (!res.ok) return [];
+      return (await res.json()) as Array<{ subCategoryId?: string; nodes?: unknown[] }>;
+    },
+  });
+
+  const freeMustFollowPath = (courseId: string) => {
+    if (!user || !courseAccess) return false;
+    if (courseAccess.unlimitedCourses || (courseAccess.planId && courseAccess.planId !== 'FREE')) {
+      return false;
+    }
+    if (courseAccess.subscribedCourseIds.includes(courseId)) return false;
+    return publishedPaths.some(
+      (path) => path.subCategoryId === courseId && (path.nodes?.length ?? 0) > 0,
+    );
   };
 
   const { data: apiStartedCourses = [] } = useQuery<StartedCourseProgress[]>({
@@ -365,6 +392,9 @@ export function DynamicCategoryPage() {
     pageConfig?.subheading || matchedCourseCategory?.description || '';
 
   const getTargetPath = (card: SubCategoryCard) => {
+    if (user && freeMustFollowPath(card.id)) {
+      return `/${user.id}/dashboard/guide?subCategoryId=${encodeURIComponent(card.id)}`;
+    }
     const subPath =
       card.ctaLink && card.ctaLink !== '/play/lesson-1' ? card.ctaLink : `/exam/${card.id}`;
     const normalized = subPath.startsWith('/') ? subPath : `/${subPath}`;
@@ -563,6 +593,7 @@ export function DynamicCategoryPage() {
                         <p className="mt-2.5 text-[13px] leading-relaxed text-[#5A6282]">
                           {card.description}
                         </p>
+                        <TeacherIssuedExamList papers={teacherExamPapers} subCategoryId={card.id} />
                       </div>
 
                       {isFinished ? (
@@ -618,6 +649,12 @@ export function DynamicCategoryPage() {
             </div>
           </div>
         )}
+
+        <CategoryTeachersSection
+          categoryId={resolvedCategoryId}
+          categoryTitle={matchedCourseCategory?.title || pageConfig?.categoryTitle || effectiveHeading}
+          subCategories={subCategories.map((card) => ({ id: card.id, title: card.title }))}
+        />
       </section>
       {lockedCourse && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">

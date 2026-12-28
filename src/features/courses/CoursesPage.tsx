@@ -352,21 +352,21 @@ export function CoursesPage() {
 
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <Link
-              to="/guide"
+              to="/theory"
               className="group rounded-2xl  -black/10 bg-white p-5 shadow-md shadow-black/5 transition hover:-black hover:shadow-md"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
                 <BookOpen className="h-5 w-5" />
               </div>
               <h3 className="mt-3 text-base font-extrabold text-black">
-                Interactive Learning Guide
+                Theory Library
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
                 Explore grammar, vocabulary, kana, and kanji notes with Sinhala &amp; English
                 explanations.
               </p>
               <span className="mt-4 inline-flex items-center text-xs font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4">
-                Open Guide <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                Open Theory <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </span>
             </Link>
 

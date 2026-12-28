@@ -31,6 +31,13 @@ import {
   writeLocalCompletedCharIds,
 } from '@/features/courses/alphabetLessonShared';
 import { useAuthStore } from '@/stores/auth.store';
+import {
+  findPathCourseIdForAlphabet,
+  useFreeCoursePathLock,
+} from '@/features/learning-guide/freeCoursePathLock';
+import { LearningPathLockScreen } from '@/features/learning-guide/LearningPathLockScreen';
+import { SkipExamOfferDialog } from '@/features/learning-guide/SkipExamOfferDialog';
+import { useSkipExamOffer } from '@/features/learning-guide/useSkipExamOffer';
 
 function speakCharacter(text: string, locale: string) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) return;
@@ -68,6 +75,19 @@ export function StudentAlphabetPracticePage() {
 
   const requestedTopic = searchParams.get('topic') ?? 'ALL';
   const guideSubCategoryId = searchParams.get('guideSubCategoryId') ?? '';
+  const [pathCourseId, setPathCourseId] = useState(guideSubCategoryId);
+  const { data: pathLock } = useFreeCoursePathLock(uid, pathCourseId);
+  const skipOffer = useSkipExamOffer({
+    userId: uid === 'guest' ? '' : uid,
+    subCategoryId: pathCourseId,
+    alphabetPracticeId: practiceId,
+    alreadyCompleted: Boolean(
+      pathLock?.nodes.some(
+        (node) => node.alphabetPracticeId === practiceId && node.completed,
+      ),
+    ),
+    enabled: Boolean(uid && uid !== 'guest' && pathCourseId && practiceId),
+  });
 
   const [mode, setMode] = useState<'study' | 'quiz'>('study');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>(requestedTopic || 'ALL');
@@ -141,6 +161,20 @@ export function StudentAlphabetPracticePage() {
     () => allSets.find((s) => s.id === practiceId) ?? null,
     [allSets, practiceId],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (guideSubCategoryId) {
+      setPathCourseId(guideSubCategoryId);
+      return;
+    }
+    void findPathCourseIdForAlphabet(practiceId, practice?.courseId).then((courseId) => {
+      if (!cancelled) setPathCourseId(courseId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [guideSubCategoryId, practice?.courseId, practiceId]);
 
   const characters: AlphabetCharacterItem[] = useMemo(
     () => practice?.characters ?? [],
@@ -248,7 +282,7 @@ export function StudentAlphabetPracticePage() {
     if (guideSubCategoryId) {
       return user
         ? `/${user.id}/dashboard/guide?subCategoryId=${encodeURIComponent(guideSubCategoryId)}`
-        : '/guide';
+        : '/courses';
     }
     const raw = practice?.categoryRoute?.trim() || '/courses';
     const normalized = raw.startsWith('/') ? raw : `/${raw}`;
@@ -273,6 +307,7 @@ export function StudentAlphabetPracticePage() {
         practiceId,
         completedCharacterIds: [],
         xpEarned: 0,
+        reset: true,
       }),
     }).catch(() => undefined);
     await queryClient.invalidateQueries({
@@ -280,12 +315,21 @@ export function StudentAlphabetPracticePage() {
     });
   };
 
-  if (isLoading) {
+  if (isLoading || (Boolean(user?.id && pathCourseId) && !pathLock)) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm font-bold text-slate-500">
         Loading alphabet practice...
       </div>
     );
+  }
+
+  if (
+    user?.role !== 'ADMIN' &&
+    pathLock?.sequentialRequired &&
+    pathLock.path &&
+    !pathLock.isAlphabetUnlocked(practiceId)
+  ) {
+    return <LearningPathLockScreen lock={pathLock} />;
   }
 
   if (!practice) {
@@ -595,25 +639,29 @@ export function StudentAlphabetPracticePage() {
                               <div
                                 key={ch.id}
                                 onClick={() => {
-                                  if (isFinishedLocked || isFutureLocked) return;
+                                  if (isFutureLocked) return;
+                                  if (isFinishedLocked) {
+                                    void navigate(`${buildLessonUrl(ch.id)}?redo=1`);
+                                    return;
+                                  }
                                   void navigate(buildLessonUrl(ch.id));
                                 }}
                                 role="button"
-                                tabIndex={isFinishedLocked || isFutureLocked ? -1 : 0}
-                                aria-disabled={isFinishedLocked || isFutureLocked}
+                                tabIndex={isFutureLocked ? -1 : 0}
+                                aria-disabled={isFutureLocked}
                                 onKeyDown={(e) => {
-                                  if (
-                                    (e.key === 'Enter' || e.key === ' ') &&
-                                    !isFinishedLocked &&
-                                    !isFutureLocked
-                                  ) {
+                                  if ((e.key === 'Enter' || e.key === ' ') && !isFutureLocked) {
                                     e.preventDefault();
-                                    void navigate(buildLessonUrl(ch.id));
+                                    void navigate(
+                                      isFinishedLocked
+                                        ? `${buildLessonUrl(ch.id)}?redo=1`
+                                        : buildLessonUrl(ch.id),
+                                    );
                                   }
                                 }}
                                 className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-200 ${
                                   isFinishedLocked
-                                    ? 'cursor-not-allowed border-emerald-200/90 bg-gradient-to-b from-emerald-50/70 to-white shadow-2xs'
+                                    ? 'cursor-pointer border-emerald-200/90 bg-gradient-to-b from-emerald-50/70 to-white shadow-2xs hover:-translate-y-0.5'
                                     : isCurrentActive
                                       ? 'cursor-pointer border-slate-900 bg-white shadow-lg ring-4 ring-[#ADFF2F] hover:-translate-y-1'
                                       : 'cursor-not-allowed border-slate-200/80 bg-slate-50/60 opacity-75'
@@ -720,10 +768,23 @@ export function StudentAlphabetPracticePage() {
                                   {/* Centered Full-Width Status Footer */}
                                   <div className="mt-2.5 pt-2 border-t border-slate-100">
                                     {isFinishedLocked ? (
-                                      <span className="flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-100 py-1.5 text-[10px] font-extrabold text-[#2E7D1B]">
-                                        <Lock className="h-2.5 w-2.5" />
-                                        <span>Finished</span>
-                                      </span>
+                                      <div className="flex w-full flex-col gap-1.5">
+                                        <span className="flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-100 py-1.5 text-[10px] font-extrabold text-[#2E7D1B]">
+                                          <Lock className="h-2.5 w-2.5" />
+                                          <span>Finished</span>
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            void navigate(`${buildLessonUrl(ch.id)}?redo=1`);
+                                          }}
+                                          className="flex w-full items-center justify-center gap-1 rounded-xl bg-black py-1.5 text-[10px] font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+                                        >
+                                          <RotateCcw className="h-2.5 w-2.5" />
+                                          <span>Redo</span>
+                                        </button>
+                                      </div>
                                     ) : isCurrentActive ? (
                                       <span className="flex w-full items-center justify-center gap-1 rounded-xl bg-black py-1.5 text-[10px] font-extrabold text-[#ADFF2F] transition group-hover:bg-neutral-800">
                                         <span>Start Lesson</span>
@@ -852,6 +913,18 @@ export function StudentAlphabetPracticePage() {
           )
         )}
       </div>
+      <SkipExamOfferDialog
+        open={skipOffer.open}
+        stepTitle={skipOffer.node?.title || practice?.title || 'this level'}
+        passingScore={skipOffer.skipNode?.passingScore ?? 60}
+        onSkipExam={() => {
+          if (!skipOffer.node || !pathCourseId) return;
+          void navigate(
+            `/${uid}/learning-path/skip/${encodeURIComponent(pathCourseId)}/${encodeURIComponent(skipOffer.node.id)}`,
+          );
+        }}
+        onContinue={skipOffer.continueLesson}
+      />
     </div>
   );
 }
