@@ -113,7 +113,7 @@ const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function LecturerCard({
   lecturer,
-  onViewDetails,
+  onViewDetails: _onViewDetails,
   realDataOnly = false,
 }: {
   lecturer: SystemLecturerItem;

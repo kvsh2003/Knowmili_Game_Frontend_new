@@ -19,7 +19,7 @@ const MONTHS = [
 
 function parseDayKey(dayKey: string) {
   const [year, month, day] = dayKey.split('-').map((part) => Number(part));
-  return new Date(year, (month || 1) - 1, day || 1);
+  return new Date(year || 1970, (month || 1) - 1, day || 1);
 }
 
 function daysInMonth(year: number, month: number) {

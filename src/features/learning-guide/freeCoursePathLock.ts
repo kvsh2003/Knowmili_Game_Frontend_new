@@ -75,7 +75,7 @@ function nodeCompleted(
   started: StartedCourse[],
   alphabets: AlphabetPractice[],
   alphabetProgress: AlphabetProgress[],
-  readingProgress: ReadingProgressRecord[],
+  _readingProgress: ReadingProgressRecord[],
   completedLocalNodes: Set<string>,
   completedReading: { practiceIds: Set<string>; nodeIds: Set<string> },
   skippedNodeIds: Set<string>,

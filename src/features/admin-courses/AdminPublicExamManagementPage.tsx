@@ -151,7 +151,7 @@ function normalizeRoute(raw?: string): string {
   return withSlash.length > 1 ? withSlash.replace(/\/+$/, '').toLowerCase() : withSlash;
 }
 
-function defaultPaperSettings(paperNumber: number, paperType?: string): PaperSettings {
+function defaultPaperSettings(_paperNumber: number, paperType?: string): PaperSettings {
   return {
     title: '',
     instructions:
@@ -171,7 +171,9 @@ function isSpokenPaper(paperType?: string) {
   return paperType === 'SPOKEN';
 }
 
-function spokenStimulusOf(question: Pick<PaperQuestion, 'spokenStimulus' | 'audioText' | 'imageDataUrl'>): 'LISTENING' | 'IMAGE' {
+function spokenStimulusOf(
+  question: Pick<PaperQuestion, 'spokenStimulus' | 'audioText' | 'imageDataUrl'>,
+): 'LISTENING' | 'IMAGE' {
   if (question.spokenStimulus === 'IMAGE' || question.spokenStimulus === 'LISTENING') {
     return question.spokenStimulus;
   }
@@ -199,8 +201,8 @@ function forcePaperQuestion(question: PaperQuestion, paperType?: string): PaperQ
       options: [],
       wordLimit: question.wordLimit || 120,
       spokenStimulus,
-      audioText: spokenStimulus === 'LISTENING' ? question.audioText ?? '' : '',
-      imageDataUrl: spokenStimulus === 'IMAGE' ? question.imageDataUrl ?? '' : '',
+      audioText: spokenStimulus === 'LISTENING' ? (question.audioText ?? '') : '',
+      imageDataUrl: spokenStimulus === 'IMAGE' ? (question.imageDataUrl ?? '') : '',
     };
   }
   return question;
@@ -233,8 +235,13 @@ function emptyMcq(paperType?: string): PaperQuestion {
   };
 }
 
-function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>, index: number): PaperQuestion {
-  const options = Array.isArray(raw.options) ? raw.options.map((item) => String(item ?? '')) : ['', '', '', ''];
+function normalizeQuestion(
+  raw: Partial<PaperQuestion> | Record<string, unknown>,
+  index: number,
+): PaperQuestion {
+  const options = Array.isArray(raw.options)
+    ? raw.options.map((item) => String(item ?? ''))
+    : ['', '', '', ''];
   while (options.length < 2) options.push('');
   return {
     id: String(raw.id ?? `q-${Date.now()}-${index}`),
@@ -242,7 +249,12 @@ function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>
     prompt: String(raw.prompt ?? ''),
     japaneseText: String(raw.japaneseText ?? ''),
     audioText: String(raw.audioText ?? ''),
-    imageDataUrl: String(raw.imageDataUrl ?? raw.imageUrl ?? raw.image ?? ''),
+    imageDataUrl: String(
+      raw.imageDataUrl ??
+        (raw as Record<string, unknown>).imageUrl ??
+        (raw as Record<string, unknown>).image ??
+        '',
+    ),
     options,
     correctOptionIndex: Math.max(0, Number(raw.correctOptionIndex) || 0),
     wordTiles: Array.isArray(raw.wordTiles) ? raw.wordTiles.map((item) => String(item)) : [],
@@ -268,9 +280,13 @@ function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>
     modelAnswer: String(raw.modelAnswer ?? ''),
     wordLimit: raw.wordLimit ? Math.max(1, Number(raw.wordLimit) || 120) : undefined,
     spokenStimulus:
-      String(raw.spokenStimulus ?? raw.stimulus ?? '').toUpperCase() === 'IMAGE'
+      String(
+        raw.spokenStimulus ?? (raw as Record<string, unknown>).stimulus ?? '',
+      ).toUpperCase() === 'IMAGE'
         ? 'IMAGE'
-        : String(raw.spokenStimulus ?? raw.stimulus ?? '').toUpperCase() === 'LISTENING'
+        : String(
+              raw.spokenStimulus ?? (raw as Record<string, unknown>).stimulus ?? '',
+            ).toUpperCase() === 'LISTENING'
           ? 'LISTENING'
           : undefined,
   };
@@ -282,7 +298,7 @@ export function AdminPublicExamManagementPage({
   variant?: 'admin' | 'teacher';
 } = {}) {
   const params = useParams();
-  const examKind = variant === 'teacher' ? 'full-exam' : params.examKind ?? '';
+  const examKind = variant === 'teacher' ? 'full-exam' : (params.examKind ?? '');
   const paperType = params.paperType ?? '';
   const teacherId = params.teacherId ?? '';
   const examHome =
@@ -364,13 +380,17 @@ export function AdminPublicExamManagementPage({
       countries
         .filter((country) => String(country.status ?? '').toUpperCase() === 'PUBLISHED')
         .slice()
-        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name)),
+        .sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name),
+        ),
     [countries],
   );
 
   const publishedCategories = useMemo(
     () =>
-      courseCategories.filter((category) => String(category.status ?? '').toUpperCase() === 'PUBLISHED'),
+      courseCategories.filter(
+        (category) => String(category.status ?? '').toUpperCase() === 'PUBLISHED',
+      ),
     [courseCategories],
   );
 
@@ -504,7 +524,9 @@ export function AdminPublicExamManagementPage({
       setQuestions(loaded.length > 0 ? loaded : [emptyMcq(selectedPaper?.type)]);
       setPaperSettings({
         title: (existing.title ?? '').trim(),
-        instructions: existing.instructions ?? defaultPaperSettings(paperNumber, selectedPaper?.type).instructions,
+        instructions:
+          existing.instructions ??
+          defaultPaperSettings(paperNumber, selectedPaper?.type).instructions,
         durationMinutes: Math.max(1, Number(existing.durationMinutes) || 30),
         passingScore: Math.min(100, Math.max(1, Number(existing.passingScore) || 60)),
         xpReward: Math.max(1, Number(existing.xpReward) || 15),
@@ -562,7 +584,8 @@ export function AdminPublicExamManagementPage({
     if (!selectedSubCat) throw new Error('Please select a Course sub-category first.');
 
     if (!paperSettings.title.trim()) throw new Error('Paper title is required.');
-    if (paperSettings.durationMinutes < 1) throw new Error('Add the time given to take this paper.');
+    if (paperSettings.durationMinutes < 1)
+      throw new Error('Add the time given to take this paper.');
 
     let questionsForSave = nextQuestions;
     if (variant === 'teacher') {
@@ -572,10 +595,16 @@ export function AdminPublicExamManagementPage({
           questionsForSave.push(question);
           continue;
         }
-        const theoryTitle = (question.explanationTheoryTitle || question.prompt || 'Question theory').trim();
+        const theoryTitle = (
+          question.explanationTheoryTitle ||
+          question.prompt ||
+          'Question theory'
+        ).trim();
         const theoryHtml = sanitizeTheoryHtml(question.explanationTheoryHtml || '');
         if (!theoryHtml.replace(/<[^>]+>/g, '').trim()) {
-          throw new Error('Brief explanation is ticked. Write and save the full theory for that question.');
+          throw new Error(
+            'Brief explanation is ticked. Write and save the full theory for that question.',
+          );
         }
         const theoryRes = await teacherAuthFetch('/teacher-ecosystem/teacher/theory', {
           method: 'PUT',
@@ -596,7 +625,11 @@ export function AdminPublicExamManagementPage({
           }),
         });
         if (!theoryRes.ok) throw new Error('Could not save the question theory.');
-        const savedTheory = (await theoryRes.json()) as { id: string; title: string; documentHtml: string };
+        const savedTheory = (await theoryRes.json()) as {
+          id: string;
+          title: string;
+          documentHtml: string;
+        };
         questionsForSave.push({
           ...question,
           briefExplanation: true,
@@ -610,7 +643,9 @@ export function AdminPublicExamManagementPage({
     }
 
     const prepared = questionsForSave
-      .map((question, index) => forcePaperQuestion(normalizeQuestion(question, index), selectedPaper.type))
+      .map((question, index) =>
+        forcePaperQuestion(normalizeQuestion(question, index), selectedPaper.type),
+      )
       .filter(
         (question) =>
           question.prompt.trim() ||
@@ -777,9 +812,9 @@ export function AdminPublicExamManagementPage({
       setSavedNotice(`Renamed paper to ${nextTitle}.`);
       setRenamePaper(null);
       await queryClient.invalidateQueries({
-      queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
-    });
-    await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
+        queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
+      });
+      await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not rename this paper.');
     } finally {
@@ -800,15 +835,17 @@ export function AdminPublicExamManagementPage({
       setQuestions([emptyMcq(selectedPaper?.type)]);
       setPaperSettings(defaultPaperSettings(paperNumber, selectedPaper?.type));
       await queryClient.invalidateQueries({
-      queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
-    });
-    await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
+        queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
+      });
+      await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
     },
     onError: (error: Error) => setSaveError(error.message),
   });
 
   const updateQuestion = (id: string, patch: Partial<PaperQuestion>) => {
-    setQuestions((current) => current.map((question) => (question.id === id ? { ...question, ...patch } : question)));
+    setQuestions((current) =>
+      current.map((question) => (question.id === id ? { ...question, ...patch } : question)),
+    );
   };
 
   const moveQuestion = (index: number, delta: -1 | 1) => {
@@ -833,7 +870,10 @@ export function AdminPublicExamManagementPage({
     ]);
   };
 
-  const totalMarks = questions.reduce((sum, question) => sum + Math.max(1, Number(question.marks) || 1), 0);
+  const totalMarks = questions.reduce(
+    (sum, question) => sum + Math.max(1, Number(question.marks) || 1),
+    0,
+  );
 
   const persistDrivePath = async (nextPath: string) => {
     const trimmed = nextPath.trim();
@@ -859,7 +899,9 @@ export function AdminPublicExamManagementPage({
       setDrivePathEditing(false);
       return true;
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Could not save the Google Drive path.');
+      setSaveError(
+        error instanceof Error ? error.message : 'Could not save the Google Drive path.',
+      );
       return false;
     } finally {
       setDriveSavePending(false);
@@ -870,7 +912,9 @@ export function AdminPublicExamManagementPage({
     const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
     const fileName =
       jsonSaveFileName.trim() ||
-      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'public-exam-paper'}.json`);
+      (sourceLabel.toLowerCase().endsWith('.json')
+        ? sourceLabel
+        : `${sourceLabel || 'public-exam-paper'}.json`);
     if (!nextPath) {
       return ' Add a Google Drive path to save this JSON file.';
     }
@@ -990,7 +1034,11 @@ export function AdminPublicExamManagementPage({
       <div className="rounded-2xl border border-slate-200 bg-white p-8">
         <h1 className="text-xl font-extrabold text-slate-900">Paper type not found</h1>
         <Link
-          to={variant === 'teacher' ? examHome : `/admin/public-exam-management/${selectedKind?.slug ?? ''}`}
+          to={
+            variant === 'teacher'
+              ? examHome
+              : `/admin/public-exam-management/${selectedKind?.slug ?? ''}`
+          }
           className="mt-3 inline-block text-sm font-bold text-[#0B5FFF]"
         >
           Back to {selectedKind?.label ?? 'Public Exam Management'}
@@ -1015,7 +1063,11 @@ export function AdminPublicExamManagementPage({
               className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-black"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {selectedPaper ? selectedKind.label : variant === 'teacher' ? 'Exam Management' : 'Public Exam Management'}
+              {selectedPaper
+                ? selectedKind.label
+                : variant === 'teacher'
+                  ? 'Exam Management'
+                  : 'Public Exam Management'}
             </Link>
           )}
           <h1 className="text-2xl font-extrabold text-slate-900">{heading}</h1>
@@ -1220,7 +1272,9 @@ export function AdminPublicExamManagementPage({
                     className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
                   >
                     {paperChoices.map((number) => {
-                      const saved = papersForSelection.find((paper) => paper.paperNumber === number);
+                      const saved = papersForSelection.find(
+                        (paper) => paper.paperNumber === number,
+                      );
                       return (
                         <option key={number} value={number}>
                           {saved
@@ -1314,7 +1368,10 @@ export function AdminPublicExamManagementPage({
                     <textarea
                       value={paperSettings.instructions}
                       onChange={(event) =>
-                        setPaperSettings((current) => ({ ...current, instructions: event.target.value }))
+                        setPaperSettings((current) => ({
+                          ...current,
+                          instructions: event.target.value,
+                        }))
                       }
                       rows={3}
                       className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-black"
@@ -1332,7 +1389,10 @@ export function AdminPublicExamManagementPage({
                       onChange={(event) =>
                         setPaperSettings((current) => ({
                           ...current,
-                          durationMinutes: Math.min(300, Math.max(1, Number(event.target.value) || 1)),
+                          durationMinutes: Math.min(
+                            300,
+                            Math.max(1, Number(event.target.value) || 1),
+                          ),
                         }))
                       }
                       className="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-800 outline-none focus:border-black"
@@ -1581,7 +1641,9 @@ export function AdminPublicExamManagementPage({
                           {index + 1}
                         </span>
                         <div>
-                          <p className="text-sm font-extrabold text-slate-900">Question {index + 1}</p>
+                          <p className="text-sm font-extrabold text-slate-900">
+                            Question {index + 1}
+                          </p>
                           <p className="text-[11px] font-bold text-rose-600">Required</p>
                         </div>
                       </div>
@@ -1704,7 +1766,9 @@ export function AdminPublicExamManagementPage({
                       </span>
                       <textarea
                         value={question.prompt}
-                        onChange={(event) => updateQuestion(question.id, { prompt: event.target.value })}
+                        onChange={(event) =>
+                          updateQuestion(question.id, { prompt: event.target.value })
+                        }
                         placeholder="Type the question"
                         rows={2}
                         required
@@ -1728,9 +1792,12 @@ export function AdminPublicExamManagementPage({
 
                     {selectedPaper?.type === 'SPOKEN' && (
                       <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                        <p className="text-xs font-bold text-slate-700">Question type for the student</p>
+                        <p className="text-xs font-bold text-slate-700">
+                          Question type for the student
+                        </p>
                         <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                          Choose one: listen, or look at the image. Then the student writes a paragraph.
+                          Choose one: listen, or look at the image. Then the student writes a
+                          paragraph.
                         </p>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           <button
@@ -1777,10 +1844,13 @@ export function AdminPublicExamManagementPage({
 
                     {(question.structure === 'LISTENING' ||
                       selectedPaper?.type === 'LISTENING' ||
-                      (selectedPaper?.type === 'SPOKEN' && spokenStimulusOf(question) === 'LISTENING')) && (
+                      (selectedPaper?.type === 'SPOKEN' &&
+                        spokenStimulusOf(question) === 'LISTENING')) && (
                       <label className="block rounded-2xl bg-[#F6FDE8] p-4">
                         <span className="text-xs font-bold text-slate-700">
-                          {selectedPaper?.type === 'SPOKEN' ? 'Listening / audio text' : 'Audio / spoken text'}
+                          {selectedPaper?.type === 'SPOKEN'
+                            ? 'Listening / audio text'
+                            : 'Audio / spoken text'}
                         </span>
                         {selectedPaper?.type === 'SPOKEN' && (
                           <p className="mt-1 text-[11px] font-semibold text-slate-500">
@@ -1799,12 +1869,15 @@ export function AdminPublicExamManagementPage({
                     )}
 
                     {(selectedPaper?.type === 'LISTENING' ||
-                      (selectedPaper?.type === 'SPOKEN' && spokenStimulusOf(question) === 'IMAGE')) && (
+                      (selectedPaper?.type === 'SPOKEN' &&
+                        spokenStimulusOf(question) === 'IMAGE')) && (
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="text-xs font-bold text-slate-700">
-                              {selectedPaper?.type === 'SPOKEN' ? 'Question image' : 'Listening image'}
+                              {selectedPaper?.type === 'SPOKEN'
+                                ? 'Question image'
+                                : 'Listening image'}
                             </p>
                             <p className="mt-1 text-[11px] font-semibold text-slate-500">
                               {selectedPaper?.type === 'SPOKEN'
@@ -1835,7 +1908,11 @@ export function AdminPublicExamManagementPage({
                                 setSaveError(null);
                               })
                               .catch((error: unknown) => {
-                                setSaveError(error instanceof Error ? error.message : 'Could not add that image.');
+                                setSaveError(
+                                  error instanceof Error
+                                    ? error.message
+                                    : 'Could not add that image.',
+                                );
                               });
                           }}
                           className="mt-3 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
@@ -1860,7 +1937,8 @@ export function AdminPublicExamManagementPage({
                         <div>
                           <p className="text-xs font-bold text-slate-700">Paragraph answer</p>
                           <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                            After listening, or after looking at the image, the student writes the answer as a paragraph.
+                            After listening, or after looking at the image, the student writes the
+                            answer as a paragraph.
                           </p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
@@ -1879,7 +1957,9 @@ export function AdminPublicExamManagementPage({
                             />
                           </label>
                           <label className="block">
-                            <span className="text-xs font-bold text-slate-700">Model answer (optional)</span>
+                            <span className="text-xs font-bold text-slate-700">
+                              Model answer (optional)
+                            </span>
                             <textarea
                               value={question.modelAnswer ?? ''}
                               onChange={(event) =>
@@ -1898,7 +1978,8 @@ export function AdminPublicExamManagementPage({
                           className="w-full rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-sm text-slate-500"
                         />
                       </div>
-                    ) : selectedPaper?.type !== 'LISTENING' && question.structure === 'TRUE_FALSE' ? (
+                    ) : selectedPaper?.type !== 'LISTENING' &&
+                      question.structure === 'TRUE_FALSE' ? (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold text-slate-700">Correct answer</span>
                         {[true, false].map((value) => (
@@ -1938,7 +2019,9 @@ export function AdminPublicExamManagementPage({
                             <div
                               key={`${question.id}-opt-${optionIndex}`}
                               className={`flex items-center gap-3 rounded-2xl border px-3 py-2 ${
-                                isCorrect ? 'border-[#63BF47] bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+                                isCorrect
+                                  ? 'border-[#63BF47] bg-emerald-50/70'
+                                  : 'border-slate-200 bg-slate-50'
                               }`}
                             >
                               <input
@@ -1969,7 +2052,9 @@ export function AdminPublicExamManagementPage({
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    const nextOptions = question.options.filter((_, idx) => idx !== optionIndex);
+                                    const nextOptions = question.options.filter(
+                                      (_, idx) => idx !== optionIndex,
+                                    );
                                     const nextCorrect =
                                       question.correctOptionIndex === optionIndex
                                         ? 0
@@ -1993,7 +2078,9 @@ export function AdminPublicExamManagementPage({
                     )}
 
                     <label className="block">
-                      <span className="text-xs font-bold text-slate-700">Explanation (optional)</span>
+                      <span className="text-xs font-bold text-slate-700">
+                        Explanation (optional)
+                      </span>
                       <textarea
                         value={question.explanation ?? ''}
                         onChange={(event) =>
@@ -2010,7 +2097,9 @@ export function AdminPublicExamManagementPage({
                             type="checkbox"
                             checked={Boolean(question.briefExplanation)}
                             onChange={(event) =>
-                              updateQuestion(question.id, { briefExplanation: event.target.checked })
+                              updateQuestion(question.id, {
+                                briefExplanation: event.target.checked,
+                              })
                             }
                           />
                           Brief explanation
@@ -2019,35 +2108,38 @@ export function AdminPublicExamManagementPage({
                           Tick this to write a full theory explanation like Admin Create Theory. The
                           theory connects to this question and saves in Theory Library.
                         </p>
-                        {question.briefExplanation && selectedCountry && selectedCategory && selectedSubCat && (
-                          <TeacherQuestionTheoryEditor
-                            questionId={question.id}
-                            theoryId={question.explanationTheoryId}
-                            paperTitle={paperSettings.title}
-                            paperType={selectedPaper?.type ?? ''}
-                            countryCode={selectedCountry.code}
-                            categoryId={selectedCategory.id}
-                            categoryTitle={selectedCategory.title}
-                            subCategoryId={selectedSubCat.id}
-                            subCategoryTitle={selectedSubCat.title}
-                            onDraft={(draft) =>
-                              updateQuestion(question.id, {
-                                explanationTheoryTitle: draft.title,
-                                explanationTheorySummary: draft.summary,
-                                explanationTheoryHtml: draft.documentHtml,
-                              })
-                            }
-                            onSaved={(theory) =>
-                              updateQuestion(question.id, {
-                                briefExplanation: true,
-                                explanationTheoryId: theory.id,
-                                explanationTheoryTitle: theory.title,
-                                explanationTheorySummary: theory.summary,
-                                explanationTheoryHtml: theory.documentHtml,
-                              })
-                            }
-                          />
-                        )}
+                        {question.briefExplanation &&
+                          selectedCountry &&
+                          selectedCategory &&
+                          selectedSubCat && (
+                            <TeacherQuestionTheoryEditor
+                              questionId={question.id}
+                              theoryId={question.explanationTheoryId}
+                              paperTitle={paperSettings.title}
+                              paperType={selectedPaper?.type ?? ''}
+                              countryCode={selectedCountry.code}
+                              categoryId={selectedCategory.id}
+                              categoryTitle={selectedCategory.title}
+                              subCategoryId={selectedSubCat.id}
+                              subCategoryTitle={selectedSubCat.title}
+                              onDraft={(draft) =>
+                                updateQuestion(question.id, {
+                                  explanationTheoryTitle: draft.title,
+                                  explanationTheorySummary: draft.summary,
+                                  explanationTheoryHtml: draft.documentHtml,
+                                })
+                              }
+                              onSaved={(theory) =>
+                                updateQuestion(question.id, {
+                                  briefExplanation: true,
+                                  explanationTheoryId: theory.id,
+                                  explanationTheoryTitle: theory.title,
+                                  explanationTheorySummary: theory.summary,
+                                  explanationTheoryHtml: theory.documentHtml,
+                                })
+                              }
+                            />
+                          )}
                       </div>
                     )}
                   </div>
@@ -2079,7 +2171,10 @@ export function AdminPublicExamManagementPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="public-exam-json-code-title" className="text-sm font-extrabold text-slate-900">
+                <h2
+                  id="public-exam-json-code-title"
+                  className="text-sm font-extrabold text-slate-900"
+                >
                   JSON code
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">

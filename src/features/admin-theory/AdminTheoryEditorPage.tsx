@@ -2216,7 +2216,7 @@ export function AdminTheoryEditorPage() {
                 suppressContentEditableWarning
                 onFocus={() => {
                   setActivePageIndex(index);
-                  editorRef.current = pageRefs.current[index];
+                  editorRef.current = pageRefs.current[index] ?? null;
                 }}
                 onInput={() => scheduleReflowFrom(index)}
                 onMouseUp={saveCurrentSelection}

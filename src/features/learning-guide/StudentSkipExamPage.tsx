@@ -47,7 +47,12 @@ function shuffleList<T>(items: T[]): T[] {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
+    const tmp = next[i];
+    const swap = next[j];
+    if (tmp !== undefined && swap !== undefined) {
+      next[i] = swap;
+      next[j] = tmp;
+    }
   }
   return next;
 }
