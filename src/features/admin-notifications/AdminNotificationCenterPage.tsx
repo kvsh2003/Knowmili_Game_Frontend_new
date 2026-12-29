@@ -21,12 +21,12 @@ import {
   Search,
   Send,
   Settings2,
-  Sparkles,
   Trash2,
   Users,
   X,
   Zap,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import {
   emitNotificationsUpdated,

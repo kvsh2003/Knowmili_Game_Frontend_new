@@ -10,11 +10,11 @@ import {
   Layers,
   Play,
   Search,
-  Sparkles,
   Square,
   Table2,
   Volume2,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import { useAuthStore } from '@/stores/auth.store';
 import {

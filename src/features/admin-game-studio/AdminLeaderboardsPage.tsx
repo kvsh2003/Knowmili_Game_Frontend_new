@@ -9,11 +9,11 @@ import {
   Flame,
   Gem,
   Save,
-  Sparkles,
   Trophy,
   Users,
   Zap,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { broadcastEconomyUpdate } from '@/features/economy/economyShared';

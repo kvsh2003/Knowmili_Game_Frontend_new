@@ -6,11 +6,11 @@ import {
   Flame,
   Gem,
   Snowflake,
-  Sparkles,
   Target,
   Trophy,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import {
   DAILY_GOAL_TIERS,
   buyEconomyHearts,

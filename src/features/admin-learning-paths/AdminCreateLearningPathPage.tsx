@@ -13,11 +13,11 @@ import {
   Palette,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   Wand2,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import type { AlphabetPracticeRecord } from '@/features/admin-courses/AdminAlphabetPracticePage';

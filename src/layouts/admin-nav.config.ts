@@ -18,13 +18,13 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
-  Sparkles,
   Trophy,
   UploadCloud,
   UserCheck,
   Users,
   Workflow,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 
 export interface AdminNavChild {
   id?: string;

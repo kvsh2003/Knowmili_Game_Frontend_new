@@ -15,13 +15,13 @@ import {
   Plus,
   ShieldCheck,
   Snowflake,
-  Sparkles,
   Target,
   Trophy,
   UserCheck,
   Video,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
 import { PlacementAd } from '@/features/marketing/marketingShared';
 import { env } from '@/config/env';

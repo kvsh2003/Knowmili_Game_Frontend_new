@@ -8,8 +8,8 @@ import {
   Inbox,
   RotateCcw,
   Save,
-  Sparkles,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import {

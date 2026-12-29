@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Gem, Heart, RotateCcw, Sparkles, X, XCircle } from 'lucide-react';
+import { BookOpen, CheckCircle2, Gem, Heart, RotateCcw, X, XCircle } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
 import {

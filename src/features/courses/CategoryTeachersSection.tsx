@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { GraduationCap, Search, Sparkles } from 'lucide-react';
+import { GraduationCap, Search } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
 import {
   LecturerCard,

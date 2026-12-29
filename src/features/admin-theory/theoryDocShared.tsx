@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 
 export interface LegacyTheoryBlock {
   id?: string;

@@ -16,10 +16,10 @@ import {
   Plus,
   Search,
   Send,
-  Sparkles,
   Trash2,
   Video,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch } from '../api/ecosystemClient';
 import { useTeacherPath } from '../teacherRoutePaths';
 import {

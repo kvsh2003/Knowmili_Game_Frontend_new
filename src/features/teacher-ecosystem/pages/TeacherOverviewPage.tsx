@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Plus,
   ShieldCheck,
-  Sparkles,
   Star,
   TrendingUp,
   UserCheck,
@@ -19,6 +18,7 @@ import {
   Video,
   Wallet,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch } from '../api/ecosystemClient';
 import { useTeacherPath } from '../teacherRoutePaths';
 import {

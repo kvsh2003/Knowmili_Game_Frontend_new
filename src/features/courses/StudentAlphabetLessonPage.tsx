@@ -10,10 +10,10 @@ import {
   RotateCcw,
   Lock,
   PenTool,
-  Sparkles,
   Trophy,
   Volume2,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { rewardEconomyGems } from '@/features/economy/economyShared';

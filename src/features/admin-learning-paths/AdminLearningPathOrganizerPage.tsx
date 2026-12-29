@@ -13,10 +13,10 @@ import {
   Plus,
   Route,
   Save,
-  Sparkles,
   Unlink,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import {

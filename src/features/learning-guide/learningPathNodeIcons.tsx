@@ -7,7 +7,6 @@ import {
   Headphones,
   MessageSquare,
   Mic,
-  Sparkles,
   Star,
   Target,
   Trophy,
@@ -215,6 +214,7 @@ import {
   Wine,
   type LucideIcon,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 
 export interface LearningPathNodeIconOption {
   key: string;

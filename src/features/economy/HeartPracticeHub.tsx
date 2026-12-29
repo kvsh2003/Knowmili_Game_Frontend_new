@@ -13,12 +13,12 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Target,
   Trash2,
   Volume2,
   XCircle,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { HeartsGemShopModal } from './HeartsGemShopModal';
 import {

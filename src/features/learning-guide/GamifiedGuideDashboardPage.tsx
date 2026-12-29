@@ -10,11 +10,11 @@ import {
   Link2,
   Lock,
   Route,
-  Sparkles,
   Target,
   Trophy,
   Zap,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { buildDailyQuests, useEconomyWallet } from '@/features/economy/economyShared';

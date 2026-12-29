@@ -11,10 +11,10 @@ import {
   Printer,
   Send,
   ShieldCheck,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch, useEcosystemRealtime } from '../api/ecosystemClient';
 import { useTeacherPath } from '../teacherRoutePaths';
 import {

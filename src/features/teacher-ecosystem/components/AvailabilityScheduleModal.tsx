@@ -9,10 +9,10 @@ import {
   Layers,
   Pencil,
   Plus,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 
 export type AvailabilityScopeType =
   'SPECIFIC_DATES' | 'THIS_WEEK' | 'FULL_MONTH' | 'FULL_YEAR' | 'CUSTOM_RANGE';

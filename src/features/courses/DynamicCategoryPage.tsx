@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { CourseBookmarkButton } from '@/features/courses/CourseBookmarkButton';
 import { CategoryTeachersSection } from '@/features/courses/CategoryTeachersSection';
 import { env } from '@/config/env';

@@ -11,12 +11,12 @@ import {
   Heart,
   Lock,
   RotateCcw,
-  Sparkles,
   Trophy,
   Volume2,
   X,
   XCircle,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { ExamAdGate } from '@/features/marketing/marketingShared';
 import { formatStudyTime, localDayKey } from '@/features/courses/studyTime';

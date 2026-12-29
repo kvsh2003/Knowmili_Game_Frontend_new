@@ -11,9 +11,9 @@ import {
   Gem,
   Lock,
   Shield,
-  Sparkles,
   Trophy,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import { subscribeEconomyUpdates } from '@/features/economy/economyShared';
 import {

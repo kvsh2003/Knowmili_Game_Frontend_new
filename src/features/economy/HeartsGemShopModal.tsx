@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Gem, Heart, ShieldCheck, Snowflake, Sparkles, Target, X } from 'lucide-react';
+import { Clock, Gem, Heart, ShieldCheck, Snowflake, Target, X } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import {
   buyEconomyHearts,
   formatCountdownMmSs,

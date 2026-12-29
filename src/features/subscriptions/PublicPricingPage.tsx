@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Diamond, Heart, Sparkles } from 'lucide-react';
+import { Check, Diamond, Heart } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import {
   useEconomyWallet,

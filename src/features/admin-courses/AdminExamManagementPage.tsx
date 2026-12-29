@@ -15,12 +15,12 @@ import {
   Plus,
   Puzzle,
   Save,
-  Sparkles,
   Trash2,
   Upload,
   Volume2,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { JsonFileFormatButton } from '@/components/admin/JsonFileFormatButton';
 import { env } from '@/config/env';

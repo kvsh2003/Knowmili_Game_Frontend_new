@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CreditCard, Lock, Sparkles } from 'lucide-react';
+import { Check, CreditCard, Lock } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import { broadcastEconomyUpdate, type SubscriptionPlanId } from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';

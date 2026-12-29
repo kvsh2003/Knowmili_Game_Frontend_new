@@ -8,11 +8,11 @@ import {
   Clock3,
   Lock,
   Plus,
-  Sparkles,
   User,
   Users,
   X,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { getSlotDurationHours, getWeekBoundsForDateKey } from '../teachingPackagePrice';
 
 export type BookingConductingMode = 'INDIVIDUAL' | 'GROUP' | 'SPECIAL';

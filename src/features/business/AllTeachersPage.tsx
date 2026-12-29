@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Globe2, RotateCcw, Search, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, Globe2, RotateCcw, Search, Users } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { useAuthStore } from '@/stores/auth.store';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
 import {

@@ -8,8 +8,8 @@ import {
   Layers,
   Lock,
   Search,
-  Sparkles,
 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import type { CountryRecord } from './AdminCountriesPage';
 

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Layers, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Layers, Plus, Trash2 } from 'lucide-react';
+import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import type { LearningPathRecord } from './AdminAllLearningPathsPage';
