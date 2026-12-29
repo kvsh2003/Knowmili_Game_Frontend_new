@@ -405,14 +405,67 @@ export function StudentExamPage() {
           courseAccess.freeCourseId === subCategoryId),
     );
   const purchasedDuration = courseAccess?.durations?.find((item) => item.subCategoryId === subCategoryId) ?? null;
-  const giftAmount = courseAccess?.dailyGemGift.amount ?? 0;
-  const dailyGiftAvailable = Boolean(
-    courseAllowed &&
-      courseAccess?.planId === 'FREE' &&
-      courseAccess.dailyGemGift.enabled &&
-      giftAmount > 0 &&
-      !courseAccess.dailyGemGift.claimedToday,
-  );
+
+  type DailyPracticeRewardState = {
+    enabled: boolean;
+    monthKey: string;
+    days: Array<{
+      day: number;
+      rewardType: 'GEMS' | 'DIAMONDS' | 'XP' | 'HEARTS';
+      amount: number;
+      status: 'CLAIMED' | 'AVAILABLE' | 'COOLDOWN' | 'LOCKED';
+      claimedAt: string | null;
+    }>;
+    nextDay: number | null;
+    canClaimNow: boolean;
+    cooldownRemainingSeconds: number;
+    nextUnlockAt: string | null;
+    claimedCount: number;
+    totalDays: number;
+  };
+
+  const { data: practiceRewards, refetch: refetchPracticeRewards } =
+    useQuery<DailyPracticeRewardState>({
+      queryKey: ['daily-practice-rewards', storageUserId],
+      enabled: Boolean(courseAllowed && storageUserId && storageUserId !== 'guest'),
+      queryFn: async () => {
+        const res = await fetch(
+          `${env.VITE_API_BASE_URL}/catalog/daily-practice-rewards?userId=${encodeURIComponent(storageUserId)}`,
+          { cache: 'no-store' },
+        );
+        if (!res.ok) throw new Error('Could not load practice rewards');
+        return (await res.json()) as DailyPracticeRewardState;
+      },
+    });
+
+  const [rewardCooldownSec, setRewardCooldownSec] = useState(0);
+  useEffect(() => {
+    setRewardCooldownSec(practiceRewards?.cooldownRemainingSeconds ?? 0);
+  }, [practiceRewards?.cooldownRemainingSeconds]);
+
+  useEffect(() => {
+    if (rewardCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setRewardCooldownSec((prev) => {
+        if (prev <= 1) {
+          void refetchPracticeRewards();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [rewardCooldownSec, refetchPracticeRewards]);
+
+  const formatCooldownHms = (totalSec: number) => {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  };
+
+  const dailyGiftAvailable = Boolean(courseAllowed && practiceRewards?.enabled);
 
   const { data: pathLock } = useFreeCoursePathLock(storageUserId, subCategoryId);
   const pathLockPending = Boolean(storageUserId && subCategoryId) && !pathLock;
@@ -503,7 +556,15 @@ export function StudentExamPage() {
   const [diamondNotice, setDiamondNotice] = useState<string | null>(null);
   const [mistakeReplaySplashCount, setMistakeReplaySplashCount] = useState<number | null>(null);
   const [attemptNonce, setAttemptNonce] = useState(0);
-  const [giftOpen, setGiftOpen] = useState(true);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const rewardAutoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (rewardAutoOpenedRef.current) return;
+    if (practiceRewards?.enabled && practiceRewards.canClaimNow) {
+      rewardAutoOpenedRef.current = true;
+      setGiftOpen(true);
+    }
+  }, [practiceRewards?.enabled, practiceRewards?.canClaimNow]);
   const [claimingGift, setClaimingGift] = useState(false);
   const [giftNote, setGiftNote] = useState<string | null>(null);
   const [theoryPopupOpen, setTheoryPopupOpen] = useState(false);
@@ -1003,7 +1064,7 @@ export function StudentExamPage() {
     if (!storageUserId || !subCategoryId || claimingGift) return;
     setClaimingGift(true);
     try {
-      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/daily-gem-gift`, {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/catalog/daily-practice-rewards/claim`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: storageUserId, subCategoryId }),
@@ -1011,22 +1072,40 @@ export function StudentExamPage() {
       const body = (await res.json()) as {
         message?: string | string[];
         wallet?: UserEconomyWallet;
-        alreadyClaimed?: boolean;
+        claimed?: { day: number; rewardType: string; amount: number };
       };
       if (!res.ok) {
         const raw = body.message;
-        throw new Error(Array.isArray(raw) ? raw.join(', ') : raw || 'Could not claim the gift.');
+        throw new Error(Array.isArray(raw) ? raw.join(', ') : raw || 'Could not claim the reward.');
       }
       if (body.wallet) applyWallet(body.wallet);
-      setGiftNote(
-        body.alreadyClaimed ? 'You already claimed today’s gems.' : `${giftAmount} gems added.`,
-      );
+      if (body.claimed) {
+        setGiftNote(
+          `Day ${body.claimed.day} claimed: +${body.claimed.amount} ${body.claimed.rewardType.toLowerCase()}.`,
+        );
+      }
       setGiftOpen(false);
+      await refetchPracticeRewards();
       void queryClient.invalidateQueries({ queryKey: ['free-course-access', storageUserId] });
     } catch (err) {
-      setGiftNote(err instanceof Error ? err.message : 'Could not claim the gift.');
+      setGiftNote(err instanceof Error ? err.message : 'Could not claim the reward.');
     } finally {
       setClaimingGift(false);
+    }
+  };
+
+  const dismissDailyGift = async () => {
+    setGiftOpen(false);
+    if (!storageUserId || !subCategoryId || !practiceRewards?.canClaimNow) return;
+    try {
+      await fetch(`${env.VITE_API_BASE_URL}/catalog/daily-practice-rewards/dismiss`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: storageUserId, subCategoryId }),
+      });
+      await refetchPracticeRewards();
+    } catch {
+      // ignore
     }
   };
 
@@ -1111,30 +1190,97 @@ export function StudentExamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-white to-white py-10 px-4">
-      {dailyGiftAvailable && giftOpen && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
-            <p className="text-xs font-extrabold tracking-[0.16em] text-slate-500">FREE PLAN</p>
-            <h2 className="mt-2 text-2xl font-black text-[#11183C]">Get the daily gems gift</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              {giftAmount} gems for today’s study on this course. They are not added until you claim them here.
+      {dailyGiftAvailable && giftOpen && practiceRewards && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-4 sm:items-center">
+          <div className="w-full max-w-lg rounded-[28px] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold tracking-[0.16em] text-slate-500 uppercase">
+                Monthly Practice Rewards · {practiceRewards.monthKey}
+              </p>
+              <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-black text-[#2E7D1B]">
+                {practiceRewards.claimedCount} / {practiceRewards.totalDays} Days
+              </span>
+            </div>
+            <h2 className="mt-2 text-2xl font-black text-[#11183C]">
+              10-Day Study Rewards
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Each time you enter a level to practice, claim the next unlocked day. After claiming or
+              closing, a 24-hour timer runs before the next day opens. Resets every month.
             </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {practiceRewards.days.map((d) => {
+                const isClaimed = d.status === 'CLAIMED';
+                const isAvail = d.status === 'AVAILABLE';
+                const isCooldown = d.status === 'COOLDOWN';
+                const rewardLabel =
+                  d.rewardType === 'DIAMONDS'
+                    ? 'Diamonds'
+                    : d.rewardType === 'XP'
+                      ? 'XP'
+                      : d.rewardType === 'HEARTS'
+                        ? 'Hearts'
+                        : 'Gems';
+                return (
+                  <button
+                    key={d.day}
+                    type="button"
+                    disabled={!isAvail || claimingGift}
+                    onClick={() => {
+                      if (isAvail) void claimDailyGift();
+                    }}
+                    className={`flex flex-col items-center justify-center rounded-2xl border p-2.5 text-center transition ${
+                      isClaimed
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : isAvail
+                          ? 'border-black bg-[#ADFF2F] text-black shadow-sm hover:brightness-95'
+                          : isCooldown
+                            ? 'border-amber-200 bg-amber-50 text-amber-900'
+                            : 'border-slate-200 bg-slate-50 text-slate-400'
+                    }`}
+                  >
+                    <span className="text-[10px] font-black uppercase">Day {d.day}</span>
+                    <span className="mt-1 text-sm font-black">+{d.amount}</span>
+                    <span className="text-[10px] font-bold">{rewardLabel}</span>
+                    <span className="mt-1 text-[9px] font-extrabold uppercase">
+                      {isClaimed
+                        ? '✓ Claimed'
+                        : isAvail
+                          ? 'Claim'
+                          : isCooldown
+                            ? '24h Wait'
+                            : 'Locked'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {rewardCooldownSec > 0 && (
+              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-extrabold text-amber-900">
+                Next day unlocks in {formatCooldownHms(rewardCooldownSec)}
+              </p>
+            )}
             {giftNote && <p className="mt-3 text-sm font-bold text-slate-800">{giftNote}</p>}
+
             <div className="mt-5 flex gap-3">
+              {practiceRewards.canClaimNow && practiceRewards.nextDay !== null && (
+                <button
+                  type="button"
+                  disabled={claimingGift}
+                  onClick={() => void claimDailyGift()}
+                  className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-black text-sm font-extrabold text-[#ADFF2F] disabled:opacity-60"
+                >
+                  {claimingGift ? 'Claiming…' : `Claim Day ${practiceRewards.nextDay}`}
+                </button>
+              )}
               <button
                 type="button"
-                disabled={claimingGift}
-                onClick={() => void claimDailyGift()}
-                className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-black text-sm font-extrabold text-[#ADFF2F] disabled:opacity-60"
+                onClick={() => void dismissDailyGift()}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-slate-100 px-4 text-sm font-extrabold text-slate-700"
               >
-                {claimingGift ? 'Adding gems…' : `Get ${giftAmount} gems`}
-              </button>
-              <button
-                type="button"
-                onClick={() => setGiftOpen(false)}
-                className="inline-flex h-11 items-center justify-center rounded-full bg-slate-100 px-4 text-sm font-extrabold text-slate-700"
-              >
-                Not now
+                {practiceRewards.canClaimNow ? 'Not now' : 'Close'}
               </button>
             </div>
           </div>
@@ -1174,14 +1320,24 @@ export function StudentExamPage() {
               <Flame className="h-4 w-4" />
               {xp} XP
             </span>
-            {dailyGiftAvailable && (
+            {dailyGiftAvailable && practiceRewards && (
               <button
                 type="button"
                 onClick={() => setGiftOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-3 py-1 text-black"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-black shadow-2xs"
               >
                 <Gem className="h-3.5 w-3.5" />
-                Daily gems gift
+                {practiceRewards.canClaimNow && practiceRewards.nextDay !== null ? (
+                  <span>Day {practiceRewards.nextDay}/10 Ready</span>
+                ) : rewardCooldownSec > 0 ? (
+                  <span>
+                    Day {practiceRewards.claimedCount}/10 · {formatCooldownHms(rewardCooldownSec)}
+                  </span>
+                ) : (
+                  <span>
+                    {practiceRewards.claimedCount}/{practiceRewards.totalDays} Days
+                  </span>
+                )}
               </button>
             )}
             <button

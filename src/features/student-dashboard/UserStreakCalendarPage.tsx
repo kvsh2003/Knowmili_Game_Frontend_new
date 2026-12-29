@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { loadSiteActivity, type SiteActivityReport } from '@/features/activity/siteActivity';
+import { DailyPracticeRewardsCard } from '@/features/economy/DailyPracticeRewardsCard';
 import {
   DAILY_GOAL_TIERS,
   buyEconomyHearts,
@@ -204,6 +205,9 @@ export function UserStreakCalendarPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-white text-[#3C4043]">
+      <div className="border-b border-[#DADCE0] bg-slate-50/70 p-3">
+        <DailyPracticeRewardsCard userId={uid} />
+      </div>
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-[#DADCE0] px-3">
         <button
           type="button"

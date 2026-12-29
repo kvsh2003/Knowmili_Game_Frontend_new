@@ -27,6 +27,7 @@ import {
 } from '@/features/courses/readingPracticeShared';
 import { useAuthStore } from '@/stores/auth.store';
 import {
+  GamePathNodeIcon,
   LearningPathNodeIcon,
   pathStepCompletionLabel,
   readLocalCompletedPathNodes,
@@ -81,6 +82,7 @@ export function GamifiedGuideDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const authUser = useAuthStore((s) => s.user);
+  const isAdmin = authUser?.role === 'ADMIN';
   const uid = authUser?.id ?? userId ?? 'userID';
   const { wallet } = useEconomyWallet(uid);
   const dailyQuests = useMemo(() => buildDailyQuests(wallet.streak), [wallet.streak]);
@@ -597,7 +599,7 @@ export function GamifiedGuideDashboardPage() {
 
     return activeStages.map((stage) => {
       const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
-      const stageUnlocked = levelsSeparate || !enforceLock || allPreviousStagesDone;
+      const stageUnlocked = isAdmin || levelsSeparate || !enforceLock || allPreviousStagesDone;
       const completedInStage = stage.nodes.filter((n) =>
         isPathNodeCompleted(n, stage.subCategoryId),
       ).length;
@@ -615,7 +617,7 @@ export function GamifiedGuideDashboardPage() {
         isStageDone: stage.nodes.length > 0 && completedInStage >= stage.nodes.length,
       };
     });
-  }, [activeOrganizer, activeStages, courseSubscriptionIds, isPathNodeCompleted]);
+  }, [activeOrganizer, activeStages, courseSubscriptionIds, isAdmin, isPathNodeCompleted]);
 
   const totalNodesAcrossView = useMemo(
     () => evaluatedStages.reduce((sum, s) => sum + s.nodes.length, 0),
@@ -824,7 +826,7 @@ export function GamifiedGuideDashboardPage() {
                                   ? isPathNodeCompleted(prevNode, stage.subCategoryId)
                                   : true;
                             const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
-                            const isUnlocked = levelsSeparate || (stage.stageUnlocked && prevDone);
+                            const isUnlocked = isAdmin || levelsSeparate || (stage.stageUnlocked && prevDone);
                             const isActive = isUnlocked && !isCompleted;
                             const nodeBg = node.nodeColor || stage.accentColor || '#58CC02';
                             const ct = resolveNodeContentType(node);
@@ -839,7 +841,9 @@ export function GamifiedGuideDashboardPage() {
                             const isTargetMissing =
                               (ct === 'reading' && !resolvedReadingId) ||
                               (ct === 'alphabet' && !resolvedAlphabetId) ||
-                              (ct === 'theory' && !node.theoryId);
+                              (ct === 'theory' && !node.theoryId) ||
+                              (ct === 'merged_exam' && !node.mergedExamId) ||
+                              (ct === 'game' && !node.gameId);
 
                             const handleNodeClick = () => {
                               const guideSub = stage.subCategoryId;
@@ -873,6 +877,20 @@ export function GamifiedGuideDashboardPage() {
                                 );
                                 return;
                               }
+                              if (ct === 'merged_exam') {
+                                if (!node.mergedExamId) return;
+                                void navigate(
+                                  `/${uid}/explore/complete-exams?mergedExamId=${encodeURIComponent(node.mergedExamId)}`,
+                                );
+                                return;
+                              }
+                              if (ct === 'game') {
+                                if (!node.gameId) return;
+                                void navigate(
+                                  `/${uid}/dashboard/games-store?game=${encodeURIComponent(node.gameId)}`,
+                                );
+                                return;
+                              }
                               void navigate(
                                 `/${uid}/exam/${encodeURIComponent(resolvedExamSubId)}?level=${node.levelNumber}`,
                               );
@@ -895,7 +913,11 @@ export function GamifiedGuideDashboardPage() {
                                   ? 'PRACTICE LETTERS'
                                   : ct === 'theory'
                                     ? 'READ THEORY'
-                                    : 'START';
+                                    : ct === 'merged_exam'
+                                      ? 'START EXAM'
+                                      : ct === 'game'
+                                        ? 'PLAY GAME'
+                                        : 'START';
 
                             const typeMetaLabel =
                               ct === 'reading'
@@ -906,7 +928,11 @@ export function GamifiedGuideDashboardPage() {
                                     : 'ALPHABET'
                                   : ct === 'theory'
                                     ? 'THEORY'
-                                    : `EXAM LEVEL ${node.levelNumber}`;
+                                    : ct === 'merged_exam'
+                                      ? 'MERGED EXAM'
+                                      : ct === 'game'
+                                        ? 'INTERACTIVE GAME'
+                                        : `EXAM LEVEL ${node.levelNumber}`;
 
                             return (
                               <div key={node.id} className="flex flex-col items-center">
@@ -933,20 +959,29 @@ export function GamifiedGuideDashboardPage() {
                                     disabled={!isUnlocked || isTargetMissing}
                                     onClick={handleNodeClick}
                                     aria-label={`Step ${idx + 1}: ${node.title}`}
-                                    className={`relative flex h-16 w-16 items-center justify-center rounded-full text-white transition ${
+                                    className={`relative flex h-16 w-16 items-center justify-center ${
+                                      ct === 'game' ? 'rounded-2xl' : 'rounded-full'
+                                    } text-white transition ${
                                       isActive
                                         ? 'ring-8 ring-[#ADFF2F] shadow-lg hover:brightness-105 active:translate-y-0.5'
                                         : isCompleted
                                           ? 'shadow-md hover:brightness-105 active:translate-y-0.5'
                                           : 'cursor-not-allowed opacity-60 shadow-sm'
                                     }`}
-                                    style={{ backgroundColor: nodeBg }}
+                                    style={ct === 'game' ? undefined : { backgroundColor: nodeBg }}
                                   >
-                                    <LearningPathNodeIcon
-                                      nodeType={node.nodeType}
-                                      nodeIcon={node.nodeIcon}
-                                      className="h-6 w-6 text-white"
-                                    />
+                                    {ct === 'game' ? (
+                                      <GamePathNodeIcon
+                                        gameId={node.gameId}
+                                        className="h-16 w-16"
+                                      />
+                                    ) : (
+                                      <LearningPathNodeIcon
+                                        nodeType={node.nodeType}
+                                        nodeIcon={node.nodeIcon}
+                                        className="h-6 w-6 text-white"
+                                      />
+                                    )}
 
                                     {isCompleted && (
                                       <span

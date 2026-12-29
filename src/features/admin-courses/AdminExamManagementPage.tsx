@@ -735,9 +735,15 @@ export function AdminExamManagementPage() {
     if (!file) return;
     if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
     const text = await file.text();
+    setImportFileName(file.name);
     setJsonCodeText(formatJsonForView(text));
+    setJsonCodeErrors([]);
+    setImportErrors([]);
+    setSaveError(null);
     setJsonCodeOpen(true);
-    await applyImportedQuestionsJson(text, file.name);
+    setSavedNotice(
+      `Loaded ${file.name}. Review the JSON if needed, then click Save and Run to import.`,
+    );
   };
 
   const openJsonCodeModal = () => {
@@ -750,7 +756,10 @@ export function AdminExamManagementPage() {
   };
 
   const handleRunJsonCode = async () => {
-    const ok = await applyImportedQuestionsJson(jsonCodeText, 'JSON code');
+    const ok = await applyImportedQuestionsJson(
+      jsonCodeText,
+      importFileName && importFileName !== 'JSON code' ? importFileName : 'JSON code',
+    );
     if (ok) setJsonCodeOpen(false);
   };
 

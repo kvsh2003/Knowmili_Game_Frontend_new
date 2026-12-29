@@ -151,7 +151,7 @@ function normalizeRoute(raw?: string): string {
   return withSlash.length > 1 ? withSlash.replace(/\/+$/, '').toLowerCase() : withSlash;
 }
 
-function defaultPaperSettings(paperNumber: number, paperType?: string): PaperSettings {
+function defaultPaperSettings(_paperNumber: number, paperType?: string): PaperSettings {
   return {
     title: '',
     instructions:
@@ -234,6 +234,7 @@ function emptyMcq(paperType?: string): PaperQuestion {
 }
 
 function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>, index: number): PaperQuestion {
+  const rec = raw as Record<string, unknown>;
   const options = Array.isArray(raw.options) ? raw.options.map((item) => String(item ?? '')) : ['', '', '', ''];
   while (options.length < 2) options.push('');
   return {
@@ -242,7 +243,7 @@ function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>
     prompt: String(raw.prompt ?? ''),
     japaneseText: String(raw.japaneseText ?? ''),
     audioText: String(raw.audioText ?? ''),
-    imageDataUrl: String(raw.imageDataUrl ?? raw.imageUrl ?? raw.image ?? ''),
+    imageDataUrl: String(raw.imageDataUrl ?? rec.imageUrl ?? rec.image ?? ''),
     options,
     correctOptionIndex: Math.max(0, Number(raw.correctOptionIndex) || 0),
     wordTiles: Array.isArray(raw.wordTiles) ? raw.wordTiles.map((item) => String(item)) : [],
@@ -268,12 +269,29 @@ function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>
     modelAnswer: String(raw.modelAnswer ?? ''),
     wordLimit: raw.wordLimit ? Math.max(1, Number(raw.wordLimit) || 120) : undefined,
     spokenStimulus:
-      String(raw.spokenStimulus ?? raw.stimulus ?? '').toUpperCase() === 'IMAGE'
+      String(raw.spokenStimulus ?? rec.stimulus ?? '').toUpperCase() === 'IMAGE'
         ? 'IMAGE'
-        : String(raw.spokenStimulus ?? raw.stimulus ?? '').toUpperCase() === 'LISTENING'
+        : String(raw.spokenStimulus ?? rec.stimulus ?? '').toUpperCase() === 'LISTENING'
           ? 'LISTENING'
           : undefined,
   };
+}
+
+interface PublicExamMerge {
+  id: string;
+  title: string;
+  description: string;
+  examKind: string;
+  countryCode: string;
+  categoryId: string;
+  categoryTitle: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
+  paperIds: string[];
+  status: string;
+  totalQuestions: number;
+  totalMinutes: number;
+  updatedAt?: string;
 }
 
 export function AdminPublicExamManagementPage({
@@ -291,6 +309,38 @@ export function AdminPublicExamManagementPage({
     variant === 'teacher'
       ? `${env.VITE_API_BASE_URL}/teacher-ecosystem/teacher/full-exam-papers`
       : `${env.VITE_API_BASE_URL}/admin/public-exam-papers`;
+
+  const [mergeId, setMergeId] = useState('');
+  const [mergeTitle, setMergeTitle] = useState('');
+  const [mergeDescription, setMergeDescription] = useState('');
+  const [mergePaperIds, setMergePaperIds] = useState<string[]>([]);
+  const [mergeAddPaperId, setMergeAddPaperId] = useState('');
+  const [mergeSaving, setMergeSaving] = useState(false);
+  const [mergeFeedback, setMergeFeedback] = useState('');
+
+  const { data: publicExamMerges = [] } = useQuery<PublicExamMerge[]>({
+    queryKey: ['admin-public-exam-merges'],
+    enabled: variant === 'admin',
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/public-exam-merges`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as PublicExamMerge[];
+    },
+  });
+
+  const connectedMergeTitlesByPaperId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const m of publicExamMerges) {
+      for (const pid of m.paperIds ?? []) {
+        const list = map.get(pid) ?? [];
+        if (m.title && !list.includes(m.title)) list.push(m.title);
+        map.set(pid, list);
+      }
+    }
+    return map;
+  }, [publicExamMerges]);
   const examFetch = (url: string, init?: RequestInit) => {
     if (variant !== 'teacher') return fetch(url, init);
     const token = useAuthStore.getState().accessToken;
@@ -1093,6 +1143,255 @@ export function AdminPublicExamManagementPage({
         </div>
       )}
 
+      {variant === 'admin' && (!selectedKind || !selectedPaper) && (
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Exam Merge Order
+              </h2>
+              <p className="text-xs text-slate-500">
+                Connect multiple public exam papers in order to build one combined exam paper.
+                Connected papers show a Connected badge in their sections.
+              </p>
+            </div>
+            {mergeId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMergeId('');
+                  setMergeTitle('');
+                  setMergeDescription('');
+                  setMergePaperIds([]);
+                  setMergeFeedback('');
+                }}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              >
+                + New Merged Exam
+              </button>
+            )}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              value={mergeTitle}
+              onChange={(e) => setMergeTitle(e.target.value)}
+              placeholder="Merged exam title (e.g. JLPT N5 Complete Paper 1)"
+              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800"
+            />
+            <input
+              value={mergeDescription}
+              onChange={(e) => setMergeDescription(e.target.value)}
+              placeholder="Short description (optional)"
+              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={mergeAddPaperId}
+              onChange={(e) => setMergeAddPaperId(e.target.value)}
+              className="h-10 min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800"
+            >
+              <option value="">-- Select a paper to connect --</option>
+              {(papersQuery.data ?? [])
+                .filter((p) => !mergePaperIds.includes(p.id))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    [{p.examKind} · {p.paperType}] {paperDisplayName(p)} ({p.questions?.length ?? 0}{' '}
+                    Qs)
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              disabled={!mergeAddPaperId}
+              onClick={() => {
+                if (!mergeAddPaperId || mergePaperIds.includes(mergeAddPaperId)) return;
+                setMergePaperIds((prev) => [...prev, mergeAddPaperId]);
+                setMergeAddPaperId('');
+              }}
+              className="inline-flex h-10 items-center gap-1 rounded-xl bg-black px-4 text-xs font-extrabold text-[#ADFF2F] disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Connect Paper
+            </button>
+          </div>
+
+          {mergePaperIds.length > 0 && (
+            <div className="space-y-1.5">
+              {mergePaperIds.map((pid, idx) => {
+                const p = (papersQuery.data ?? []).find((item) => item.id === pid);
+                return (
+                  <div
+                    key={pid}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-black text-[#ADFF2F]">
+                        {idx + 1}
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {p
+                          ? `[${p.examKind} · ${p.paperType}] ${paperDisplayName(p)} (${p.questions?.length ?? 0} Qs)`
+                          : pid}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          setMergePaperIds((prev) => {
+                            const next = [...prev];
+                            [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
+                            return next;
+                          })
+                        }
+                        className="rounded-lg p-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30"
+                        aria-label="Move up"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === mergePaperIds.length - 1}
+                        onClick={() =>
+                          setMergePaperIds((prev) => {
+                            const next = [...prev];
+                            [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
+                            return next;
+                          })
+                        }
+                        className="rounded-lg p-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30"
+                        aria-label="Move down"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMergePaperIds((prev) => prev.filter((id) => id !== pid))
+                        }
+                        className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                        aria-label="Remove paper"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-emerald-700">{mergeFeedback}</span>
+            <button
+              type="button"
+              disabled={mergeSaving || !mergeTitle.trim() || mergePaperIds.length === 0}
+              onClick={async () => {
+                setMergeSaving(true);
+                setMergeFeedback('');
+                try {
+                  const res = await fetch(
+                    `${env.VITE_API_BASE_URL}/admin/public-exam-merges`,
+                    {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        id: mergeId || undefined,
+                        title: mergeTitle.trim(),
+                        description: mergeDescription.trim(),
+                        examKind: selectedKind?.kind ?? 'FULL',
+                        countryCode: selectedCountry?.code ?? '',
+                        categoryId: selectedCategory?.id ?? '',
+                        categoryTitle: selectedCategory?.title ?? '',
+                        subCategoryId: selectedSubCat?.id ?? '',
+                        subCategoryTitle: selectedSubCat?.title ?? '',
+                        paperIds: mergePaperIds,
+                        status: 'PUBLISHED',
+                      }),
+                    },
+                  );
+                  if (!res.ok) throw new Error('Could not save merged exam.');
+                  const saved = (await res.json()) as PublicExamMerge;
+                  setMergeId(saved.id);
+                  setMergeFeedback(
+                    `Saved "${saved.title}" (${saved.paperIds.length} papers, ${saved.totalQuestions} Qs).`,
+                  );
+                  await queryClient.invalidateQueries({
+                    queryKey: ['admin-public-exam-merges'],
+                  });
+                } catch (err) {
+                  setMergeFeedback(
+                    err instanceof Error ? err.message : 'Could not save merged exam.',
+                  );
+                } finally {
+                  setMergeSaving(false);
+                }
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-black px-4 text-xs font-extrabold text-[#ADFF2F] disabled:opacity-40"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {mergeSaving ? 'Saving...' : mergeId ? 'Update Merged Exam' : 'Save Merged Exam'}
+            </button>
+          </div>
+
+          {publicExamMerges.length > 0 && (
+            <div className="space-y-1.5 border-t border-slate-200 pt-3">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Saved Merged Exams ({publicExamMerges.length})
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {publicExamMerges.map((m) => (
+                  <div
+                    key={m.id}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-800"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMergeId(m.id);
+                        setMergeTitle(m.title);
+                        setMergeDescription(m.description);
+                        setMergePaperIds(m.paperIds);
+                        setMergeFeedback('');
+                      }}
+                      className="hover:underline"
+                    >
+                      {m.title} ({m.paperIds.length} papers · {m.totalQuestions} Qs)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await fetch(
+                          `${env.VITE_API_BASE_URL}/admin/public-exam-merges/${m.id}`,
+                          { method: 'DELETE' },
+                        );
+                        if (mergeId === m.id) {
+                          setMergeId('');
+                          setMergeTitle('');
+                          setMergeDescription('');
+                          setMergePaperIds([]);
+                        }
+                        await queryClient.invalidateQueries({
+                          queryKey: ['admin-public-exam-merges'],
+                        });
+                      }}
+                      className="rounded-full p-0.5 text-rose-600 hover:bg-rose-50"
+                      aria-label={`Delete ${m.title}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {selectedKind && !selectedPaper && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {PAPER_TYPES.map((paper) => (
@@ -1243,6 +1542,7 @@ export function AdminPublicExamManagementPage({
                 </span>
                 {papersForSelection.map((paper) => {
                   const active = paper.paperNumber === paperNumber;
+                  const connectedTitles = connectedMergeTitlesByPaperId.get(paper.id) ?? [];
                   return (
                     <span
                       key={paper.id}
@@ -1260,6 +1560,14 @@ export function AdminPublicExamManagementPage({
                         {paperDisplayName(paper)} ({paper.questions?.length ?? 0}{' '}
                         {(paper.questions?.length ?? 0) === 1 ? 'Q' : 'Qs'})
                       </button>
+                      {connectedTitles.length > 0 && (
+                        <span
+                          title={`Connected to: ${connectedTitles.join(', ')}`}
+                          className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white"
+                        >
+                          Connected
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => openRenamePaper(paper)}
@@ -1271,6 +1579,258 @@ export function AdminPublicExamManagementPage({
                     </span>
                   );
                 })}
+              </div>
+            )}
+
+            {variant === 'admin' && (
+              <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                      Exam Merge Order
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Connect multiple public exam papers in order to build one combined exam paper.
+                      Connected papers show a Connected badge in their sections.
+                    </p>
+                  </div>
+                  {mergeId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMergeId('');
+                        setMergeTitle('');
+                        setMergeDescription('');
+                        setMergePaperIds([]);
+                        setMergeFeedback('');
+                      }}
+                      className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      + New Merged Exam
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    value={mergeTitle}
+                    onChange={(e) => setMergeTitle(e.target.value)}
+                    placeholder="Merged exam title (e.g. JLPT N5 Complete Paper 1)"
+                    className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                  />
+                  <input
+                    value={mergeDescription}
+                    onChange={(e) => setMergeDescription(e.target.value)}
+                    placeholder="Short description (optional)"
+                    className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={mergeAddPaperId}
+                    onChange={(e) => setMergeAddPaperId(e.target.value)}
+                    className="h-10 min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                  >
+                    <option value="">-- Select a paper to connect --</option>
+                    {(papersQuery.data ?? [])
+                      .filter((p) => !mergePaperIds.includes(p.id))
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          [{p.paperType}] {paperDisplayName(p)} ({p.questions?.length ?? 0} Qs)
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!mergeAddPaperId}
+                    onClick={() => {
+                      if (!mergeAddPaperId || mergePaperIds.includes(mergeAddPaperId)) return;
+                      setMergePaperIds((prev) => [...prev, mergeAddPaperId]);
+                      setMergeAddPaperId('');
+                    }}
+                    className="inline-flex h-10 items-center gap-1 rounded-xl bg-black px-4 text-xs font-extrabold text-[#ADFF2F] disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Connect Paper
+                  </button>
+                </div>
+
+                {mergePaperIds.length > 0 && (
+                  <div className="space-y-1.5">
+                    {mergePaperIds.map((pid, idx) => {
+                      const p = (papersQuery.data ?? []).find((item) => item.id === pid);
+                      return (
+                        <div
+                          key={pid}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-black text-[#ADFF2F]">
+                              {idx + 1}
+                            </span>
+                            <span className="font-bold text-slate-900">
+                              {p
+                                ? `[${p.paperType}] ${paperDisplayName(p)} (${p.questions?.length ?? 0} Qs)`
+                                : pid}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() =>
+                                setMergePaperIds((prev) => {
+                                  const next = [...prev];
+                                  [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
+                                  return next;
+                                })
+                              }
+                              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                              aria-label="Move up"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === mergePaperIds.length - 1}
+                              onClick={() =>
+                                setMergePaperIds((prev) => {
+                                  const next = [...prev];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
+                                  return next;
+                                })
+                              }
+                              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                              aria-label="Move down"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMergePaperIds((prev) => prev.filter((id) => id !== pid))
+                              }
+                              className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                              aria-label="Remove paper"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-emerald-700">{mergeFeedback}</span>
+                  <button
+                    type="button"
+                    disabled={mergeSaving || !mergeTitle.trim() || mergePaperIds.length === 0}
+                    onClick={async () => {
+                      setMergeSaving(true);
+                      setMergeFeedback('');
+                      try {
+                        const res = await fetch(
+                          `${env.VITE_API_BASE_URL}/admin/public-exam-merges`,
+                          {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              id: mergeId || undefined,
+                              title: mergeTitle.trim(),
+                              description: mergeDescription.trim(),
+                              examKind: selectedKind?.kind ?? 'FULL',
+                              countryCode: selectedCountry?.code ?? '',
+                              categoryId: selectedCategory?.id ?? '',
+                              categoryTitle: selectedCategory?.title ?? '',
+                              subCategoryId: selectedSubCat?.id ?? '',
+                              subCategoryTitle: selectedSubCat?.title ?? '',
+                              paperIds: mergePaperIds,
+                              status: 'PUBLISHED',
+                            }),
+                          },
+                        );
+                        if (!res.ok) throw new Error('Could not save merged exam.');
+                        const saved = (await res.json()) as PublicExamMerge;
+                        setMergeId(saved.id);
+                        setMergeFeedback(
+                          `Saved "${saved.title}" (${saved.paperIds.length} papers, ${saved.totalQuestions} Qs).`,
+                        );
+                        await queryClient.invalidateQueries({
+                          queryKey: ['admin-public-exam-merges'],
+                        });
+                      } catch (err) {
+                        setMergeFeedback(
+                          err instanceof Error ? err.message : 'Could not save merged exam.',
+                        );
+                      } finally {
+                        setMergeSaving(false);
+                      }
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-black px-4 text-xs font-extrabold text-[#ADFF2F] disabled:opacity-40"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {mergeSaving
+                      ? 'Saving...'
+                      : mergeId
+                        ? 'Update Merged Exam'
+                        : 'Save Merged Exam'}
+                  </button>
+                </div>
+
+                {publicExamMerges.length > 0 && (
+                  <div className="space-y-1.5 border-t border-slate-200 pt-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                      Saved Merged Exams ({publicExamMerges.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {publicExamMerges.map((m) => (
+                        <div
+                          key={m.id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-800"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMergeId(m.id);
+                              setMergeTitle(m.title);
+                              setMergeDescription(m.description);
+                              setMergePaperIds(m.paperIds);
+                              setMergeFeedback('');
+                            }}
+                            className="hover:underline"
+                          >
+                            {m.title} ({m.paperIds.length} papers · {m.totalQuestions} Qs)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(
+                                `${env.VITE_API_BASE_URL}/admin/public-exam-merges/${m.id}`,
+                                { method: 'DELETE' },
+                              );
+                              if (mergeId === m.id) {
+                                setMergeId('');
+                                setMergeTitle('');
+                                setMergeDescription('');
+                                setMergePaperIds([]);
+                              }
+                              await queryClient.invalidateQueries({
+                                queryKey: ['admin-public-exam-merges'],
+                              });
+                            }}
+                            className="rounded-full p-0.5 text-rose-600 hover:bg-rose-50"
+                            aria-label={`Delete ${m.title}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

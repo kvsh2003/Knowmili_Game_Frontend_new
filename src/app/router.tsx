@@ -246,6 +246,7 @@ import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseC
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
 import { AdminCourseDurationPage } from '@/features/admin-courses/AdminCourseDurationPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
+import { AdminPracticeManagementPage } from '@/features/admin-courses/AdminPracticeManagementPage';
 import { AdminCourseContentManagementPage } from '@/features/admin-courses/AdminCourseContentManagementPage';
 import { AdminExploreMenuPage } from '@/features/admin-courses/AdminExploreMenuPage';
 import { AdminPublicExamManagementPage } from '@/features/admin-courses/AdminPublicExamManagementPage';
@@ -728,6 +729,7 @@ export const router = createBrowserRouter([
           </LazyRoute>
         ),
       },
+      { path: 'games-store', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'practice', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'guide', element: <GamifiedGuideDashboardPage /> },
       { path: 'theory', element: <StudentTheoryLibraryPage /> },
@@ -789,6 +791,7 @@ export const router = createBrowserRouter([
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
       { path: 'course-duration-management', element: <AdminCourseDurationPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
+      { path: 'practice-management', element: <AdminPracticeManagementPage /> },
       { path: 'course-content-management', element: <AdminCourseContentManagementPage /> },
       { path: 'explore-menu', element: <AdminExploreMenuPage /> },
       { path: 'public-exam-management', element: <AdminPublicExamManagementPage /> },

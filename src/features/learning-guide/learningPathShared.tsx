@@ -15,7 +15,7 @@ export type LearningPathNodeType =
   | 'practice'
   | 'checkpoint';
 
-export type LearningPathContentType = 'exam_level' | 'alphabet' | 'reading' | 'theory';
+export type LearningPathContentType = 'exam_level' | 'alphabet' | 'reading' | 'theory' | 'merged_exam' | 'game';
 
 export interface LearningPathSkipNode {
   id: string;
@@ -50,6 +50,10 @@ export interface LearningPathNode {
   readingPracticeTitle?: string;
   theoryId?: string;
   theoryTitle?: string;
+  mergedExamId?: string;
+  mergedExamTitle?: string;
+  gameId?: string;
+  gameTitle?: string;
   xp: number;
   nodeColor: string;
   offsetPx: number;
@@ -133,6 +137,8 @@ export const NODE_CONTENT_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'alphabet', label: 'Alphabet Practice', defaultNodeType: 'alphabet' },
   { value: 'reading', label: 'Reading Practice (Voice)', defaultNodeType: 'reading' },
   { value: 'theory', label: 'Theory Lesson', defaultNodeType: 'theory' },
+  { value: 'merged_exam', label: 'Merged Exam', defaultNodeType: 'checkpoint' },
+  { value: 'game', label: 'Interactive Game', defaultNodeType: 'practice' },
 ];
 
 export function resolveNodeContentType(
@@ -143,8 +149,16 @@ export function resolveNodeContentType(
     | 'alphabetPracticeId'
     | 'readingPracticeId'
     | 'theoryId'
+    | 'mergedExamId'
+    | 'gameId'
   >,
 ): LearningPathContentType {
+  if (node.contentType === 'game' || node.gameId) {
+    return 'game';
+  }
+  if (node.contentType === 'merged_exam' || node.mergedExamId) {
+    return 'merged_exam';
+  }
   if (
     node.contentType === 'exam_level' ||
     node.contentType === 'alphabet' ||
@@ -209,6 +223,76 @@ export function LearningPathNodeIcon({
   const IconComponent = matched?.Icon ?? Star;
   const fillClass = resolvedKey === 'star' ? 'fill-current' : '';
   return <IconComponent className={`${className} ${fillClass}`.trim()} />;
+}
+
+import { useComingSoonGames, useGameIcons } from '@/features/admin-game-studio/gameIconStorage';
+
+export function GamePathNodeIcon({
+  gameId,
+  className = 'h-16 w-16',
+}: {
+  gameId?: string;
+  className?: string;
+}) {
+  const customIcons = useGameIcons();
+  const comingSoonMap = useComingSoonGames();
+  const customSrc = gameId ? customIcons[gameId] : undefined;
+  const isComingSoon = Boolean(gameId && comingSoonMap[gameId]);
+  const isKatakana = gameId === 'KATAKANA';
+  const isKanjiFalling = gameId === 'KANJI_FALLING';
+  const isSpaceShooter = gameId === 'SPACE_SHOOTER';
+  const isTrafficRacer = gameId === 'TRAFFIC_RACER';
+  const isNinjaQuest = gameId === 'NINJA_QUEST';
+
+  if (customSrc) {
+    return (
+      <div className={`relative overflow-hidden rounded-2xl shadow-md ${className}`}>
+        <img src={customSrc} alt={gameId || 'Game'} className="h-full w-full object-cover" />
+        {isComingSoon && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/65">
+            <span className="rounded bg-amber-400 px-1 py-0.5 text-[8px] font-black text-slate-950">
+              SOON
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative flex items-center justify-center overflow-hidden rounded-2xl shadow-md ${
+        isNinjaQuest
+          ? 'bg-gradient-to-br from-emerald-700 via-teal-700 to-rose-600'
+          : isTrafficRacer
+          ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-lime-500'
+          : isSpaceShooter
+            ? 'bg-gradient-to-br from-indigo-600 via-purple-600 to-cyan-500'
+            : isKanjiFalling
+              ? 'bg-gradient-to-br from-rose-500 via-red-500 to-amber-500'
+              : isKatakana
+                ? 'bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600'
+                : 'bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-600'
+      } ${className}`}
+    >
+      <span className="text-2xl font-black leading-none text-white drop-shadow-sm">
+        {isNinjaQuest
+          ? '🥷'
+          : isTrafficRacer
+          ? '🏎️'
+          : isSpaceShooter
+            ? '🚀'
+            : isKanjiFalling
+              ? '漢'
+              : isKatakana
+                ? 'ア'
+                : 'あ'}
+      </span>
+      <span className="absolute right-1 bottom-1 text-[10px] leading-none drop-shadow">
+        {isNinjaQuest ? '🌺' : isTrafficRacer ? '🏁' : isSpaceShooter ? '⚡' : '🌸'}
+      </span>
+    </div>
+  );
 }
 
 const LEARNING_PATH_SYNC_CHANNEL = 'knowmili-learning-paths-sync';

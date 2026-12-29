@@ -47,7 +47,21 @@ body {
   font-family:
     'Plus Jakarta Sans',
     'Noto Sans JP',
+    'Noto Sans Sinhala',
     system-ui,
     -apple-system,
     sans-serif;
+}
+
+/* Low-specificity base rules for Course Theory documents & Inline SVG Kanji Writing Grids */
+:where(.theory-docs-scope) svg {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+:where(.theory-docs-scope) svg[viewBox] {
+  height: auto;
 }

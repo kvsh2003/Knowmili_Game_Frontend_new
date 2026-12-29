@@ -289,7 +289,7 @@ export function DashboardLayout() {
     { label: 'My Courses', to: `/${uid}/dashboard/courses`, Icon: GraduationCap },
     { label: 'Find a Teacher', to: `/${uid}/dashboard/find-teacher`, Icon: UserCheck },
     { label: 'My Teachers', to: `/${uid}/dashboard/my-teachers`, Icon: Users },
-    { label: 'Practice', to: `/${uid}/dashboard/practice`, Icon: Gamepad2 },
+    { label: 'Games Store', to: `/${uid}/dashboard/games-store`, Icon: Gamepad2 },
     { label: 'Learning Guide', to: `/${uid}/dashboard/guide`, Icon: BookOpen },
     { label: 'Theory Library', to: `/${uid}/dashboard/theory`, Icon: Layers },
     ...(hasUserCourseVocab

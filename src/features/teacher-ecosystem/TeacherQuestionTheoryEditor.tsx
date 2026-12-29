@@ -14,7 +14,8 @@ export interface TeacherTheoryRecord {
   updatedAt?: string;
 }
 
-const EMPTY_PAGE = '<h1>Theory explanation</h1><p>Write the full explanation for this question.</p>';
+const EMPTY_PAGE =
+  '<h1>Theory explanation</h1><p>Write the full explanation for this question.</p>';
 
 export function TeacherQuestionTheoryEditor({
   questionId,
@@ -91,7 +92,10 @@ export function TeacherQuestionTheoryEditor({
       setError('Theory title is required.');
       return;
     }
-    if (!documentHtml.replace(/<[^>]+>/g, '').trim()) {
+    if (
+      !documentHtml.replace(/<[^>]+>/g, '').trim() &&
+      !/<(?:svg|table|img)\b/i.test(documentHtml)
+    ) {
       setError('Write the theory explanation on the A4 page.');
       return;
     }
@@ -168,25 +172,58 @@ export function TeacherQuestionTheoryEditor({
         />
       </label>
       <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
-        <button type="button" onClick={() => run('bold')} className="rounded-lg p-2 hover:bg-white" aria-label="Bold">
+        <button
+          type="button"
+          onClick={() => run('bold')}
+          className="rounded-lg p-2 hover:bg-white"
+          aria-label="Bold"
+        >
           <Bold className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => run('italic')} className="rounded-lg p-2 hover:bg-white" aria-label="Italic">
+        <button
+          type="button"
+          onClick={() => run('italic')}
+          className="rounded-lg p-2 hover:bg-white"
+          aria-label="Italic"
+        >
           <Italic className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => run('underline')} className="rounded-lg p-2 hover:bg-white" aria-label="Underline">
+        <button
+          type="button"
+          onClick={() => run('underline')}
+          className="rounded-lg p-2 hover:bg-white"
+          aria-label="Underline"
+        >
           <Underline className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => run('formatBlock', 'H1')} className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-white">
+        <button
+          type="button"
+          onClick={() => run('formatBlock', 'H1')}
+          className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-white"
+        >
           H1
         </button>
-        <button type="button" onClick={() => run('formatBlock', 'H2')} className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-white">
+        <button
+          type="button"
+          onClick={() => run('formatBlock', 'H2')}
+          className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-white"
+        >
           H2
         </button>
-        <button type="button" onClick={() => run('insertUnorderedList')} className="rounded-lg p-2 hover:bg-white" aria-label="Bullet list">
+        <button
+          type="button"
+          onClick={() => run('insertUnorderedList')}
+          className="rounded-lg p-2 hover:bg-white"
+          aria-label="Bullet list"
+        >
           <List className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => run('insertOrderedList')} className="rounded-lg p-2 hover:bg-white" aria-label="Numbered list">
+        <button
+          type="button"
+          onClick={() => run('insertOrderedList')}
+          className="rounded-lg p-2 hover:bg-white"
+          aria-label="Numbered list"
+        >
           <ListOrdered className="h-4 w-4" />
         </button>
       </div>

@@ -25,6 +25,7 @@ import type { ReadingPracticeRecord } from '@/features/courses/readingPracticeSh
 import {
   COLOR_PRESETS,
   DEFAULT_ICON_BY_NODE_TYPE,
+  GamePathNodeIcon,
   LearningPathNodeIcon,
   NODE_CONTENT_TYPE_OPTIONS,
   NODE_TYPE_OPTIONS,
@@ -86,6 +87,23 @@ interface SkipPaperOption {
   status: string;
   subCategoryId: string;
 }
+
+interface MergedExamOption {
+  id: string;
+  title: string;
+  paperIds: string[];
+  totalQuestions: number;
+  totalMinutes: number;
+}
+
+const AVAILABLE_GAMES = [
+  { id: 'HIRAGANA', title: 'Hiragana Sakura Match', category: 'Hiragana · 46 Kana' },
+  { id: 'KATAKANA', title: 'Katakana Sakura Match', category: 'Katakana · 46 Kana' },
+  { id: 'KANJI_FALLING', title: 'Kanji Falling Match', category: 'Kanji · Falling Blocks' },
+  { id: 'SPACE_SHOOTER', title: 'Galaxy Space Shooter', category: 'Arcade · Space Shooter' },
+  { id: 'TRAFFIC_RACER', title: 'Turbo Traffic Racer', category: 'Arcade · Racing' },
+  { id: 'NINJA_QUEST', title: 'Ninja Jungle Quest', category: 'Story · Action Adventure' },
+];
 
 const EMPTY_NODE: Omit<LearningPathNode, 'id'> = {
   levelNumber: 1,
@@ -199,6 +217,17 @@ export function AdminCreateLearningPathPage() {
     },
   });
 
+  const { data: mergedExamOptions = [] } = useQuery<MergedExamOption[]>({
+    queryKey: ['admin-public-exam-merges'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/public-exam-merges`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      return (await res.json()) as MergedExamOption[];
+    },
+  });
+
   const { data: existingPaths = [], isFetched: pathsFetched } = useQuery<LearningPathRecord[]>({
     queryKey: ['admin-learning-paths'],
     staleTime: 0,
@@ -263,6 +292,7 @@ export function AdminCreateLearningPathPage() {
   const [nodes, setNodes] = useState<LearningPathNode[]>([]);
 
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
+  const [gameSearch, setGameSearch] = useState('');
   const [draftNode, setDraftNode] = useState<Omit<LearningPathNode, 'id'>>(EMPTY_NODE);
   const [skipEditorNodeId, setSkipEditorNodeId] = useState<string | null>(null);
   const [skipPaperId, setSkipPaperId] = useState('');
@@ -594,6 +624,54 @@ export function AdminCreateLearningPathPage() {
         readingPracticeTitle: '',
       }));
     }
+
+    if (nextContentType === 'merged_exam') {
+      const firstMerged = mergedExamOptions[0] ?? null;
+      setDraftNode((prev) => ({
+        ...prev,
+        contentType: 'merged_exam',
+        nodeType: 'checkpoint',
+        nodeIcon: 'target',
+        mergedExamId: firstMerged?.id ?? '',
+        mergedExamTitle: firstMerged?.title ?? '',
+        title: firstMerged ? firstMerged.title : prev.title,
+        xp: 50,
+        examLevelId: '',
+        alphabetPracticeId: '',
+        alphabetPracticeTitle: '',
+        alphabetSubTopicId: '',
+        alphabetSubTopicTitle: '',
+        readingPracticeId: '',
+        readingPracticeTitle: '',
+        theoryId: '',
+        theoryTitle: '',
+      }));
+    }
+
+    if (nextContentType === 'game') {
+      const firstGame = AVAILABLE_GAMES[0]!;
+      setDraftNode((prev) => ({
+        ...prev,
+        contentType: 'game',
+        nodeType: 'practice',
+        nodeIcon: 'sparkles',
+        gameId: firstGame.id,
+        gameTitle: firstGame.title,
+        title: firstGame.title,
+        xp: 25,
+        examLevelId: '',
+        alphabetPracticeId: '',
+        alphabetPracticeTitle: '',
+        alphabetSubTopicId: '',
+        alphabetSubTopicTitle: '',
+        readingPracticeId: '',
+        readingPracticeTitle: '',
+        theoryId: '',
+        theoryTitle: '',
+        mergedExamId: '',
+        mergedExamTitle: '',
+      }));
+    }
   };
 
   const buildNormalizedNodePayload = (
@@ -640,6 +718,10 @@ export function AdminCreateLearningPathPage() {
         ct === 'reading' ? (matchedReading?.title ?? raw.readingPracticeTitle) : undefined,
       theoryId: ct === 'theory' ? raw.theoryId : undefined,
       theoryTitle: ct === 'theory' ? (matchedTheory?.title ?? raw.theoryTitle) : undefined,
+      mergedExamId: ct === 'merged_exam' ? raw.mergedExamId : undefined,
+      mergedExamTitle: ct === 'merged_exam' ? raw.mergedExamTitle : undefined,
+      gameId: ct === 'game' ? raw.gameId : undefined,
+      gameTitle: ct === 'game' ? raw.gameTitle : undefined,
       xp: Math.max(5, Number(raw.xp) || 15),
       nodeColor: raw.nodeColor || accentColor,
       offsetPx: Number(raw.offsetPx) || 0,
@@ -715,6 +797,10 @@ export function AdminCreateLearningPathPage() {
       readingPracticeTitle: node.readingPracticeTitle ?? '',
       theoryId: node.theoryId ?? '',
       theoryTitle: node.theoryTitle ?? '',
+      mergedExamId: node.mergedExamId ?? '',
+      mergedExamTitle: node.mergedExamTitle ?? '',
+      gameId: node.gameId ?? '',
+      gameTitle: node.gameTitle ?? '',
       xp: node.xp,
       nodeColor: node.nodeColor || accentColor,
       offsetPx: node.offsetPx,
@@ -1152,7 +1238,11 @@ export function AdminCreateLearningPathPage() {
                         ? 'Alphabet'
                         : opt.value === 'reading'
                           ? 'Reading'
-                          : 'Theory'}
+                          : opt.value === 'merged_exam'
+                            ? 'Merged Exam'
+                            : opt.value === 'game'
+                              ? 'Game'
+                              : 'Theory'}
                   </button>
                 );
               })}
@@ -1478,6 +1568,109 @@ export function AdminCreateLearningPathPage() {
             </div>
           )}
 
+          {/* DYNAMIC PICKER 6: INTERACTIVE GAME */}
+          {activeContentType === 'game' && (
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#F6FDE8]/65 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#11183C]">
+                  <Sparkles className="h-4 w-4 text-[#000000]" />
+                  Search &amp; Select Interactive Game *
+                </span>
+                <Link
+                  to="/admin/all-games"
+                  className="text-[11px] font-extrabold text-[#0B5FFF] underline"
+                >
+                  Open All Games
+                </Link>
+              </div>
+              <input
+                type="search"
+                value={gameSearch}
+                onChange={(e) => setGameSearch(e.target.value)}
+                placeholder="Search games (e.g. Hiragana, Katakana)..."
+                className="h-9 w-full rounded-xl bg-white px-3 text-xs font-semibold text-[#11183C] ring-1 ring-slate-200"
+              />
+              <select
+                value={draftNode.gameId ?? ''}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const chosen = AVAILABLE_GAMES.find((g) => g.id === nextId);
+                  setDraftNode((prev) => ({
+                    ...prev,
+                    gameId: nextId,
+                    gameTitle: chosen?.title ?? '',
+                    title: chosen?.title ?? prev.title,
+                  }));
+                }}
+                className="h-10 w-full rounded-xl bg-white px-3 text-xs font-extrabold text-[#11183C] ring-1 ring-slate-200"
+              >
+                <option value="">-- Select Game --</option>
+                {AVAILABLE_GAMES.filter(
+                  (g) =>
+                    !gameSearch.trim() ||
+                    g.title.toLowerCase().includes(gameSearch.trim().toLowerCase()) ||
+                    g.category.toLowerCase().includes(gameSearch.trim().toLowerCase()),
+                ).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.title} ({g.category})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* DYNAMIC PICKER 5: MERGED EXAM */}
+          {activeContentType === 'merged_exam' && (
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#F6FDE8]/65 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#11183C]">
+                  <GraduationCap className="h-4 w-4 text-[#000000]" />
+                  Select Merged Exam *
+                </span>
+                <Link
+                  to="/admin/public-exam-management"
+                  className="text-[11px] font-extrabold text-[#0B5FFF] underline"
+                >
+                  + Manage Merged Exams
+                </Link>
+              </div>
+
+              {mergedExamOptions.length === 0 ? (
+                <p className="text-xs text-slate-600">
+                  No merged exams found yet.{' '}
+                  <Link
+                    to="/admin/public-exam-management"
+                    className="font-extrabold text-[#0B5FFF] underline"
+                  >
+                    Create a Merged Exam in Exam Merge Order &rarr;
+                  </Link>
+                </p>
+              ) : (
+                <select
+                  value={draftNode.mergedExamId ?? ''}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    const chosen = mergedExamOptions.find((m) => m.id === nextId);
+                    setDraftNode((prev) => ({
+                      ...prev,
+                      mergedExamId: nextId,
+                      mergedExamTitle: chosen?.title ?? '',
+                      title: chosen?.title ?? prev.title,
+                    }));
+                  }}
+                  className="h-10 w-full rounded-xl bg-white px-3 text-xs font-extrabold text-[#11183C] ring-1 ring-slate-200"
+                >
+                  <option value="">-- Select Merged Exam --</option>
+                  {mergedExamOptions.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title} ({m.paperIds.length} papers · {m.totalQuestions} Qs)
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           {/* DYNAMIC PICKER 4: THEORY LESSON */}
           {activeContentType === 'theory' && (
             <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#F6FDE8]/65 p-3.5">
@@ -1530,8 +1723,11 @@ export function AdminCreateLearningPathPage() {
             </div>
           )}
 
-          {/* Node Title & Path Step Placement */}
-          <div className="grid gap-3 sm:grid-cols-2">
+          {/* Node Title, Path Step, XP, Curve, Icon & Color (hidden for Game nodes — uses Game's own icon & title) */}
+          {activeContentType !== 'game' && (
+            <>
+              {/* Node Title & Path Step Placement */}
+              <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-bold text-slate-700">Node Display Title *</label>
               <input
@@ -1642,6 +1838,8 @@ export function AdminCreateLearningPathPage() {
               />
             </div>
           </div>
+            </>
+          )}
 
           <Button
             type="button"
@@ -1688,18 +1886,27 @@ export function AdminCreateLearningPathPage() {
                     style={{ transform: `translateX(${node.offsetPx ?? 0}px)` }}
                   >
                     <div className="flex items-center gap-2">
-                      <div
-                        className={`flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md transition ${
-                          isBeingEdited ? 'ring-4 ring-[#ADFF2F]' : ''
-                        }`}
-                        style={{ backgroundColor: node.nodeColor || accentColor || '#58CC02' }}
-                      >
-                        <LearningPathNodeIcon
-                          nodeType={node.nodeType}
-                          nodeIcon={node.nodeIcon}
-                          className="h-6 w-6 text-white"
+                      {ct === 'game' ? (
+                        <GamePathNodeIcon
+                          gameId={node.gameId}
+                          className={`h-16 w-16 transition ${
+                            isBeingEdited ? 'ring-4 ring-[#ADFF2F]' : ''
+                          }`}
                         />
-                      </div>
+                      ) : (
+                        <div
+                          className={`flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md transition ${
+                            isBeingEdited ? 'ring-4 ring-[#ADFF2F]' : ''
+                          }`}
+                          style={{ backgroundColor: node.nodeColor || accentColor || '#58CC02' }}
+                        >
+                          <LearningPathNodeIcon
+                            nodeType={node.nodeType}
+                            nodeIcon={node.nodeIcon}
+                            className="h-6 w-6 text-white"
+                          />
+                        </div>
+                      )}
                       <div className="flex flex-col gap-0.5">
                         <button
                           type="button"

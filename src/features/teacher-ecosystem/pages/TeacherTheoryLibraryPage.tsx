@@ -22,7 +22,9 @@ export function TeacherTheoryLibraryPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await teacherAuthFetch(`/teacher-ecosystem/teacher/theory/${id}`, { method: 'DELETE' });
+      const res = await teacherAuthFetch(`/teacher-ecosystem/teacher/theory/${id}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) throw new Error('Could not delete this theory.');
     },
     onSuccess: async () => {
@@ -30,7 +32,10 @@ export function TeacherTheoryLibraryPage() {
     },
   });
 
-  const openTheory = useMemo(() => items.find((item) => item.id === openId) ?? null, [items, openId]);
+  const openTheory = useMemo(
+    () => items.find((item) => item.id === openId) ?? null,
+    [items, openId],
+  );
 
   return (
     <div className="space-y-6">
@@ -62,7 +67,11 @@ export function TeacherTheoryLibraryPage() {
           <div className="space-y-3">
             {items.map((item) => (
               <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <button type="button" onClick={() => setOpenId(item.id)} className="w-full text-left">
+                <button
+                  type="button"
+                  onClick={() => setOpenId(item.id)}
+                  className="w-full text-left"
+                >
                   <p className="text-sm font-extrabold text-slate-900">{item.title}</p>
                   <p className="mt-1 text-xs text-slate-500">
                     {item.subCategoryTitle || 'Exam theory'}
@@ -84,7 +93,7 @@ export function TeacherTheoryLibraryPage() {
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             {openTheory ? (
               <article
-                className="mx-auto min-h-[640px] max-w-[794px] bg-white px-10 py-12 shadow-md"
+                className="theory-docs-scope mx-auto min-h-[640px] max-w-[794px] bg-white px-10 py-12 shadow-md"
                 dangerouslySetInnerHTML={{ __html: sanitizeTheoryHtml(openTheory.documentHtml) }}
               />
             ) : (

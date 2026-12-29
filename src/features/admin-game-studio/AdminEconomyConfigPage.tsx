@@ -16,8 +16,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import {
+  DEFAULT_DAILY_PRACTICE_REWARDS,
   DEFAULT_ECONOMY_CONFIG,
   broadcastEconomyUpdate,
+  type DailyPracticeRewardType,
   type EconomyConfigRecord,
 } from '@/features/economy/economyShared';
 
@@ -68,6 +70,7 @@ export function AdminEconomyConfigPage() {
           dailyGemGiftEnabled: form.dailyGemGiftEnabled,
           dailyGemGiftAmount: form.dailyGemGiftAmount,
           heartsOnLevelComplete: form.heartsOnLevelComplete,
+          dailyPracticeRewards: form.dailyPracticeRewards ?? DEFAULT_DAILY_PRACTICE_REWARDS,
         }),
       });
       if (!res.ok) throw new Error('Failed to save Hearts & Gems Economy configuration.');
@@ -418,10 +421,11 @@ export function AdminEconomyConfigPage() {
 
             <div className="rounded-2xl border border-[#ADFF2F] bg-[#F6FDE8] p-4">
               <p className="text-xs font-extrabold tracking-wide text-slate-700">
-                FREE PLAN DAILY GEMS GIFT
+                10-DAY MONTHLY PRACTICE REWARDS (DAYS 1–10)
               </p>
               <p className="mt-1 text-xs text-slate-600">
-                Students claim this on their course. It is not added until they click the popup.
+                Students see Days 1–10 when opening a Learning Guide level. Each claim or dismiss
+                starts a 24-hour cooldown before the next day unlocks. Resets every month.
               </p>
               <label className="mt-3 flex items-center gap-2 text-sm font-extrabold text-slate-800">
                 <input
@@ -431,18 +435,66 @@ export function AdminEconomyConfigPage() {
                     setForm((prev) => ({ ...prev, dailyGemGiftEnabled: e.target.checked }))
                   }
                 />
-                Gift is on
+                10-Day Practice Rewards enabled
               </label>
-              <label className="mt-3 block text-xs font-extrabold text-slate-700">
-                Gems per claim
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={form.dailyGemGiftAmount}
-                onChange={(e) => updateNum('dailyGemGiftAmount', Number(e.target.value), 0)}
-                className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-black text-slate-900 outline-none focus:border-black"
-              />
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {(form.dailyPracticeRewards?.length
+                  ? form.dailyPracticeRewards
+                  : DEFAULT_DAILY_PRACTICE_REWARDS
+                ).map((item) => (
+                  <div
+                    key={item.day}
+                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2"
+                  >
+                    <span className="w-12 shrink-0 text-xs font-black text-slate-800">
+                      Day {item.day}
+                    </span>
+                    <select
+                      value={item.rewardType}
+                      onChange={(e) => {
+                        const nextType = e.target.value as DailyPracticeRewardType;
+                        setForm((prev) => {
+                          const base = prev.dailyPracticeRewards?.length
+                            ? prev.dailyPracticeRewards
+                            : DEFAULT_DAILY_PRACTICE_REWARDS;
+                          return {
+                            ...prev,
+                            dailyPracticeRewards: base.map((row) =>
+                              row.day === item.day ? { ...row, rewardType: nextType } : row,
+                            ),
+                          };
+                        });
+                      }}
+                      className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-800"
+                    >
+                      <option value="GEMS">Gems</option>
+                      <option value="DIAMONDS">Diamonds</option>
+                      <option value="XP">XP</option>
+                      <option value="HEARTS">Hearts</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={0}
+                      value={item.amount}
+                      onChange={(e) => {
+                        const nextAmt = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                        setForm((prev) => {
+                          const base = prev.dailyPracticeRewards?.length
+                            ? prev.dailyPracticeRewards
+                            : DEFAULT_DAILY_PRACTICE_REWARDS;
+                          return {
+                            ...prev,
+                            dailyPracticeRewards: base.map((row) =>
+                              row.day === item.day ? { ...row, amount: nextAmt } : row,
+                            ),
+                          };
+                        });
+                      }}
+                      className="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-black text-slate-900"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">

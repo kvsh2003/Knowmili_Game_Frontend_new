@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
+import { DailyPracticeRewardsCard } from '@/features/economy/DailyPracticeRewardsCard';
 import { PlacementAd } from '@/features/marketing/marketingShared';
 import { env } from '@/config/env';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
@@ -184,6 +185,7 @@ export function UserDashboardPage() {
   return (
     <div className="space-y-6">
       <PlacementAd placement="dashboard" />
+      <DailyPracticeRewardsCard userId={uid} />
       {/* Top Row: Greeting + Quick Action Cards */}
       <div className="grid items-center gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">

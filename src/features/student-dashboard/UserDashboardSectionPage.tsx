@@ -16,7 +16,7 @@ import { env } from '@/config/env';
 import { useCourseBookmarks, type CourseBookmark } from '@/features/courses/CourseBookmarkButton';
 import { formatStudyTime, localDayKey } from '@/features/courses/studyTime';
 import { useEconomyWallet } from '@/features/economy/economyShared';
-import { HeartPracticeHub } from '@/features/economy/HeartPracticeHub';
+import { PlayStoreGamesHub } from '@/features/admin-game-studio/AdminGameStudioPage';
 import { useAuthStore } from '@/stores/auth.store';
 import { SkipExamOfferDialog } from '@/features/learning-guide/SkipExamOfferDialog';
 import { findCurrentSkipOffer } from '@/features/learning-guide/useSkipExamOffer';
@@ -583,7 +583,7 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
       </div>
 
       {section === 'practice' ? (
-        <HeartPracticeHub uid={uid} />
+        <PlayStoreGamesHub />
       ) : section === 'courses' ? (
         startedCourses.length === 0 ? (
           <div className="rounded-2xl  -dashed -neutral-200 bg-white p-10 text-center space-y-3">

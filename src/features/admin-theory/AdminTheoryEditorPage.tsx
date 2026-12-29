@@ -212,6 +212,7 @@ export function AdminTheoryEditorPage() {
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const savedRangeRef = useRef<Range | null>(null);
   const pendingOverflowPageRef = useRef<number | null>(null);
+  const pendingHydratePagesRef = useRef<string[] | null>(null);
   const reflowRetryRef = useRef(0);
 
   const [editingId, setEditingId] = useState<string>('');
@@ -382,7 +383,9 @@ export function AdminTheoryEditorPage() {
       const alphabetCategoryId = String(alphabet.categoryId ?? '').trim();
       const alphabetCourseId = String(alphabet.courseId ?? '').trim();
       const alphabetRoute = normalizeRoute(alphabet.categoryRoute);
-      const alphabetCountry = String(alphabet.countryCode ?? '').trim().toUpperCase();
+      const alphabetCountry = String(alphabet.countryCode ?? '')
+        .trim()
+        .toUpperCase();
       const belongsToCourse =
         alphabetCategoryId === cat.id ||
         (alphabetCourseId && courseSubIds.has(alphabetCourseId)) ||
@@ -430,7 +433,11 @@ export function AdminTheoryEditorPage() {
     if (list.length === 0) {
       list.push({ levelNumber: 1, levelTitle: 'Level 1' });
     }
-    if (levelNumber > 0 && !seen.has(levelNumber) && !list.some((item) => item.levelNumber === levelNumber)) {
+    if (
+      levelNumber > 0 &&
+      !seen.has(levelNumber) &&
+      !list.some((item) => item.levelNumber === levelNumber)
+    ) {
       list.push({ levelNumber, levelTitle: `Level ${levelNumber}` });
       list.sort((a, b) => a.levelNumber - b.levelNumber);
     }
@@ -471,16 +478,20 @@ export function AdminTheoryEditorPage() {
 
   const setEditorHtml = (html: string) => {
     const pages = splitTheoryPages(html);
+    pendingHydratePagesRef.current = pages;
     setPageHtmls(pages);
     setActivePageIndex(0);
     requestAnimationFrame(() => {
       const live = liveEditorPages();
-      pages.forEach((page, index) => {
-        const target = live[index] ?? pageRefs.current[index];
-        if (target) target.innerHTML = page;
-      });
-      editorRef.current = live[0] ?? pageRefs.current[0] ?? null;
-      scheduleReflowFrom(0);
+      if (live.length >= pages.length && pendingHydratePagesRef.current === pages) {
+        pendingHydratePagesRef.current = null;
+        pages.forEach((page, index) => {
+          const target = live[index] ?? pageRefs.current[index];
+          if (target) target.innerHTML = page;
+        });
+        editorRef.current = live[0] ?? pageRefs.current[0] ?? null;
+        scheduleReflowFrom(0);
+      }
     });
   };
 
@@ -505,8 +516,67 @@ export function AdminTheoryEditorPage() {
     });
   };
 
+  const nodeHasVisualOrStyleContent = (node: Node | null | undefined): boolean => {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    const el = node as Element;
+    const tag = el.tagName.toLowerCase();
+    if (
+      tag === 'svg' ||
+      tag === 'table' ||
+      tag === 'img' ||
+      tag === 'hr' ||
+      tag === 'style' ||
+      el.namespaceURI === 'http://www.w3.org/2000/svg'
+    ) {
+      return true;
+    }
+    if (el.hasAttribute('data-theory-row')) return true;
+    return Boolean(el.querySelector?.('svg, table, img, hr, style, [data-theory-row]'));
+  };
+
+  const isAtomicReflowElement = (el: HTMLElement): boolean => {
+    const tag = el.tagName.toLowerCase();
+    if (
+      el.namespaceURI === 'http://www.w3.org/2000/svg' ||
+      tag === 'svg' ||
+      tag === 'table' ||
+      tag === 'ul' ||
+      tag === 'ol' ||
+      tag === 'pre' ||
+      tag === 'blockquote' ||
+      tag === 'figure' ||
+      tag === 'img' ||
+      tag === 'hr' ||
+      tag === 'style' ||
+      el.hasAttribute('data-theory-row')
+    ) {
+      return true;
+    }
+    const inlineStyle = (el.getAttribute('style') ?? '').toLowerCase();
+    if (/display\s*:\s*(?:inline-)?(?:flex|grid|table|block)/.test(inlineStyle)) {
+      return true;
+    }
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      const disp = window.getComputedStyle(el).display;
+      if (
+        disp === 'flex' ||
+        disp === 'inline-flex' ||
+        disp === 'grid' ||
+        disp === 'inline-grid' ||
+        disp === 'table' ||
+        disp === 'inline-block'
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const pageHasVisibleContent = (page: HTMLDivElement) =>
-    Boolean(page.textContent?.replace(/\u200b/g, '').trim() || page.querySelector('table, img, hr, [data-theory-row]'));
+    Boolean(
+      page.textContent?.replace(/\u200b/g, '').trim() ||
+      page.querySelector('svg, table, img, hr, [data-theory-row]'),
+    );
 
   const reflowOverflowFrom = (index: number) => {
     const pages = liveEditorPages();
@@ -523,18 +593,11 @@ export function AdminTheoryEditorPage() {
     while (page.childNodes.length > 1 && page.firstChild) {
       const first = page.firstChild;
       const firstText = (first.textContent || '').replace(/\u200b/g, '').trim();
-      const firstHasRow =
-        first.nodeType === Node.ELEMENT_NODE &&
-        Boolean((first as HTMLElement).querySelector?.('[data-theory-row], table, img'));
-      if (firstText || firstHasRow) break;
+      if (firstText || nodeHasVisualOrStyleContent(first)) break;
       first.remove();
     }
     const nextExisting = pages[index + 1] ?? pageRefs.current[index + 1];
-    if (
-      nextExisting &&
-      !pageHasVisibleContent(page) &&
-      pageHasVisibleContent(nextExisting)
-    ) {
+    if (nextExisting && !pageHasVisibleContent(page) && pageHasVisibleContent(nextExisting)) {
       while (nextExisting.firstChild && page.scrollHeight <= page.clientHeight + 2) {
         page.appendChild(nextExisting.firstChild);
         if (page.scrollHeight > page.clientHeight + 2 && page.lastChild) {
@@ -555,31 +618,63 @@ export function AdminTheoryEditorPage() {
       addTheoryPage(index, false);
       return;
     }
-    const textLength = (node: HTMLElement) =>
-      (node.innerText || '').replace(/\u200b/g, '').replace(/\s+/g, '').length;
+    const contentScore = (node: HTMLElement) =>
+      (node.textContent || '').replace(/\u200b/g, '').replace(/\s+/g, '').length +
+      node.querySelectorAll('svg, img, table').length * 16;
     const pageSnapshot = page.innerHTML;
     const nextSnapshot = next.innerHTML;
-    const beforeLength = textLength(page) + textLength(next);
+    const beforeScore = contentScore(page) + contentScore(next);
     let guard = 0;
     while (page.scrollHeight > page.clientHeight + 2 && page.childNodes.length > 0 && guard < 400) {
       guard += 1;
-      const last = page.lastChild;
-      if (!last) break;
-      const lastEl = last.nodeType === Node.ELEMENT_NODE ? (last as HTMLElement) : null;
-      if (
-        lastEl &&
-        lastEl.childNodes.length > 0 &&
-        lastEl.getBoundingClientRect().height > page.clientHeight
+      // Find last movable child (never move <style> tags off their page)
+      let last: ChildNode | null = page.lastChild;
+      while (
+        last &&
+        last.nodeType === Node.ELEMENT_NODE &&
+        (last as Element).tagName.toLowerCase() === 'style'
       ) {
+        last = last.previousSibling;
+      }
+      if (!last) break;
+
+      const movableChildrenCount = Array.from(page.childNodes).filter(
+        (n) =>
+          !(n.nodeType === Node.ELEMENT_NODE && (n as Element).tagName.toLowerCase() === 'style'),
+      ).length;
+
+      const lastEl = last.nodeType === Node.ELEMENT_NODE ? (last as HTMLElement) : null;
+      if (movableChildrenCount <= 1 && lastEl) {
+        if (isAtomicReflowElement(lastEl) || lastEl.childNodes.length === 0) {
+          // Single atomic block (e.g. tall SVG Kanji grid or table) on this page — keep intact
+          break;
+        }
         const inner = lastEl.lastChild;
         if (!inner) break;
-        next.insertBefore(inner, next.firstChild);
+        // Preserve wrapper class/style shell on next page when splitting a vertical wrapper
+        const firstNext = next.firstElementChild as HTMLElement | null;
+        let targetShell: HTMLElement = next;
+        if (
+          firstNext &&
+          firstNext.tagName === lastEl.tagName &&
+          firstNext.className === lastEl.className &&
+          firstNext.getAttribute('data-reflow-shell') === 'true'
+        ) {
+          targetShell = firstNext;
+        } else if (lastEl.className || lastEl.getAttribute('style')) {
+          const shell = lastEl.cloneNode(false) as HTMLElement;
+          shell.setAttribute('data-reflow-shell', 'true');
+          next.insertBefore(shell, next.firstChild);
+          targetShell = shell;
+        }
+        targetShell.insertBefore(inner, targetShell.firstChild);
         if (!lastEl.childNodes.length) lastEl.remove();
       } else {
         next.insertBefore(last, next.firstChild);
       }
+
       if (page.scrollHeight <= page.clientHeight + 2) break;
-      if (textLength(page) + textLength(next) + 8 < beforeLength) {
+      if (contentScore(page) + contentScore(next) + 8 < beforeScore) {
         page.innerHTML = pageSnapshot;
         next.innerHTML = nextSnapshot;
         break;
@@ -606,12 +701,20 @@ export function AdminTheoryEditorPage() {
       const next = pages[index + 1];
       if (!page || !next) continue;
       if (pageHasVisibleContent(page) || !pageHasVisibleContent(next)) continue;
-      while (page.firstChild && !(page.firstChild.textContent || '').replace(/\u200b/g, '').trim()) {
+      while (
+        page.firstChild &&
+        !(page.firstChild.textContent || '').replace(/\u200b/g, '').trim() &&
+        !nodeHasVisualOrStyleContent(page.firstChild)
+      ) {
         page.firstChild.remove();
       }
       while (next.firstChild) {
         page.appendChild(next.firstChild);
-        if (page.scrollHeight > page.clientHeight + 2 && page.childNodes.length > 1 && page.lastChild) {
+        if (
+          page.scrollHeight > page.clientHeight + 2 &&
+          page.childNodes.length > 1 &&
+          page.lastChild
+        ) {
           next.insertBefore(page.lastChild, next.firstChild);
           break;
         }
@@ -631,9 +734,7 @@ export function AdminTheoryEditorPage() {
   const loadTheoryIntoEditor = (doc: TheoryDocumentRecord) => {
     setEditingId(doc.id);
     const matchedCategory = publishedCategories.find((c) => c.id === doc.categoryId);
-    setCountryCode(
-      String(doc.countryCode || matchedCategory?.countryCode || '').toUpperCase(),
-    );
+    setCountryCode(String(doc.countryCode || matchedCategory?.countryCode || '').toUpperCase());
     setCategoryId(doc.categoryId ?? '');
     setSubCategoryId(doc.subCategoryId ?? '');
     setLevelNumber(Math.max(0, Math.round(Number(doc.levelNumber) || 0)));
@@ -684,7 +785,14 @@ export function AdminTheoryEditorPage() {
 
   // Initial hydration (either editing ?id=... or selecting first Course Category & Sub-Category)
   useEffect(() => {
-    if (!countriesFetched || !catsFetched || !pagesFetched || !theoriesFetched || !examLevelsFetched) return;
+    if (
+      !countriesFetched ||
+      !catsFetched ||
+      !pagesFetched ||
+      !theoriesFetched ||
+      !examLevelsFetched
+    )
+      return;
 
     if (requestedEditId && hydratedIdRef.current !== requestedEditId) {
       const target = allTheories.find((t) => t.id === requestedEditId);
@@ -727,7 +835,20 @@ export function AdminTheoryEditorPage() {
   }, [levelNumber, levelsForSubCategory, subCategoryId]);
 
   useEffect(() => {
-    if (pageRefs.current[0] && !pageRefs.current[0].innerHTML.trim()) {
+    pageRefs.current.length = pageHtmls.length;
+    const pendingPages = pendingHydratePagesRef.current;
+    if (pendingPages) {
+      const live = liveEditorPages();
+      if (live.length >= pendingPages.length) {
+        pendingHydratePagesRef.current = null;
+        pendingPages.forEach((html, idx) => {
+          const target = live[idx] ?? pageRefs.current[idx];
+          if (target) target.innerHTML = html;
+        });
+        editorRef.current = live[0] ?? pageRefs.current[0] ?? null;
+        scheduleReflowFrom(0);
+      }
+    } else if (pageRefs.current[0] && !pageRefs.current[0].innerHTML.trim()) {
       pageRefs.current[0].innerHTML = pageHtmls[0] || EMPTY_THEORY_PAGE;
     }
     editorRef.current = pageRefs.current[activePageIndex] ?? pageRefs.current[0] ?? null;
@@ -737,7 +858,7 @@ export function AdminTheoryEditorPage() {
       scheduleReflowFrom(overflowFrom);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageHtmls.length, activePageIndex]);
+  }, [pageHtmls, activePageIndex]);
 
   useEffect(() => {
     const onResize = () => scheduleReflowFrom(0);
@@ -970,8 +1091,14 @@ export function AdminTheoryEditorPage() {
       }
       const rawHtml = joinTheoryPages(readPagesFromDom());
       const cleanHtml = sanitizeTheoryHtml(rawHtml);
-      const text = pageRefs.current.map((page) => page?.textContent ?? '').join('').trim();
-      if (!cleanHtml || !text) {
+      const text = pageRefs.current
+        .map((page) => page?.textContent ?? '')
+        .join('')
+        .trim();
+      const hasVisualElements =
+        /<(?:svg|table|img)\b/i.test(cleanHtml) ||
+        pageRefs.current.some((page) => Boolean(page?.querySelector('svg, table, img')));
+      if (!cleanHtml || (!text && !hasVisualElements)) {
         throw new Error('Please write your theory content on the document page before saving.');
       }
 
@@ -989,8 +1116,7 @@ export function AdminTheoryEditorPage() {
           subCategoryTitle: selectedSubCategoryObj?.title ?? '',
           levelNumber,
           levelTitle: selectedLevelObj?.levelTitle ?? `Level ${levelNumber}`,
-          category:
-            selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'THEORY',
+          category: selectedSubCategoryObj?.title || selectedCategoryObj?.title || 'THEORY',
           documentHtml: cleanHtml,
           displayOrder,
           status,
@@ -1108,7 +1234,9 @@ export function AdminTheoryEditorPage() {
     const nextPath = (drivePathEditing ? drivePath : savedDrivePath || drivePath).trim();
     const fileName =
       jsonSaveFileName.trim() ||
-      (sourceLabel.toLowerCase().endsWith('.json') ? sourceLabel : `${sourceLabel || 'theory'}.json`);
+      (sourceLabel.toLowerCase().endsWith('.json')
+        ? sourceLabel
+        : `${sourceLabel || 'theory'}.json`);
     if (!nextPath) {
       return ' Add a Google Drive path to save this JSON file.';
     }
@@ -1336,8 +1464,7 @@ export function AdminTheoryEditorPage() {
             onClick={() => startFreshTheory(true)}
             className="h-10 rounded-xl bg-white text-xs font-extrabold"
           >
-            <FilePlus2 className="mr-1.5 h-4 w-4" />
-            + New Theory in Sub-Category
+            <FilePlus2 className="mr-1.5 h-4 w-4" />+ New Theory in Sub-Category
           </Button>
 
           <Button
@@ -1553,7 +1680,9 @@ export function AdminTheoryEditorPage() {
               <button
                 type="button"
                 onClick={openJsonCodeModal}
-                disabled={!countryCode || !categoryId || !subCategoryId || !levelNumber || importPending}
+                disabled={
+                  !countryCode || !categoryId || !subCategoryId || !levelNumber || importPending
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3 py-2 text-xs font-bold text-[#ADFF2F] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Code2 className="h-3.5 w-3.5" />
@@ -1653,14 +1782,17 @@ export function AdminTheoryEditorPage() {
             </div>
             {(!countryCode || !categoryId || !subCategoryId || !levelNumber) && (
               <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                Choose File works now. Select Country, Course Category, Sub-Category, and Level before the theory is saved.
+                Choose File works now. Select Country, Course Category, Sub-Category, and Level
+                before the theory is saved.
               </p>
             )}
           </div>
 
           <p className="text-[11px] font-semibold text-slate-500">
             JSON can include title, summary, documentHtml, pages, or blocks.{' '}
-            {importFileName ? `Last file: ${importFileName}.` : 'After a file upload, open JSON code to view the uploaded JSON.'}
+            {importFileName
+              ? `Last file: ${importFileName}.`
+              : 'After a file upload, open JSON code to view the uploaded JSON.'}
             {importPending ? ' Importing…' : ''}
           </p>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
@@ -1901,8 +2033,7 @@ export function AdminTheoryEditorPage() {
               <span
                 className="h-2.5 w-4 rounded-xs border border-slate-300"
                 style={{
-                  backgroundColor:
-                    activeHighlight === 'transparent' ? '#FFFFFF' : activeHighlight,
+                  backgroundColor: activeHighlight === 'transparent' ? '#FFFFFF' : activeHighlight,
                 }}
               />
             </button>
@@ -2216,14 +2347,14 @@ export function AdminTheoryEditorPage() {
                 suppressContentEditableWarning
                 onFocus={() => {
                   setActivePageIndex(index);
-                  editorRef.current = pageRefs.current[index];
+                  editorRef.current = pageRefs.current[index] ?? null;
                 }}
                 onInput={() => scheduleReflowFrom(index)}
                 onMouseUp={saveCurrentSelection}
                 onKeyUp={saveCurrentSelection}
                 onBlur={saveCurrentSelection}
                 aria-label={`Google Docs style theory document editor page ${index + 1}`}
-                className="min-h-0 flex-1 overflow-y-auto px-[12mm] py-[10mm] text-base leading-relaxed text-[#11183C] focus:outline-none [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-bold [&_hr]:my-4 [&_hr]:border-slate-200 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2.5 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2.5 [&_th]:font-extrabold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6"
+                className="theory-docs-scope min-h-0 flex-1 overflow-y-auto px-[12mm] py-[10mm] text-base leading-relaxed text-[#11183C] focus:outline-none [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-extrabold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-bold [&_hr]:my-4 [&_hr]:border-slate-200 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2.5 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2.5 [&_th]:font-extrabold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6"
               />
               <div className="flex items-center justify-between px-[12mm] pb-3 text-[11px] font-bold text-slate-400">
                 <span>A4</span>
@@ -2283,7 +2414,9 @@ export function AdminTheoryEditorPage() {
                 const field = event.currentTarget;
                 const start = field.selectionStart ?? jsonCodeText.length;
                 const end = field.selectionEnd ?? jsonCodeText.length;
-                setJsonCodeText(`${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`);
+                setJsonCodeText(
+                  `${jsonCodeText.slice(0, start)}${pasted}${jsonCodeText.slice(end)}`,
+                );
               }}
               placeholder='Paste JSON here, for example { "title": "...", "documentHtml": "<p>...</p>" }'
               spellCheck={false}
