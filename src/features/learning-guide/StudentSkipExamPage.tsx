@@ -6,6 +6,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Diamond,
+  Gem,
+  Heart,
   Layers,
   LayoutList,
   Lock,
@@ -13,10 +16,13 @@ import {
   Trophy,
   Volume2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import '@/styles/studioWorkspaceTheme.css';
+import { useEconomyWallet } from '@/features/economy/economyShared';
+import { SiteActivityTracker } from '@/features/activity/SiteActivityTracker';
 import { useAuthStore } from '@/stores/auth.store';
 import { loadFreeCoursePathLock } from '@/features/learning-guide/freeCoursePathLock';
 import {
@@ -141,6 +147,7 @@ export function StudentSkipExamPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const uid = user?.id ?? userId;
+  const { wallet } = useEconomyWallet(uid);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -474,6 +481,39 @@ export function StudentSkipExamPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Live Essential Credits / Economy HUD (since public navbar is hidden) */}
+            <div className="hidden items-center gap-1.5 rounded-full border border-black/[0.06] bg-[#F8F8FA] px-2.5 py-1 text-xs font-extrabold md:flex">
+              <SiteActivityTracker />
+              <span
+                title="Hearts"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-rose-600 shadow-2xs"
+              >
+                <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+                {wallet.hasUnlimitedHearts ? '∞' : wallet.hearts}
+              </span>
+              <span
+                title="Credits / Diamonds"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-violet-700 shadow-2xs"
+              >
+                <Diamond className="h-3.5 w-3.5 text-violet-500" />
+                {wallet.subscription?.diamonds ?? 0}
+              </span>
+              <span
+                title="Gems"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-sky-700 shadow-2xs"
+              >
+                <Gem className="h-3.5 w-3.5 text-sky-500" />
+                {wallet.gems}
+              </span>
+              <span
+                title="Today's XP"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-emerald-700 shadow-2xs"
+              >
+                <Zap className="h-3.5 w-3.5 fill-emerald-500 text-emerald-600" />
+                {wallet.streak.todayXp} XP
+              </span>
+            </div>
+
             {/* Focus / All Questions Segmented Switcher */}
             {!result && (
               <div className="flex items-center gap-1 rounded-full bg-[#F4F4F7] p-1">

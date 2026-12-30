@@ -55,6 +55,8 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const isPricing = pathname === '/pricing';
   const isAuthPage = pathname === '/login' || pathname === '/register';
   const isTeacherHireCheckout = /\/teachers\/[^/]+\/hire\/?$/.test(pathname);
+  const isSkipExamPage = pathname.includes('/learning-path/skip/');
+  const hideNavbar = isTeacherHireCheckout || isSkipExamPage;
   const isBusiness =
     pathname.startsWith('/knowmili-business') || pathname.includes('/knowmili-business');
   const navigate = useNavigate();
@@ -93,7 +95,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
         isPricing || isBusiness ? 'bg-[#FAF9F5] text-[#111111]' : 'bg-white text-[#111111]'
       }`}
     >
-      {!isTeacherHireCheckout && (
+      {!hideNavbar && (
         <header
           className={`sticky top-0 z-40 bg-white transition-shadow duration-200 ${
             scrolled ? 'border-b border-[#d1d7dc] shadow-[0_2px_8px_rgba(0,0,0,0.06)]' : ''
