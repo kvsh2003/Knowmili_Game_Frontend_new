@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   ChevronDown,
   Diamond,
   Gem,
@@ -11,7 +12,6 @@ import {
   Menu,
   Search,
   Settings,
-  ShoppingCart,
   X,
   Zap,
 } from 'lucide-react';
@@ -68,6 +68,8 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const [mobileExploreOpen, setMobileExploreOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
+  const [lang, setLang] = useState<'EN' | 'JA'>('EN');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -84,10 +86,10 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
-  const navLinkClass = (active: boolean) =>
+  const darkNavLinkClass = (active: boolean) =>
     active
-      ? 'whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-bold text-[#111111] bg-[#111111]/5 transition'
-      : 'whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium text-[#111111]/80 transition hover:bg-[#111111]/5 hover:text-[#111111]';
+      ? 'whitespace-nowrap rounded-full bg-white/15 px-4 py-1.5 text-[13px] font-bold text-white transition'
+      : 'whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-medium text-white/65 transition hover:bg-white/10 hover:text-white';
 
   return (
     <div
@@ -97,11 +99,12 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
     >
       {!hideNavbar && (
         <header
-          className={`sticky top-0 z-40 bg-white transition-shadow duration-200 ${
-            scrolled ? 'border-b border-[#d1d7dc] shadow-[0_2px_8px_rgba(0,0,0,0.06)]' : ''
+          className={`sticky top-0 z-40 bg-transparent transition-all duration-200 ${
+            scrolled ? 'backdrop-blur-md' : ''
           }`}
         >
-          <div className="flex min-h-[64px] w-full items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:min-h-[72px]">
+          <div className="flex min-h-[68px] w-full items-center justify-between gap-3 px-4 sm:px-6 lg:min-h-[76px]">
+            {/* Left: Brand Logo */}
             <Link to="/" title="Knowmili Home" className="flex shrink-0 items-center pr-1">
               <img
                 src={knowmiliNavLogo}
@@ -110,12 +113,13 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
               />
             </Link>
 
-            <nav className="hidden items-center gap-0.5 lg:flex">
+            {/* Center: Floating Dark Pill Navigation Dock (Image 2 Style) */}
+            <nav className="hidden items-center gap-1 rounded-full bg-[#111111]/95 px-2 py-1.5 shadow-[0_10px_28px_rgba(17,17,17,0.16)] backdrop-blur-md lg:flex">
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setExploreOpen((open) => !open)}
-                  className={navLinkClass(
+                  className={darkNavLinkClass(
                     exploreOpen || pathname.startsWith('/explore') || pathname.includes('/explore'),
                   )}
                 >
@@ -123,54 +127,84 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                 </button>
                 <ExploreMegaMenu open={exploreOpen} onClose={() => setExploreOpen(false)} />
               </div>
-              <Link to="/pricing" className={navLinkClass(isPricing)}>
+              <Link to="/courses" className={darkNavLinkClass(pathname.startsWith('/courses'))}>
+                Courses
+              </Link>
+              <Link to="/pricing" className={darkNavLinkClass(isPricing)}>
                 Subscribe
               </Link>
-            </nav>
-
-            <NavbarSearch className="hidden lg:block lg:mx-2" />
-
-            <nav className="hidden items-center gap-0.5 xl:flex">
-              <Link to="/knowmili-business" className={navLinkClass(isBusiness)}>
-                Knowmili Business
-              </Link>
-              <Link to="/teachers" className={navLinkClass(pathname.startsWith('/teachers'))}>
+              <Link to="/knowmili-business" className={darkNavLinkClass(isBusiness)}>
                 Teach on Knowmili
               </Link>
+              <button
+                type="button"
+                onClick={() => setDesktopSearchOpen((v) => !v)}
+                aria-label="Search courses"
+                title="Search courses"
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                  desktopSearchOpen
+                    ? 'bg-white text-[#111111]'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
             </nav>
 
-            <div className="ml-auto flex items-center gap-2">
-              <Link
-                to="/courses"
-                title="Browse Courses"
-                aria-label="Browse Courses"
-                className="hidden h-10 w-10 items-center justify-center rounded-full bg-[#111111] text-white transition hover:bg-neutral-800 lg:inline-flex"
-              >
-                <ShoppingCart className="h-[17px] w-[17px]" />
-              </Link>
+            {/* Right: Language Pill + Login / Get Started Pill Cluster (Image 2 Style) */}
+            <div className="flex items-center gap-2">
+              {/* White Language Switcher Pill (EN / 日本語) */}
+              <div className="hidden items-center gap-1 rounded-full border border-black/[0.08] bg-white p-1 shadow-xs xl:flex">
+                <span className="flex h-7 w-7 items-center justify-center text-[#111111]">
+                  <Globe className="h-4 w-4" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLang('EN')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition ${
+                    lang === 'EN'
+                      ? 'bg-[#111111] text-white shadow-2xs'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('JA')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
+                    lang === 'JA'
+                      ? 'bg-[#111111] text-white shadow-2xs'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  日本語
+                </button>
+              </div>
+
               {user ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <SiteActivityTracker compact />
-                  <div className="hidden items-center sm:flex">
+                  <div className="hidden items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 shadow-xs sm:flex">
+                    <SiteActivityTracker compact />
                     <EconomyPills userId={user.id} wallet={wallet} />
                   </div>
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setMenuOpen((open) => !open)}
-                      className="inline-flex items-center gap-2 px-1 py-1 text-sm font-bold text-[#1c1d1f]"
+                      className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] py-1 pr-3 pl-1.5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800"
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1c1d1f] text-[11px] font-extrabold text-white">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#111111]">
                         {initials || 'U'}
                       </span>
                       <span className="hidden max-w-[9rem] truncate xl:inline">
                         Hello, {user.displayName}
                       </span>
-                      <ChevronDown className="hidden h-4 w-4 text-[#1c1d1f] sm:block" />
+                      <ChevronDown className="hidden h-3.5 w-3.5 text-white/75 sm:block" />
                     </button>
 
                     {menuOpen && (
-                      <div className="absolute right-0 mt-2 w-52 border border-[#d1d7dc] bg-white p-1.5 shadow-lg">
+                      <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xl">
                         <Link
                           to={
                             user.role === 'TEACHER'
@@ -180,7 +214,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                                 : `/${user.id}/dashboard`
                           }
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#1c1d1f] hover:bg-[#f7f9fa]"
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#111111] hover:bg-[#F4F4F7]"
                         >
                           <LayoutDashboard className="h-4 w-4" />
                           <span>My Dashboard</span>
@@ -195,13 +229,13 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                                 : `/${user.id}/dashboard/settings`
                           }
                           onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#1c1d1f] hover:bg-[#f7f9fa]"
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-[#111111] hover:bg-[#F4F4F7]"
                         >
-                          <Settings className="h-4 w-4 text-[#6a6f73]" />
+                          <Settings className="h-4 w-4 text-neutral-500" />
                           <span>Settings</span>
                         </Link>
 
-                        <div className="my-1 border-t border-[#d1d7dc]" />
+                        <div className="my-1 border-t border-black/[0.06]" />
 
                         <button
                           type="button"
@@ -210,7 +244,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                             setMenuOpen(false);
                             void navigate('/');
                           }}
-                          className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-[#1c1d1f] hover:bg-[#f7f9fa]"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-bold text-rose-600 hover:bg-rose-50"
                         >
                           <LogOut className="h-4 w-4" />
                           <span>Logout</span>
@@ -223,23 +257,18 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                 <>
                   <Link
                     to="/login"
-                    className="inline-flex h-9 items-center rounded-full border border-[#111111]/20 bg-white px-3.5 text-xs font-bold text-[#111111] transition hover:border-[#111111] hover:bg-[#111111]/5 sm:h-10 sm:px-4 sm:text-sm"
+                    className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800 sm:text-sm"
                   >
-                    Log in
+                    Login
                   </Link>
                   <Link
                     to="/register"
-                    className="hidden h-10 items-center rounded-full bg-[#111111] px-5 text-sm font-bold text-white transition hover:bg-neutral-800 sm:inline-flex"
+                    className="hidden h-10 items-center gap-2.5 rounded-full bg-[#111111] pr-1.5 pl-5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 sm:inline-flex"
                   >
-                    Sign up
-                  </Link>
-                  <Link
-                    to="/courses"
-                    title="Select Country & Language"
-                    aria-label="Select Country & Language"
-                    className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#111111]/20 bg-white text-[#111111] transition hover:border-[#111111] hover:bg-[#111111]/5 sm:inline-flex"
-                  >
-                    <Globe className="h-[17px] w-[17px]" />
+                    <span>Get Started</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#111111]">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </Link>
                 </>
               ) : null}
@@ -274,6 +303,15 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
           {user && (
             <div className="flex items-center justify-end gap-1 border-t border-black/8 bg-[#FAFAFA] px-4 py-1.5 sm:hidden">
               <EconomyPills userId={user.id} wallet={wallet} />
+            </div>
+          )}
+
+          {/* Collapsible Desktop Search Bar */}
+          {desktopSearchOpen && (
+            <div className="hidden border-t border-black/[0.06] bg-white/95 px-6 py-3 backdrop-blur-md lg:block">
+              <div className="mx-auto max-w-xl">
+                <NavbarSearch />
+              </div>
             </div>
           )}
 
@@ -314,13 +352,6 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                   className={`rounded-xl px-3.5 py-2.5 text-sm font-bold ${
                     isBusiness ? 'bg-[#FDE047] text-[#111111]' : 'text-[#111111] hover:bg-[#FAFAFA]'
                   }`}
-                >
-                  Knowmili Business
-                </Link>
-                <Link
-                  to="/teachers"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#111111] hover:bg-[#FAFAFA]"
                 >
                   Teach on Knowmili
                 </Link>

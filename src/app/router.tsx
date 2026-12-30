@@ -296,14 +296,6 @@ export const router = createBrowserRouter([
       { path: 'search', element: <SearchResultsPage /> },
       { path: ':userId/search', element: <SearchResultsPage /> },
       {
-        path: 'teachers',
-        element: (
-          <LazyRoute>
-            <TeacherMarketplacePage />
-          </LazyRoute>
-        ),
-      },
-      {
         path: 'teachers/:teacherId',
         element: (
           <LazyRoute>

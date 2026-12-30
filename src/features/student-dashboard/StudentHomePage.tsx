@@ -992,16 +992,11 @@ export function StudentHomePage() {
             </div>
 
             <div>
-              <h3 className="text-sm font-extrabold text-white">Business &amp; Teaching</h3>
+              <h3 className="text-sm font-extrabold text-white">Business</h3>
               <ul className="mt-3 space-y-2 text-sm text-neutral-300">
                 <li>
                   <Link to="/knowmili-business" className="hover:text-white hover:underline">
                     Knowmili Business
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/register" className="hover:text-white hover:underline">
-                    Teach on Knowmili
                   </Link>
                 </li>
               </ul>
