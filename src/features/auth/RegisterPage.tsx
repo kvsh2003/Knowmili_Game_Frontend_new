@@ -110,22 +110,24 @@ export function RegisterPage() {
   return (
     <AuthShell mode="register" accountType={accountType}>
       <div>
-        <h1 className="text-2xl font-extrabold text-[#11183C]">Create your free account</h1>
-        <p className="mt-1 text-sm text-[#5A6282]">
+        <h1 className="text-2xl font-black tracking-tight text-[#111111]">
+          Create your free account
+        </h1>
+        <p className="mt-1 text-sm text-neutral-600">
           {accountType === 'TEACHER'
             ? 'Create your Knowmili Educator account to set up your subjects and teach students worldwide.'
             : 'Enter your details below to get started with your personal learning dashboard.'}
         </p>
 
         {serverError && (
-          <div className="mt-4 rounded-xl  -red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
             {serverError}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3.5">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#11183C]">
+            <label className="mb-1.5 block text-xs font-bold text-[#111111]">
               I am registering as
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -134,10 +136,10 @@ export function RegisterPage() {
                   key={type}
                   type="button"
                   onClick={() => setValue('accountType', type)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  className={`rounded-full border px-3 py-2 text-xs font-extrabold transition ${
                     accountType === type
-                      ? 'border-neutral-300 bg-[#ADFF2F] text-black'
-                      : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                      ? 'border-[#111111] bg-[#FDE047] text-[#111111]'
+                      : 'border-black/15 bg-white text-neutral-600 hover:border-[#111111] hover:text-[#111111]'
                   }`}
                 >
                   {type === 'STUDENT' ? 'Student (Learner)' : 'Teacher (Educator)'}
@@ -164,17 +166,17 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-name">
+            <label className="block text-xs font-bold text-[#111111]" htmlFor="reg-name">
               Full Name
             </label>
             <div className="relative mt-1">
-              <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 id="reg-name"
                 type="text"
                 placeholder="John Doe"
                 {...register('displayName')}
-                className="h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-4 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus: focus:bg-white focus:outline-none"
+                className="h-10 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-4 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
             {errors.displayName && (
@@ -183,17 +185,17 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-email">
+            <label className="block text-xs font-bold text-[#111111]" htmlFor="reg-email">
               Email Address
             </label>
             <div className="relative mt-1">
-              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 id="reg-email"
                 type="email"
                 placeholder="john.doe@example.com"
                 {...register('email')}
-                className="h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-4 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus: focus:bg-white focus:outline-none"
+                className="h-10 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-4 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
             {errors.email && (
@@ -203,17 +205,17 @@ export function RegisterPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-password">
+              <label className="block text-xs font-bold text-[#111111]" htmlFor="reg-password">
                 Password
               </label>
               <div className="relative mt-1">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Min. 8 chars"
                   {...register('password')}
-                  className="h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-9 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus: focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-9 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
@@ -230,17 +232,17 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#11183C]" htmlFor="reg-confirm">
+              <label className="block text-xs font-bold text-[#111111]" htmlFor="reg-confirm">
                 Confirm Password
               </label>
               <div className="relative mt-1">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                 <input
                   id="reg-confirm"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Repeat password"
                   {...register('confirmPassword')}
-                  className="h-10 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-3 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus: focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-3 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
                 />
               </div>
               {errors.confirmPassword && (
@@ -254,7 +256,7 @@ export function RegisterPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="mt-1 h-11 w-full rounded-full bg-black text-sm font-bold text-[#ADFF2F] shadow-md shadow-black/5 transition hover:bg-neutral-900"
+            className="mt-1 h-11 w-full rounded-full bg-[#111111] text-sm font-bold text-white shadow-md shadow-black/5 transition hover:bg-neutral-800"
           >
             {isSubmitting ? 'Creating Account...' : 'Create Free Account'}
             <ArrowRight className="ml-2 h-4 w-4" />

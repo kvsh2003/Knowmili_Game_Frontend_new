@@ -273,21 +273,30 @@ export function TeacherMarketplacePage() {
   const coursePills = isDashboardFindTeacher ? myCourses : (data?.enabledCourses ?? []);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6">
+    <div className="min-h-screen bg-[#FAF9F5]">
+    <div className="w-full space-y-6 px-3 py-6 sm:px-5">
       {/* Marketplace Hero */}
-      <div className="rounded-[32px] border border-lime-300/80 bg-[#F6FDE8] p-6 sm:p-8">
+      <div className="rounded-[36px] border border-black/6 bg-[#F4F1E8] p-6 sm:p-9">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-black text-black">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black text-[#111111] shadow-xs">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#4D73FF]" />
               {isDashboardFindTeacher ? 'Teachers for your courses' : 'Verified Personal Educators'}
             </span>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-[#11183C]">
-              {isDashboardFindTeacher
-                ? 'Find a teacher for the courses you are studying'
-                : 'Find Your Personal Japanese & SSW Teacher'}
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#111111] sm:text-4xl">
+              {isDashboardFindTeacher ? (
+                'Find a teacher for the courses you are studying'
+              ) : (
+                <>
+                  Find Your Personal{' '}
+                  <span className="inline-block rounded-xl bg-[#7CE59B] px-2.5 py-0.5 text-[#111111]">
+                    Japanese &amp; SSW
+                  </span>{' '}
+                  Teacher
+                </>
+              )}
             </h1>
-            <p className="mt-1 max-w-2xl text-xs text-[#5A6282]">
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
               {isDashboardFindTeacher
                 ? 'Only teachers who teach the courses you have started are shown here.'
                 : 'Hire different certified teachers for different courses — receive 1-on-1 live classes, daily study roadmaps, graded homework, and continuous guidance until your target exam date.'}
@@ -297,9 +306,9 @@ export function TeacherMarketplacePage() {
             <button
               type="button"
               onClick={() => setCompareOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-black px-5 py-2.5 text-xs font-extrabold text-[#ADFF2F] shadow-lg"
+              className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg"
             >
-              <Scale className="h-4 w-4" />
+              <Scale className="h-4 w-4 text-[#FDE047]" />
               Compare Selected ({compareIds.length})
             </button>
           )}
@@ -310,8 +319,10 @@ export function TeacherMarketplacePage() {
           <button
             type="button"
             onClick={() => setCourseId('')}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${
-              courseId === '' ? 'bg-black text-[#ADFF2F]' : 'bg-white text-slate-700'
+            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+              courseId === ''
+                ? 'bg-[#111111] text-white'
+                : 'border border-black/10 bg-white text-[#111111] hover:border-[#111111]'
             }`}
           >
             {isDashboardFindTeacher ? 'All my courses' : 'All Courses'}
@@ -321,8 +332,10 @@ export function TeacherMarketplacePage() {
               key={c.courseId}
               type="button"
               onClick={() => setCourseId(c.courseId)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${
-                courseId === c.courseId ? 'bg-black text-[#ADFF2F]' : 'bg-white text-slate-700'
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                courseId === c.courseId
+                  ? 'bg-[#111111] text-white'
+                  : 'border border-black/10 bg-white text-[#111111] hover:border-[#111111]'
               }`}
             >
               {c.title}
@@ -463,7 +476,7 @@ export function TeacherMarketplacePage() {
             return (
               <div
                 key={t.userId}
-                className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-400"
+                className="flex flex-col justify-between rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#111111]/30 hover:shadow-md"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -471,7 +484,7 @@ export function TeacherMarketplacePage() {
                       <img
                         src={t.avatarUrl || '/images_hero/Graduation Dog Reading Mascot.png'}
                         alt={publicName}
-                        className="h-14 w-14 rounded-2xl bg-[#F6FDE8] object-cover p-1"
+                        className="h-14 w-14 rounded-2xl bg-[#F4F1E8] object-cover p-1"
                       />
                       <div>
                         <div className="flex items-center gap-1.5">
@@ -517,7 +530,7 @@ export function TeacherMarketplacePage() {
                     {t.supportedCourseDetails.slice(0, 5).map((c) => (
                       <span
                         key={c.courseId}
-                        className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#2E7D1B]"
+                        className="rounded-full bg-[#F4F1E8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#111111]"
                       >
                         {c.title}
                       </span>
@@ -556,21 +569,21 @@ export function TeacherMarketplacePage() {
                   <div className="mt-3 flex gap-2">
                     <Link
                       to={profilePath}
-                      className="flex-1 rounded-full border border-slate-200 py-2 text-center text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                      className="flex-1 rounded-full border border-black/15 py-2.5 text-center text-xs font-extrabold text-[#111111] transition hover:border-[#111111] hover:bg-[#FAF9F5]"
                     >
                       View Profile
                     </Link>
                     {t.isVerified ? (
                       <Link
                         to={`${profilePath}/hire`}
-                        className="flex-1 rounded-full bg-black py-2 text-center text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+                        className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
                       >
                         Hire Teacher
                       </Link>
                     ) : (
                       <Link
                         to={profilePath}
-                        className="flex-1 rounded-full bg-black py-2 text-center text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+                        className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
                       >
                         View teacher
                       </Link>
@@ -639,6 +652,7 @@ export function TeacherMarketplacePage() {
           </table>
         </div>
       </ModalShell>
+    </div>
     </div>
   );
 }

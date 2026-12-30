@@ -176,10 +176,11 @@ export function CoursesPage() {
   const hasItems = countryCategories.length > 0 || countryCourses.length > 0;
 
   return (
-    <div className="min-h-screen bg-white pb-20 text-black">
+    <div className="min-h-screen bg-[#FAF9F5] pb-20 text-[#111111]">
       {/* Header & 3D Earth Country Selector */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 lg:px-8">
-        <CountryGlobeSelector
+      <section className="w-full px-3 pt-4 pb-4 sm:px-5">
+        <div className="rounded-[36px] border border-black/6 bg-[#F4F1E8] px-6 py-8 sm:px-10 sm:py-10">
+          <CountryGlobeSelector
           countries={countries.map((country) => ({
             code: country.code,
             name: country.name,
@@ -195,32 +196,35 @@ export function CoursesPage() {
           activeCountryCode={activeCountryCode}
           onSelectCountry={(code) => setSelectedCountry(code)}
         />
+        </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
+      <div className="w-full px-3 pt-2 sm:px-5">
         <PlacementAd placement="courses" />
       </div>
 
-      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-4 sm:px-6 lg:px-8">
+      <div className="w-full space-y-12 px-3 pt-4 sm:px-5">
         {/* Section 1: Learners Top Favourites */}
         <section>
           <div className="flex items-center justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDE047] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
                 <Gamepad2 className="h-3.5 w-3.5" />
                 {activeCountryCode} • Practice Tracks
               </span>
-              <h2 className="mt-2 text-2xl font-extrabold text-black">Learners Top Favourites</h2>
+              <h2 className="mt-2.5 text-2xl font-black text-[#111111] sm:text-3xl">
+                Learners Top Favourites
+              </h2>
             </div>
           </div>
 
           {isLoading ? (
-            <div className="mt-5 rounded-2xl border border-black/10 bg-[#F6FDE8] p-10 text-center text-sm font-semibold text-neutral-600">
+            <div className="mt-5 rounded-[28px] border border-black/8 bg-white p-10 text-center text-sm font-semibold text-neutral-600">
               Loading published courses...
             </div>
           ) : !hasItems ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-black/20 bg-[#F6FDE8] p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ADFF2F] text-black">
+            <div className="mt-5 rounded-[28px] border border-dashed border-black/15 bg-white p-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDE047] text-[#111111]">
                 <BookOpen className="h-6 w-6" />
               </div>
               <h3 className="mt-3 text-lg font-extrabold text-black">
@@ -340,11 +344,13 @@ export function CoursesPage() {
         {/* Section 2: Learn with Knowmili */}
         <section>
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4D73FF] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
               <Sparkles className="h-3.5 w-3.5" />
               Interactive Guided Study
             </span>
-            <h2 className="mt-2 text-2xl font-extrabold text-black">Learn with Knowmili</h2>
+            <h2 className="mt-2.5 text-2xl font-black text-[#111111] sm:text-3xl">
+              Learn with Knowmili
+            </h2>
             <p className="mt-1 text-sm text-neutral-600">
               Combine bite-sized theory, native-language explanations, and game-based practice in
               every course.
@@ -354,44 +360,44 @@ export function CoursesPage() {
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <Link
               to="/theory"
-              className="group rounded-2xl  -black/10 bg-white p-5 shadow-md shadow-black/5 transition hover:-black hover:shadow-md"
+              className="group rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#111111]/30 hover:shadow-md"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#72D88E] text-[#111111]">
                 <BookOpen className="h-5 w-5" />
               </div>
-              <h3 className="mt-3 text-base font-extrabold text-black">
+              <h3 className="mt-3 text-base font-extrabold text-[#111111]">
                 Theory Library
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
                 Explore grammar, vocabulary, kana, and kanji notes with Sinhala &amp; English
                 explanations.
               </p>
-              <span className="mt-4 inline-flex items-center text-xs font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4">
+              <span className="mt-4 inline-flex items-center text-xs font-extrabold text-[#111111] underline decoration-[#72D88E] decoration-2 underline-offset-4">
                 Open Theory <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </span>
             </Link>
 
             <Link
               to="/dashboard"
-              className="group rounded-2xl  -black/10 bg-white p-5 shadow-md shadow-black/5 transition hover:-black hover:shadow-md"
+              className="group rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#111111]/30 hover:shadow-md"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#4D73FF] text-white">
                 <Gamepad2 className="h-5 w-5" />
               </div>
-              <h3 className="mt-3 text-base font-extrabold text-black">Gamified Daily Progress</h3>
+              <h3 className="mt-3 text-base font-extrabold text-[#111111]">Gamified Daily Progress</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
                 Build daily study streaks, earn XP, and review mistakes with smart answer feedback.
               </p>
-              <span className="mt-4 inline-flex items-center text-xs font-bold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-4">
+              <span className="mt-4 inline-flex items-center text-xs font-extrabold text-[#111111] underline decoration-[#4D73FF] decoration-2 underline-offset-4">
                 Go to Dashboard <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </span>
             </Link>
 
             <Link
               to="/register"
-              className="group rounded-2xl  -black/10 bg-[#ADFF2F] p-5 text-black shadow-md shadow-black/5 transition hover:bg-[#9BE629] hover:shadow-md"
+              className="group rounded-[28px] bg-[#FDE047] p-6 text-[#111111] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#111111] text-white">
                 <Sparkles className="h-5 w-5" />
               </div>
               <h3 className="mt-3 text-base font-extrabold text-black">Start Your Free Account</h3>

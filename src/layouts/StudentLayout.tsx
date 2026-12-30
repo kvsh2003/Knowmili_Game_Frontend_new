@@ -8,8 +8,11 @@ import {
   Heart,
   LayoutDashboard,
   LogOut,
+  Menu,
+  Search,
   Settings,
   ShoppingCart,
+  X,
   Zap,
 } from 'lucide-react';
 import { useEconomyWallet, type UserEconomyWallet } from '@/features/economy/economyShared';
@@ -49,6 +52,7 @@ function EconomyPills({ userId, wallet }: { userId: string; wallet: UserEconomyW
 export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const { pathname } = useLocation();
   const isPricing = pathname === '/pricing';
+  const isAuthPage = pathname === '/login' || pathname === '/register';
   const isTeacherHireCheckout = /\/teachers\/[^/]+\/hire\/?$/.test(pathname);
   const isBusiness =
     pathname.startsWith('/knowmili-business') || pathname.includes('/knowmili-business');
@@ -59,6 +63,8 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [mobileExploreOpen, setMobileExploreOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -80,15 +86,10 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
       ? 'whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-bold text-[#111111] bg-[#111111]/5 transition'
       : 'whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium text-[#111111]/80 transition hover:bg-[#111111]/5 hover:text-[#111111]';
 
-  const mobileNavClass = (active: boolean) =>
-    active
-      ? 'py-2 text-center text-[12px] font-bold text-[#1c1d1f]'
-      : 'py-2 text-center text-[12px] font-medium text-[#1c1d1f]';
-
   return (
     <div
       className={`flex min-h-screen flex-col antialiased ${
-        isPricing || isBusiness ? 'bg-[#F6FDE8] text-black' : 'bg-white text-black'
+        isPricing || isBusiness ? 'bg-[#FAF9F5] text-[#111111]' : 'bg-white text-[#111111]'
       }`}
     >
       {!isTeacherHireCheckout && (
@@ -97,12 +98,12 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
             scrolled ? 'border-b border-[#d1d7dc] shadow-[0_2px_8px_rgba(0,0,0,0.06)]' : ''
           }`}
         >
-          <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
+          <div className="flex min-h-[64px] w-full items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:min-h-[72px]">
             <Link to="/" title="Knowmili Home" className="flex shrink-0 items-center pr-1">
               <img
                 src="/Knowmili golden plush dog logo.png"
                 alt="Knowmili"
-                className="h-10 w-auto object-contain sm:h-11"
+                className="h-9 w-auto object-contain sm:h-11"
               />
             </Link>
 
@@ -215,11 +216,11 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                     )}
                   </div>
                 </div>
-              ) : (
+              ) : !isAuthPage ? (
                 <>
                   <Link
                     to="/login"
-                    className="inline-flex h-10 items-center rounded-full border border-[#111111]/20 bg-white px-4 text-sm font-bold text-[#111111] transition hover:border-[#111111] hover:bg-[#111111]/5"
+                    className="inline-flex h-9 items-center rounded-full border border-[#111111]/20 bg-white px-3.5 text-xs font-bold text-[#111111] transition hover:border-[#111111] hover:bg-[#111111]/5 sm:h-10 sm:px-4 sm:text-sm"
                   >
                     Log in
                   </Link>
@@ -238,35 +239,116 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                     <Globe className="h-[17px] w-[17px]" />
                   </Link>
                 </>
-              )}
+              ) : null}
+
+              {/* Mobile Search & Menu Toggle Buttons */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearchOpen((v) => !v);
+                  setMobileDrawerOpen(false);
+                }}
+                aria-label="Toggle search"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#111111]/15 bg-white text-[#111111] transition hover:bg-[#111111]/5 lg:hidden"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileDrawerOpen((v) => !v);
+                  setMobileSearchOpen(false);
+                  setMobileExploreOpen(false);
+                }}
+                aria-label="Toggle navigation menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white transition hover:bg-neutral-800 lg:hidden"
+              >
+                {mobileDrawerOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
           {user && (
-            <div className="flex items-center justify-end gap-1 border-t border-[#d1d7dc] px-4 py-1.5 sm:hidden">
+            <div className="flex items-center justify-end gap-1 border-t border-black/8 bg-[#FAFAFA] px-4 py-1.5 sm:hidden">
               <EconomyPills userId={user.id} wallet={wallet} />
             </div>
           )}
 
-          <div className="border-t border-[#d1d7dc] px-4 py-2 lg:hidden">
-            <NavbarSearch />
-          </div>
+          {/* Collapsible Mobile Search Bar */}
+          {mobileSearchOpen && (
+            <div className="border-t border-black/8 bg-white px-4 py-2.5 lg:hidden">
+              <NavbarSearch />
+            </div>
+          )}
 
-          <nav className="grid grid-cols-3 border-t border-[#d1d7dc] lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileExploreOpen((open) => !open)}
-              className={mobileNavClass(mobileExploreOpen || pathname.includes('/explore'))}
-            >
-              Explore
-            </button>
-            <Link to="/pricing" className={mobileNavClass(isPricing)}>
-              Pricing
-            </Link>
-            <Link to="/knowmili-business" className={mobileNavClass(isBusiness)}>
-              Teach on Knowmili
-            </Link>
-          </nav>
+          {/* Sleek Mobile Navigation Drawer */}
+          {mobileDrawerOpen && (
+            <div className="border-t border-black/8 bg-white px-4 py-4 shadow-lg lg:hidden">
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileExploreOpen((open) => !open);
+                    setMobileDrawerOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-bold text-[#111111] hover:bg-[#FAFAFA]"
+                >
+                  <span>Explore Courses</span>
+                  <ChevronDown className="h-4 w-4 text-neutral-500" />
+                </button>
+                <Link
+                  to="/pricing"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className={`rounded-xl px-3.5 py-2.5 text-sm font-bold ${
+                    isPricing ? 'bg-[#FDE047] text-[#111111]' : 'text-[#111111] hover:bg-[#FAFAFA]'
+                  }`}
+                >
+                  Subscribe &amp; Plans
+                </Link>
+                <Link
+                  to="/knowmili-business"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className={`rounded-xl px-3.5 py-2.5 text-sm font-bold ${
+                    isBusiness ? 'bg-[#FDE047] text-[#111111]' : 'text-[#111111] hover:bg-[#FAFAFA]'
+                  }`}
+                >
+                  Knowmili Business
+                </Link>
+                <Link
+                  to="/teachers"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#111111] hover:bg-[#FAFAFA]"
+                >
+                  Teach on Knowmili
+                </Link>
+                <Link
+                  to="/courses"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#111111] hover:bg-[#FAFAFA]"
+                >
+                  Browse All Courses
+                </Link>
+              </div>
+              {!user && (
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-black/8 pt-3 sm:hidden">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-full border border-[#111111]/20 text-xs font-extrabold text-[#111111]"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] text-xs font-extrabold text-white"
+                  >
+                    Sign up
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
           <ExploreMobileMenu open={mobileExploreOpen} onClose={() => setMobileExploreOpen(false)} />
         </header>
       )}

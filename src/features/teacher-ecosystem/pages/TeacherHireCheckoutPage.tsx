@@ -405,7 +405,7 @@ export function TeacherHireCheckoutPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
             <img
-              src="/images/knowmili-logo.jpg"
+              src="/images/knowmili-logo.jpg.png"
               alt="Knowmili"
               className="h-8 w-8 rounded-full object-cover"
             />
@@ -510,7 +510,7 @@ export function TeacherHireCheckoutPage() {
 
             <div className="mt-6 flex gap-4">
               <img
-                src={teacher.avatarUrl || '/images/knowmili-logo.jpg'}
+                src={teacher.avatarUrl || '/images/knowmili-logo.jpg.png'}
                 alt={publicName}
                 className="h-16 w-28 rounded-sm object-cover"
               />

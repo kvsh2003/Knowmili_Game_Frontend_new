@@ -357,7 +357,7 @@ export function DashboardLayout() {
           <div className="flex items-center justify-between px-2 pb-6">
             <Link to="/" className="flex items-center gap-2">
               <img
-                src="/images/knowmili-logo.jpg"
+                src="/images/knowmili-logo.jpg.png"
                 alt="Knowmili"
                 className="h-9 w-9 rounded-full object-cover"
               />
@@ -448,7 +448,7 @@ export function DashboardLayout() {
             >
               <Link to="/" title="Knowmili Home" className="flex items-center gap-2.5">
                 <img
-                  src="/images/knowmili-logo.jpg"
+                  src="/images/knowmili-logo.jpg.png"
                   alt="Knowmili"
                   className="h-10 w-10 shrink-0 rounded-xl  -white/20 object-cover"
                 />

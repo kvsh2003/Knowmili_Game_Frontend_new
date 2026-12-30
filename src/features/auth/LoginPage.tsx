@@ -125,21 +125,21 @@ export function LoginPage() {
   return (
     <AuthShell mode="login" accountType={accountType}>
       <div>
-        <h1 className="text-2xl font-extrabold text-[#11183C]">Welcome back</h1>
-        <p className="mt-1 text-sm text-[#5A6282]">
+        <h1 className="text-2xl font-black tracking-tight text-[#111111]">Welcome back</h1>
+        <p className="mt-1 text-sm text-neutral-600">
           {accountType === 'TEACHER'
             ? 'Sign in to manage your classes, students, and courses in Knowmili Teacher Studio.'
             : 'Sign in to continue your JLPT, JFT-Basic, or SSW preparation.'}
         </p>
 
         {serverError && (
-          <div className="mt-4 rounded-xl  -red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
             {serverError}
           </div>
         )}
 
         <div className="mt-5">
-          <label className="mb-1.5 block text-xs font-bold text-[#11183C]">
+          <label className="mb-1.5 block text-xs font-bold text-[#111111]">
             I am signing in as
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -151,10 +151,10 @@ export function LoginPage() {
                   setAccountType(type);
                   setExplicitAccountType(true);
                 }}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`rounded-full border px-3 py-2 text-xs font-extrabold transition ${
                   accountType === type
-                    ? 'border-neutral-300 bg-[#ADFF2F] text-black'
-                    : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                    ? 'border-[#111111] bg-[#FDE047] text-[#111111]'
+                    : 'border-black/15 bg-white text-neutral-600 hover:border-[#111111] hover:text-[#111111]'
                 }`}
               >
                 {type === 'STUDENT' ? 'Student (Learner)' : 'Teacher (Educator)'}
@@ -182,17 +182,17 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#11183C]" htmlFor="login-email">
+            <label className="block text-xs font-bold text-[#111111]" htmlFor="login-email">
               Email Address
             </label>
             <div className="relative mt-1.5">
-              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 id="login-email"
                 type="email"
                 placeholder="john.doe@example.com"
                 {...register('email')}
-                className="h-11 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-4 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus:-black focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-4 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
             {errors.email && (
@@ -219,13 +219,13 @@ export function LoginPage() {
               </button>
             </div>
             <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Enter your password"
                 {...register('password')}
-                className="h-11 w-full rounded-xl  -slate-200 bg-[#F6FDE8] pr-10 pl-10 text-sm text-[#11183C] placeholder:text-slate-400 focus:-black focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-xl border border-black/15 bg-[#FAFAFA] pr-10 pl-10 text-sm text-[#111111] placeholder:text-neutral-400 focus:border-[#111111] focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
@@ -253,7 +253,7 @@ export function LoginPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="h-11 w-full rounded-full bg-black text-sm font-bold text-[#ADFF2F] shadow-md shadow-black/5 transition hover:bg-neutral-900"
+            className="h-11 w-full rounded-full bg-[#111111] text-sm font-bold text-white shadow-md shadow-black/5 transition hover:bg-neutral-800"
           >
             {isSubmitting ? 'Signing In...' : 'Sign In'}
             <ArrowRight className="ml-2 h-4 w-4" />

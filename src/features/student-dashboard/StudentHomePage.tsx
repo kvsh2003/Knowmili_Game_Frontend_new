@@ -255,7 +255,7 @@ export function StudentHomePage() {
     <div className="min-h-screen bg-white text-[#111111]">
       {/* 1. Editorial Collage Hero — Exact Reference Layout */}
       <section className="relative overflow-hidden bg-white px-4 pt-8 pb-12 sm:px-6 lg:pt-12 lg:pb-16">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="w-full">
           {/* Centered Editorial Headline with Playful Side Accents */}
           <div className="relative mx-auto max-w-3xl text-center">
             <span
@@ -491,7 +491,7 @@ export function StudentHomePage() {
         id="courses-showcase"
         className="border-t border-black/8 bg-[#FAFAFA] px-4 py-14 sm:px-6 lg:py-20"
       >
-        <div className="mx-auto max-w-[1280px]">
+        <div className="w-full">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <div className="flex items-center gap-2.5">
@@ -611,7 +611,7 @@ export function StudentHomePage() {
 
       {/* 3. Section 03 — Learning Focused on Your Goals (Numbered Editorial Split) */}
       <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="w-full">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl font-light text-neutral-400">03</span>
             <span className="rounded-full bg-[#BAE6FD] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
@@ -708,7 +708,7 @@ export function StudentHomePage() {
 
       {/* 4. Section 04 — Flexible Plans (Editorial Rounded Cards) */}
       <section className="border-t border-black/8 bg-[#FAFAFA] px-4 py-14 sm:px-6 lg:py-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="w-full">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl font-light text-neutral-400">04</span>
             <span className="rounded-full bg-[#BBF7D0] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
@@ -830,7 +830,7 @@ export function StudentHomePage() {
 
       {/* 5. Section 05 — Learner Stories + SocialStrip & PlacementAd */}
       <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="w-full">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl font-light text-neutral-400">05</span>
             <span className="rounded-full bg-[#FED7AA] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
@@ -884,7 +884,7 @@ export function StudentHomePage() {
 
       {/* 6. Teach on Knowmili Editorial Banner */}
       <section className="border-t border-black/8 bg-[#FEF9C3]/55 px-4 py-14 sm:px-6 lg:py-20">
-        <div className="mx-auto grid max-w-[1160px] items-center gap-10 md:grid-cols-2">
+        <div className="grid w-full items-center gap-10 md:grid-cols-2">
           <div className="relative">
             <div className="pointer-events-none absolute -left-4 -top-4 z-10 text-[#111111]">
               <StarburstIcon className="h-10 w-10" />
@@ -931,7 +931,7 @@ export function StudentHomePage() {
 
       {/* 7. Crisp Editorial Dark Footer */}
       <footer className="bg-[#111111] text-white">
-        <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6">
+        <div className="w-full px-4 py-12 sm:px-6">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <h3 className="text-sm font-extrabold text-white">Explore</h3>
@@ -1036,7 +1036,7 @@ export function StudentHomePage() {
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6">
             <Link to="/" className="flex items-center gap-2">
               <img
-                src="/images/knowmili-logo.jpg"
+                src="/images/knowmili-logo.jpg.png"
                 alt="Knowmili"
                 className="h-7 w-7 rounded-full object-cover"
               />

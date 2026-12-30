@@ -401,7 +401,7 @@ export function TeacherLayout() {
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800">
         <Link to="/" title="Knowmili Home" className="flex items-center gap-2.5">
           <img
-            src="/images/knowmili-logo.jpg"
+            src="/images/knowmili-logo.jpg.png"
             alt="Knowmili"
             className="h-9 w-9 rounded-xl object-cover shadow-xs"
           />

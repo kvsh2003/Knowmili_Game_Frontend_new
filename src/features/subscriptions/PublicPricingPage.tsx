@@ -168,20 +168,21 @@ export function PublicPricingPage() {
   };
 
   return (
-    <div className="bg-[#F6FDE8] pb-16 text-black">
-      <section className="mx-auto max-w-[1520px] px-2 pt-2 sm:px-4 sm:pt-3">
-        <div className="relative overflow-hidden rounded-[28px] bg-white px-6 py-10 shadow-xl shadow-[#ADFF2F]/15 sm:rounded-[36px] sm:px-10 sm:py-14">
-          <div className="pointer-events-none absolute -top-20 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-[#ADFF2F]/40 blur-3xl" />
+    <div className="bg-[#FAF9F5] pb-16 text-[#111111]">
+      <section className="w-full px-3 pt-4 sm:px-5 sm:pt-6">
+        <div className="relative overflow-hidden rounded-[36px] border border-black/6 bg-[#F4F1E8] px-6 py-12 sm:px-10 sm:py-16">
           <div className="relative mx-auto max-w-3xl text-center">
-            <span className="inline-flex rounded-full bg-[#ADFF2F] px-3.5 py-1 text-xs font-extrabold">
-              ✦ Four plans • Diamonds included
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#111111] shadow-xs">
+              <Sparkles className="h-3.5 w-3.5 text-[#4D73FF]" />
+              Four plans • Diamonds included
             </span>
-            <h1 className="mt-5 text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
-              Learn more
-              <br />
-              for less
+            <h1 className="mt-5 text-4xl font-black leading-[1.06] tracking-tight text-[#111111] sm:text-6xl">
+              Learn More{' '}
+              <span className="inline-block rounded-2xl bg-[#7CE59B] px-3.5 py-0.5 text-[#111111]">
+                For Less
+              </span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-sm font-medium leading-relaxed text-neutral-700 sm:text-base">
+            <p className="mx-auto mt-4 max-w-xl text-sm font-medium leading-relaxed text-neutral-600 sm:text-base">
               New students start on Knowmili Free with 100 Diamonds and 20 questions that cost
               nothing. After that, each lesson question uses the Diamond price of your plan.
             </p>
@@ -189,92 +190,128 @@ export function PublicPricingPage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-4 max-w-[1520px] px-2 sm:px-4">
-        <p className="text-xs font-extrabold tracking-[0.16em] text-neutral-500">KNOWMILI SUBSCRIPTIONS</p>
-        <div className="mt-3 grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
-        {plans.map((plan) => {
-          const current = Boolean(user && currentPlanId === plan.planId);
-          const highlighted = plan.popular;
-          return (
-            <article
-              key={plan.planId}
-              className={`relative flex flex-col rounded-[28px] p-6 shadow-md shadow-black/5 ${
-                highlighted ? 'bg-black text-white' : 'bg-white text-black'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
-                    highlighted ? 'bg-[#ADFF2F] text-black' : 'bg-[#F6FDE8] text-black'
-                  }`}
-                >
-                  {plan.badge}
-                </span>
-                {current && (
-                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#ADFF2F]">
-                    Current
+      <section className="mt-6 w-full px-3 sm:px-5">
+        <p className="text-xs font-extrabold tracking-[0.16em] text-neutral-500">
+          KNOWMILI SUBSCRIPTIONS
+        </p>
+        <div className="mt-4 grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
+          {plans.map((plan, idx) => {
+            const current = Boolean(user && currentPlanId === plan.planId);
+            const highlighted = plan.popular;
+            const pillColors = ['#FDE047', '#BAE6FD', '#72D88E', '#FED7AA'];
+            const badgeBg = pillColors[idx % pillColors.length];
+            return (
+              <article
+                key={plan.planId}
+                className={`relative flex flex-col rounded-[28px] border p-6 transition hover:-translate-y-0.5 ${
+                  highlighted
+                    ? 'border-[#111111] bg-[#111111] text-white shadow-xl'
+                    : 'border-black/8 bg-white text-[#111111] shadow-sm hover:shadow-md'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="rounded-full px-3.5 py-1 text-[11px] font-extrabold text-[#111111]"
+                    style={{ backgroundColor: highlighted ? '#72D88E' : badgeBg }}
+                  >
+                    {plan.badge}
                   </span>
-                )}
-              </div>
-              <h2 className="mt-5 text-2xl font-black">{plan.name}</h2>
-              <p className={`mt-2 min-h-12 text-sm font-medium ${highlighted ? 'text-white/75' : 'text-neutral-600'}`}>
-                {plan.tagline}
-              </p>
-              <div className="mt-5">
-                <p className="text-4xl font-black tracking-tight">
-                  {(plan.listPriceMonthlyUsd ?? plan.priceMonthlyUsd) > plan.priceMonthlyUsd && (
-                    <span className={`mr-2 text-lg line-through ${highlighted ? 'text-white/50' : 'text-neutral-400'}`}>
-                      {money(plan.listPriceMonthlyUsd ?? plan.priceMonthlyUsd)}
+                  {current && (
+                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#72D88E]">
+                      Current
                     </span>
                   )}
-                  {money(plan.priceMonthlyUsd)}
-                  <span className={`ml-1 text-sm font-bold ${highlighted ? 'text-white/60' : 'text-neutral-500'}`}>
-                    / month
-                  </span>
-                </p>
-                <p className={`mt-1 text-lg font-black ${highlighted ? 'text-[#ADFF2F]' : 'text-black'}`}>
-                  {(plan.listPriceAnnualUsd ?? 0) > (plan.priceAnnualUsd ?? 0) && (
-                    <span className="mr-2 text-sm line-through opacity-60">{money(plan.listPriceAnnualUsd ?? 0)}</span>
-                  )}
-                  {money(plan.priceAnnualUsd ?? plan.priceMonthlyUsd * 10)}
-                  <span className={`ml-1 text-sm font-bold ${highlighted ? 'text-white/60' : 'text-neutral-500'}`}>
-                    / year
-                  </span>
-                </p>
-              </div>
-              <ul className="mt-6 flex-1 space-y-2.5 text-sm font-medium">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${highlighted ? 'text-[#ADFF2F]' : 'text-black'}`} />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              {plan.planId !== 'FREE' && (
-                <button
-                  type="button"
-                  onClick={() => openCheckout(plan.planId)}
-                  className={`mt-6 inline-flex h-12 items-center justify-center rounded-full text-sm font-extrabold transition ${
-                    highlighted
-                      ? 'bg-[#ADFF2F] text-black hover:bg-[#9BE629]'
-                      : 'bg-black text-[#ADFF2F] hover:bg-neutral-900'
+                </div>
+                <h2 className="mt-5 text-2xl font-black">{plan.name}</h2>
+                <p
+                  className={`mt-2 min-h-12 text-sm font-medium ${
+                    highlighted ? 'text-white/75' : 'text-neutral-600'
                   }`}
                 >
-                  Pay
-                </button>
-              )}
-            </article>
-          );
-        })}
+                  {plan.tagline}
+                </p>
+                <div className="mt-5">
+                  <p className="text-4xl font-black tracking-tight">
+                    {(plan.listPriceMonthlyUsd ?? plan.priceMonthlyUsd) > plan.priceMonthlyUsd && (
+                      <span
+                        className={`mr-2 text-lg line-through ${
+                          highlighted ? 'text-white/50' : 'text-neutral-400'
+                        }`}
+                      >
+                        {money(plan.listPriceMonthlyUsd ?? plan.priceMonthlyUsd)}
+                      </span>
+                    )}
+                    {money(plan.priceMonthlyUsd)}
+                    <span
+                      className={`ml-1 text-sm font-bold ${
+                        highlighted ? 'text-white/60' : 'text-neutral-500'
+                      }`}
+                    >
+                      / month
+                    </span>
+                  </p>
+                  <p
+                    className={`mt-1 text-lg font-black ${
+                      highlighted ? 'text-[#FDE047]' : 'text-[#111111]'
+                    }`}
+                  >
+                    {(plan.listPriceAnnualUsd ?? 0) > (plan.priceAnnualUsd ?? 0) && (
+                      <span className="mr-2 text-sm line-through opacity-60">
+                        {money(plan.listPriceAnnualUsd ?? 0)}
+                      </span>
+                    )}
+                    {money(plan.priceAnnualUsd ?? plan.priceMonthlyUsd * 10)}
+                    <span
+                      className={`ml-1 text-sm font-bold ${
+                        highlighted ? 'text-white/60' : 'text-neutral-500'
+                      }`}
+                    >
+                      / year
+                    </span>
+                  </p>
+                </div>
+                <ul className="mt-6 flex-1 space-y-2.5 text-sm font-medium">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5">
+                      <Check
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${
+                          highlighted ? 'text-[#72D88E]' : 'text-[#4D73FF]'
+                        }`}
+                      />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.planId !== 'FREE' && (
+                  <button
+                    type="button"
+                    onClick={() => openCheckout(plan.planId)}
+                    className={`mt-6 inline-flex h-12 items-center justify-center rounded-full text-sm font-extrabold transition ${
+                      highlighted
+                        ? 'bg-[#72D88E] text-[#111111] hover:bg-[#5ECF7D]'
+                        : 'bg-[#111111] text-white hover:bg-neutral-800'
+                    }`}
+                  >
+                    Get Started
+                  </button>
+                )}
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <section className="mx-auto mt-8 max-w-[1520px] px-2 sm:px-4">
-        <div className="rounded-[28px] bg-white p-6 shadow-md shadow-black/5 sm:p-8">
-          <p className="text-xs font-extrabold tracking-[0.16em] text-neutral-500">COURSE SUBSCRIPTIONS</p>
-          <h2 className="mt-2 text-3xl font-black">Pay for one course. Open its levels separately.</h2>
+      <section className="mt-6 w-full px-3 sm:px-5">
+        <div className="rounded-[32px] border border-black/8 bg-white p-6 shadow-sm sm:p-9">
+          <span className="inline-block rounded-full bg-[#FDE047] px-3 py-1 text-[11px] font-extrabold tracking-[0.14em] text-[#111111]">
+            COURSE SUBSCRIPTIONS
+          </span>
+          <h2 className="mt-3 text-3xl font-black text-[#111111]">
+            Pay for one course. Open its levels separately.
+          </h2>
           <p className="mt-2 max-w-2xl text-sm text-neutral-600">
-            This is separate from the Knowmili plans above. You choose a course, pay, and every level in that course can be started on its own.
+            This is separate from the Knowmili plans above. You choose a course, pay, and every
+            level in that course can be started on its own.
           </p>
           <button
             type="button"
@@ -286,26 +323,30 @@ export function PublicPricingPage() {
               }
               navigate(dest);
             }}
-            className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-black px-6 text-sm font-extrabold text-[#ADFF2F]"
+            className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[#111111] px-7 text-sm font-extrabold text-white transition hover:bg-neutral-800"
           >
             Choose a course
           </button>
         </div>
       </section>
 
-      <section className="mx-auto mt-4 grid max-w-[1520px] gap-4 px-2 sm:px-4 lg:grid-cols-3">
+      <section className="mt-6 grid w-full gap-4 px-3 sm:px-5 lg:grid-cols-3">
         <InfoCard
-          icon={<Sparkles className="h-5 w-5" />}
+          icon={<Sparkles className="h-5 w-5 text-white" />}
+          bg="#4D73FF"
+          lightText
           title="20 welcome questions"
           body="A new Free account can answer the first 20 lesson questions without spending Diamonds."
         />
         <InfoCard
-          icon={<Diamond className="h-5 w-5" />}
+          icon={<Diamond className="h-5 w-5 text-[#111111]" />}
+          bg="#72D88E"
           title="Then 5 Diamonds each"
           body="On Knowmili Free, every question after the welcome set costs 5 Diamonds. Higher plans cost less."
         />
         <InfoCard
-          icon={<Heart className="h-5 w-5" />}
+          icon={<Heart className="h-5 w-5 text-[#111111]" />}
+          bg="#FDE047"
           title="+10 Diamonds daily"
           body="Free accounts receive 100 Diamonds at signup, then 10 more each new day. Max and Supreme also keep hearts unlimited."
         />
@@ -314,12 +355,39 @@ export function PublicPricingPage() {
   );
 }
 
-function InfoCard({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
+function InfoCard({
+  icon,
+  bg,
+  lightText = false,
+  title,
+  body,
+}: {
+  icon: ReactNode;
+  bg: string;
+  lightText?: boolean;
+  title: string;
+  body: string;
+}) {
   return (
-    <article className="rounded-[28px] bg-white p-6 shadow-md shadow-black/5">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ADFF2F]">{icon}</div>
-      <h3 className="mt-4 text-lg font-black">{title}</h3>
-      <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">{body}</p>
+    <article
+      className={`rounded-[28px] p-6 shadow-sm ${lightText ? 'text-white' : 'text-[#111111]'}`}
+      style={{ backgroundColor: bg }}
+    >
+      <div
+        className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+          lightText ? 'bg-white/20' : 'bg-white/70'
+        }`}
+      >
+        {icon}
+      </div>
+      <h3 className="mt-4 text-xl font-black">{title}</h3>
+      <p
+        className={`mt-2 text-sm font-medium leading-relaxed ${
+          lightText ? 'text-white/85' : 'text-[#111111]/80'
+        }`}
+      >
+        {body}
+      </p>
     </article>
   );
 }

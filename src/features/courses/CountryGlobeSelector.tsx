@@ -154,11 +154,11 @@ export function CountryGlobeSelector({
         }
       }
 
-      // Soft #ADFF2F + white ambient sphere glow (like reference)
+      // Soft mint + warm cream ambient sphere glow
       const glow = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius * 1.35);
-      glow.addColorStop(0, 'rgba(173, 255, 47, 0.28)');
-      glow.addColorStop(0.55, 'rgba(173, 255, 47, 0.10)');
-      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      glow.addColorStop(0, 'rgba(114, 216, 142, 0.28)');
+      glow.addColorStop(0.55, 'rgba(77, 115, 255, 0.08)');
+      glow.addColorStop(1, 'rgba(250, 249, 245, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.35, 0, Math.PI * 2);
@@ -214,12 +214,12 @@ export function CountryGlobeSelector({
           const ph = 20 * dpr;
           const pillY = py + flagSize * 0.72 + 4 * dpr;
 
-          ctx.fillStyle = isSelected ? '#000000' : 'rgba(255, 255, 255, 0.92)';
+          ctx.fillStyle = isSelected ? '#111111' : 'rgba(255, 255, 255, 0.94)';
           ctx.beginPath();
           ctx.roundRect(px - pw / 2, pillY, pw, ph, 10 * dpr);
           ctx.fill();
 
-          ctx.fillStyle = isSelected ? '#ADFF2F' : '#171717';
+          ctx.fillStyle = isSelected ? '#FFFFFF' : '#111111';
           ctx.fillText(label, px, pillY + ph / 2);
         }
 
@@ -270,10 +270,12 @@ export function CountryGlobeSelector({
     <div className="grid items-center gap-8 lg:grid-cols-12">
       {/* Left Side: Clean Editorial Copy + Selected Country Pill */}
       <div className="lg:col-span-5">
-        <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-black sm:text-5xl lg:text-[3.25rem]">
+        <h1 className="text-4xl font-black leading-[1.08] tracking-tight text-[#111111] sm:text-5xl lg:text-[3.25rem]">
           Explore Language &amp;
           <br />
-          <span className="bg-[#ADFF2F] px-2 text-black">Skill Courses.</span>
+          <span className="inline-block rounded-2xl bg-[#7CE59B] px-3 py-0.5 text-[#111111]">
+            Skill Courses.
+          </span>
         </h1>
 
         <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600 sm:text-base">
@@ -304,7 +306,7 @@ export function CountryGlobeSelector({
               </div>
             </div>
 
-            <span className="shrink-0 rounded-full bg-[#ADFF2F] px-4 py-2.5 text-xs font-extrabold text-black">
+            <span className="shrink-0 rounded-full bg-[#72D88E] px-4 py-2 text-xs font-extrabold text-[#111111]">
               {selectedCountry.isLocked ? 'Locked' : 'Open'}
             </span>
           </div>
@@ -327,9 +329,9 @@ export function CountryGlobeSelector({
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   isSelected
-                    ? 'bg-black text-[#ADFF2F]'
+                    ? 'bg-[#111111] text-white'
                     : isOpen
-                      ? 'border border-black/15 bg-white text-black hover:bg-[#ADFF2F]/30'
+                      ? 'border border-black/15 bg-white text-[#111111] hover:border-[#111111] hover:bg-[#F4F1E8]'
                       : 'cursor-not-allowed bg-neutral-100 text-neutral-400'
                 }`}
               >
@@ -338,7 +340,7 @@ export function CountryGlobeSelector({
                 {isOpen && country.publishedCount > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
-                      isSelected ? 'bg-[#ADFF2F] text-black' : 'bg-[#F6FDE8] text-black'
+                      isSelected ? 'bg-[#72D88E] text-[#111111]' : 'bg-[#F4F1E8] text-[#111111]'
                     }`}
                   >
                     {country.publishedCount}
