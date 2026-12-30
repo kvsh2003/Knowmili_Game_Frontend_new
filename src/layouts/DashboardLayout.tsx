@@ -68,6 +68,7 @@ import {
 } from '@/features/notifications/notificationsShared';
 import { useAuthStore } from '@/stores/auth.store';
 import { SiteActivityTracker } from '@/features/activity/SiteActivityTracker';
+import { GlobalSpotlightSearch } from '@/features/explore/GlobalSpotlightSearch';
 
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -83,6 +84,7 @@ export function DashboardLayout() {
   const [hasUserCourseKanji, setHasUserCourseKanji] = useState(false);
   const [economyModalOpen, setEconomyModalOpen] = useState(false);
   const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement | null>(null);
   const { wallet: economyWallet, countdownSeconds, applyWallet } = useEconomyWallet(user?.id);
@@ -100,6 +102,17 @@ export function DashboardLayout() {
     setNotificationsOpen(false);
     void refreshNotifications();
   }, [location.pathname, refreshNotifications]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSpotlightOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (location.pathname.endsWith('/dashboard/streak')) {
@@ -379,34 +392,6 @@ export function DashboardLayout() {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return;
-    if (q.includes('teacher') || q.includes('tutor') || q.includes('mentor')) {
-      void navigate(`/${uid}/dashboard/find-teacher`);
-    } else if (hasUserCourseVocab && (q.includes('vocab') || q.includes('word'))) {
-      void navigate(`/${uid}/dashboard/vocabulary`);
-    } else if (hasUserCourseKanji && q.includes('kanji')) {
-      void navigate(`/${uid}/dashboard/kanji`);
-    } else if (q.includes('leader') || q.includes('league') || q.includes('rank')) {
-      void navigate(`/${uid}/dashboard/leaderboards`);
-    } else if (q.includes('streak') || q.includes('calendar')) {
-      void navigate(`/${uid}/dashboard/streak`);
-    } else if (q.includes('theory') || q.includes('grammar') || q.includes('kanji')) {
-      void navigate(`/${uid}/dashboard/theory`);
-    } else if (q.includes('guide')) {
-      void navigate(`/${uid}/dashboard/guide`);
-    } else if (q.includes('shop')) {
-      void navigate(`/${uid}/dashboard/shop`);
-    } else if (q.includes('practice') || q.includes('game')) {
-      void navigate(`/${uid}/dashboard/practice`);
-    } else {
-      void navigate(`/${uid}/dashboard/courses`);
-    }
-    setSearchQuery('');
-  };
 
   const handleShellPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = (e.target as HTMLElement | null)?.closest?.(
@@ -778,20 +763,35 @@ export function DashboardLayout() {
                   })}
                 </nav>
 
-                {/* Pill Global Search */}
+                {/* Pill Global Search (opens Liquid Glass Spotlight) */}
                 <form
-                  onSubmit={handleSearchSubmit}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setSpotlightOpen(true);
+                  }}
                   className="relative hidden w-48 shrink-0 2xl:block"
                 >
                   <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
                   <input
                     type="search"
+                    readOnly
                     value={searchQuery}
+                    onClick={() => setSpotlightOpen(true)}
+                    onFocus={() => setSpotlightOpen(true)}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search courses, streaks, or theory..."
-                    className="h-9 w-full rounded-full border border-black/[0.06] bg-white pr-4 pl-9 text-xs font-medium text-[#111111] shadow-2xs placeholder:text-neutral-400 focus:border-[#111111] focus:outline-none"
+                    placeholder="Search Knowmili (⌘K)..."
+                    className="h-9 w-full cursor-pointer rounded-full border border-black/[0.06] bg-white pr-4 pl-9 text-xs font-medium text-[#111111] shadow-2xs placeholder:text-neutral-400 hover:border-black/20 focus:outline-none"
                   />
                 </form>
+                <button
+                  type="button"
+                  onClick={() => setSpotlightOpen(true)}
+                  title="Search Knowmili (⌘K)"
+                  aria-label="Search Knowmili"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#111111] shadow-2xs transition hover:bg-neutral-50 2xl:hidden"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
               </div>
 
               {/* Right Pill Actions & Live Economy Badges */}
@@ -1175,6 +1175,8 @@ export function DashboardLayout() {
         onWalletUpdated={applyWallet}
         onClose={() => setStreakModalOpen(false)}
       />
+
+      <GlobalSpotlightSearch open={spotlightOpen} onClose={() => setSpotlightOpen(false)} />
     </div>
   );
 }

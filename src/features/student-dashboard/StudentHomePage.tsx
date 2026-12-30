@@ -51,12 +51,7 @@ function courseHref(path: string, userId?: string) {
   return `/${userId}${normalized}`;
 }
 
-const COURSE_THUMBNAILS = [
-  courseJlptN5,
-  courseSswCare,
-  courseListening,
-  courseKanji,
-] as const;
+const COURSE_THUMBNAILS = [courseJlptN5, courseSswCare, courseListening, courseKanji] as const;
 
 const CARD_PASTELS = ['#FEF08A', '#FED7AA', '#BAE6FD', '#BBF7D0'] as const;
 
@@ -174,15 +169,8 @@ function CircularExploreBadge() {
             d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
           />
         </defs>
-        <text
-          fill="#111111"
-          fontSize="10.2"
-          fontWeight="700"
-          letterSpacing="2.4"
-        >
-          <textPath href="#knowmiliCircleTextPath">
-            EXPLORE MORE COURSES • START NOW •
-          </textPath>
+        <text fill="#111111" fontSize="10.2" fontWeight="700" letterSpacing="2.4">
+          <textPath href="#knowmiliCircleTextPath">EXPLORE MORE COURSES • START NOW •</textPath>
         </text>
       </svg>
       <span className="absolute flex h-11 w-11 items-center justify-center rounded-full border border-[#111111]/20 bg-white text-[#111111] shadow-xs transition group-hover:bg-[#111111] group-hover:text-white">
@@ -243,8 +231,7 @@ export function StudentHomePage() {
     ...allCatalogCategories,
   ].filter((card, index, list) => list.findIndex((item) => item.id === card.id) === index);
 
-  const currentGoal =
-    GOAL_FEATURES.find((item) => item.id === activeGoalId) ?? GOAL_FEATURES[0];
+  const currentGoal = GOAL_FEATURES.find((item) => item.id === activeGoalId) ?? GOAL_FEATURES[0];
 
   const scrollToCourses = () => {
     document.getElementById('courses-showcase')?.scrollIntoView({ behavior: 'smooth' });
@@ -463,9 +450,7 @@ export function StudentHomePage() {
                   01
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-neutral-500">
-                    JLPT • Mock Exams
-                  </p>
+                  <p className="text-[11px] font-semibold text-neutral-500">JLPT • Mock Exams</p>
                   <p className="mt-0.5 text-sm font-extrabold leading-snug text-[#111111]">
                     Always stay sharp
                     <br />

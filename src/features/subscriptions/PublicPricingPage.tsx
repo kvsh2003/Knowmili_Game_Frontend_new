@@ -1,9 +1,11 @@
 import { type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Diamond, Heart } from 'lucide-react';
+import { Check, Diamond, Globe2, Heart, ShieldCheck, Zap } from 'lucide-react';
 import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
+import pricingGlobalHero from '@/assets/banners/pricing-global-hero.jpg';
+import pricingGlobalAccent from '@/assets/banners/pricing-global-accent.jpg';
 import {
   useEconomyWallet,
   type SubscriptionPlanId,
@@ -170,22 +172,92 @@ export function PublicPricingPage() {
   return (
     <div className="bg-[#FAF9F5] pb-16 text-[#111111]">
       <section className="w-full px-3 pt-4 sm:px-5 sm:pt-6">
-        <div className="relative overflow-hidden rounded-[36px] border border-black/6 bg-[#F4F1E8] px-6 py-12 sm:px-10 sm:py-16">
-          <div className="relative mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#111111] shadow-xs">
+        <div className="relative overflow-hidden rounded-[36px] bg-[#111111] px-6 py-12 shadow-lg sm:px-10 sm:py-16">
+          {/* Generated Global Learning Studio Background */}
+          <img
+            src={pricingGlobalHero}
+            alt="Global learners studying across countries on Knowmili"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FAF9F5]/90 via-[#FAF9F5]/82 to-[#FAF9F5]/92"
+          />
+
+          <div className="relative z-10 mx-auto max-w-4xl text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/95 px-4 py-1.5 text-xs font-extrabold text-[#111111] shadow-xs backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-[#4D73FF]" />
-              Four plans • Diamonds included
+              Global Learning Plans • Four tiers • Diamonds included
             </span>
             <h1 className="mt-5 text-4xl font-black leading-[1.06] tracking-tight text-[#111111] sm:text-6xl">
               Learn More{' '}
-              <span className="inline-block rounded-2xl bg-[#7CE59B] px-3.5 py-0.5 text-[#111111]">
+              <span className="inline-block rounded-2xl bg-[#7CE59B] px-3.5 py-0.5 text-[#111111] shadow-xs">
                 For Less
               </span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-sm font-medium leading-relaxed text-neutral-600 sm:text-base">
-              New students start on Knowmili Free with 100 Diamonds and 20 questions that cost
-              nothing. After that, each lesson question uses the Diamond price of your plan.
+            <p className="mx-auto mt-4 max-w-2xl text-sm font-semibold leading-relaxed text-neutral-700 sm:text-base">
+              New students worldwide start on Knowmili Free with 100 Diamonds and 20 questions that
+              cost nothing. Unlock international language tracks, national exam syllabi, and daily
+              Diamond drops across every country on Knowmili.
             </p>
+
+            {/* Rich Global Trust & Perks Strip */}
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+              {[
+                { Icon: Globe2, label: 'Global Exam & Language Tracks' },
+                { Icon: Diamond, label: '100 Welcome Diamonds Free' },
+                { Icon: Zap, label: 'Daily Diamond Drops' },
+                { Icon: ShieldCheck, label: 'Switch or Cancel Anytime' },
+              ].map((perk) => (
+                <span
+                  key={perk.label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1.5 text-xs font-extrabold text-[#111111] shadow-2xs backdrop-blur-sm"
+                >
+                  <perk.Icon className="h-3.5 w-3.5 text-violet-600" />
+                  <span>{perk.label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Global Value Visual Showcase Banner */}
+      <section className="mt-5 w-full px-3 sm:px-5">
+        <div className="grid items-center gap-6 overflow-hidden rounded-[32px] border border-black/[0.07] bg-white p-5 shadow-sm lg:grid-cols-12 lg:p-6">
+          <div className="overflow-hidden rounded-[24px] lg:col-span-5">
+            <img
+              src={pricingGlobalAccent}
+              alt="Global study desk with progress analytics and Knowmili Diamonds"
+              className="h-52 w-full object-cover sm:h-60"
+            />
+          </div>
+          <div className="space-y-3 lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-[11px] font-extrabold text-violet-700">
+              ONE GLOBAL WALLET • EVERY SUBJECT
+            </span>
+            <h2 className="text-2xl font-black tracking-tight text-[#111111] sm:text-3xl">
+              One subscription works across every country &amp; exam track
+            </h2>
+            <p className="text-sm leading-relaxed text-neutral-600">
+              Whether you are preparing for language proficiency tests, international migration
+              exams, university admissions, or career certifications, your Diamonds and unlimited
+              hearts travel seamlessly across every published course on Knowmili.
+            </p>
+            <div className="grid grid-cols-3 gap-3 pt-1">
+              <div className="rounded-2xl bg-[#F8F8FA] p-3">
+                <p className="text-lg font-black text-[#111111]">0 Fees</p>
+                <p className="text-[11px] font-semibold text-neutral-500">To start Free tier</p>
+              </div>
+              <div className="rounded-2xl bg-[#F8F8FA] p-3">
+                <p className="text-lg font-black text-[#111111]">24/7</p>
+                <p className="text-[11px] font-semibold text-neutral-500">Global exam access</p>
+              </div>
+              <div className="rounded-2xl bg-[#F8F8FA] p-3">
+                <p className="text-lg font-black text-[#111111]">Multi-Country</p>
+                <p className="text-[11px] font-semibold text-neutral-500">Verified syllabi</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>

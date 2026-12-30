@@ -19,7 +19,7 @@ import { useEconomyWallet, type UserEconomyWallet } from '@/features/economy/eco
 import { useAuthStore } from '@/stores/auth.store';
 import { SiteActivityTracker } from '@/features/activity/SiteActivityTracker';
 import { ExploreMegaMenu, ExploreMobileMenu } from '@/features/explore/ExploreMegaMenu';
-import { NavbarSearch } from '@/features/explore/NavbarSearch';
+import { GlobalSpotlightSearch } from '@/features/explore/GlobalSpotlightSearch';
 import knowmiliNavLogo from '@/assets/knowmili-nav-logo.png';
 
 function EconomyPills({ userId, wallet }: { userId: string; wallet: UserEconomyWallet }) {
@@ -67,15 +67,17 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [mobileExploreOpen, setMobileExploreOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSpotlightOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const initials = (user?.displayName ?? 'U')
@@ -114,7 +116,11 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
 
             {/* Center: Floating Dark Pill Navigation Dock (Image 2 Style) */}
             <nav className="hidden items-center gap-1 rounded-full bg-[#111111]/95 px-2 py-1.5 shadow-[0_10px_28px_rgba(17,17,17,0.16)] backdrop-blur-md lg:flex">
-              <div className="relative">
+              <div
+                className="relative"
+                onMouseEnter={() => setExploreOpen(true)}
+                onMouseLeave={() => setExploreOpen(false)}
+              >
                 <button
                   type="button"
                   onClick={() => setExploreOpen((open) => !open)}
@@ -137,11 +143,11 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
               </Link>
               <button
                 type="button"
-                onClick={() => setDesktopSearchOpen((v) => !v)}
+                onClick={() => setSpotlightOpen(true)}
                 aria-label="Search courses"
-                title="Search courses"
+                title="Search Knowmili (⌘K)"
                 className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
-                  desktopSearchOpen
+                  spotlightOpen
                     ? 'bg-white text-[#111111]'
                     : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
@@ -257,7 +263,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
               <button
                 type="button"
                 onClick={() => {
-                  setMobileSearchOpen((v) => !v);
+                  setSpotlightOpen(true);
                   setMobileDrawerOpen(false);
                 }}
                 aria-label="Toggle search"
@@ -269,7 +275,6 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
                 type="button"
                 onClick={() => {
                   setMobileDrawerOpen((v) => !v);
-                  setMobileSearchOpen(false);
                   setMobileExploreOpen(false);
                 }}
                 aria-label="Toggle navigation menu"
@@ -283,22 +288,6 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
           {user && (
             <div className="flex items-center justify-end gap-1 border-t border-black/8 bg-[#FAFAFA] px-4 py-1.5 sm:hidden">
               <EconomyPills userId={user.id} wallet={wallet} />
-            </div>
-          )}
-
-          {/* Collapsible Desktop Search Bar */}
-          {desktopSearchOpen && (
-            <div className="hidden border-t border-black/[0.06] bg-white/95 px-6 py-3 backdrop-blur-md lg:block">
-              <div className="mx-auto max-w-xl">
-                <NavbarSearch />
-              </div>
-            </div>
-          )}
-
-          {/* Collapsible Mobile Search Bar */}
-          {mobileSearchOpen && (
-            <div className="border-t border-black/8 bg-white px-4 py-2.5 lg:hidden">
-              <NavbarSearch />
             </div>
           )}
 
@@ -368,6 +357,8 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <main className="flex-1">{children ?? <Outlet />}</main>
+
+      <GlobalSpotlightSearch open={spotlightOpen} onClose={() => setSpotlightOpen(false)} />
     </div>
   );
 }

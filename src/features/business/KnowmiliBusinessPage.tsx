@@ -15,6 +15,8 @@ import {
 import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { useAuthStore } from '@/stores/auth.store';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
+import businessGlobalHero from '@/assets/banners/business-global-hero.jpg';
+import businessSyllabusGlobal from '@/assets/banners/business-syllabus-global.jpg';
 import {
   LecturerCard,
   LecturerDetailModal,
@@ -79,54 +81,94 @@ export function KnowmiliBusinessPage() {
   return (
     <div className="bg-[#FAF9F5] pb-16 text-[#111111]">
       <section className="w-full px-3 pt-5 sm:px-5 sm:pt-6">
-        <div className="overflow-hidden rounded-[36px] border border-black/6 bg-[#F4F1E8] px-6 py-10 text-[#111111] shadow-sm sm:px-10 sm:py-14">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
+        <div className="relative overflow-hidden rounded-[36px] bg-[#111111] px-6 py-10 text-[#111111] shadow-lg sm:px-10 sm:py-14">
+          {/* Generated Global Educator Studio Background */}
+          <img
+            src={businessGlobalHero}
+            alt="Global educator lecturing international students on Knowmili"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FAF9F5]/95 via-[#FAF9F5]/86 to-[#FAF9F5]/55"
+          />
+
+          <div className="relative z-10 grid items-center gap-10 lg:grid-cols-2">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.16em] text-[#111111] shadow-xs">
+              <p className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/95 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.16em] text-[#111111] shadow-xs">
                 <Sparkles className="h-3.5 w-3.5 text-[#4D73FF]" />
-                KNOWMILI BUSINESS
+                TEACH ON KNOWMILI • GLOBAL NETWORK
               </p>
               <h1 className="mt-5 max-w-xl text-4xl font-black leading-[1.06] tracking-tight sm:text-6xl">
                 Teach the world.{' '}
-                <span className="inline-block rounded-2xl bg-[#7CE59B] px-3 py-0.5 text-[#111111]">
+                <span className="inline-block rounded-2xl bg-[#7CE59B] px-3 py-0.5 text-[#111111] shadow-xs">
                   Shape the exam.
                 </span>
               </h1>
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-neutral-600 sm:text-base">
-                Join Knowmili as a teacher and lecture students worldwide. Or join as a qualified
-                syllabus maker, place your country’s exam on Knowmili, and earn when students study
-                it.
+              <p className="mt-4 max-w-lg text-sm font-semibold leading-relaxed text-neutral-700 sm:text-base">
+                Join Knowmili as an educator from any country and lecture students worldwide. Or
+                join as a qualified syllabus maker, place your country’s official exam path on
+                Knowmili, and earn every time learners study it.
               </p>
+
+              {/* Global Educator Highlights */}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {[
+                  '🌍 Teach Across Borders',
+                  '💳 Direct Global Payouts',
+                  '📚 Any Country Syllabus',
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-extrabold text-[#111111] shadow-2xs"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/register?as=teacher"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#111111] px-6 text-sm font-extrabold text-white transition hover:bg-neutral-800"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#111111] px-6 text-sm font-extrabold text-white shadow-md transition hover:bg-neutral-800"
                 >
                   <span>Join as a teacher</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#syllabus"
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-black/15 bg-white px-6 text-sm font-extrabold text-[#111111] transition hover:border-[#111111]"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-black/15 bg-white/95 px-6 text-sm font-extrabold text-[#111111] shadow-xs transition hover:border-[#111111]"
                 >
                   Build a syllabus
                 </a>
               </div>
             </div>
+
             <div className="grid gap-3.5">
-              <div className="rounded-[28px] bg-[#4D73FF] p-6 text-white shadow-sm">
-                <GraduationCap className="h-6 w-6 text-white" />
+              <div className="rounded-[28px] border border-white/25 bg-[#4D73FF]/95 p-6 text-white shadow-xl backdrop-blur-md">
+                <div className="flex items-center justify-between">
+                  <GraduationCap className="h-6 w-6 text-white" />
+                  <span className="rounded-full bg-white/20 px-3 py-0.5 text-[10px] font-extrabold tracking-wider uppercase">
+                    Live &amp; 1-on-1
+                  </span>
+                </div>
                 <p className="mt-4 text-xl font-black">Worldwide lectures</p>
-                <p className="mt-1 text-sm font-medium text-white/85">
-                  A teacher in one country can reach a student in another, on the same Knowmili
-                  course.
+                <p className="mt-1 text-sm font-medium text-white/90">
+                  A teacher in Europe, Asia, Africa, or the Americas can coach students anywhere in
+                  the world inside one interactive Knowmili classroom.
                 </p>
               </div>
-              <div className="rounded-[28px] bg-[#FDE047] p-6 text-[#111111] shadow-sm">
-                <PenLine className="h-6 w-6 text-[#111111]" />
+              <div className="rounded-[28px] border border-black/10 bg-[#FDE047]/95 p-6 text-[#111111] shadow-xl backdrop-blur-md">
+                <div className="flex items-center justify-between">
+                  <PenLine className="h-6 w-6 text-[#111111]" />
+                  <span className="rounded-full bg-[#111111]/10 px-3 py-0.5 text-[10px] font-extrabold tracking-wider uppercase">
+                    Creator Revenue
+                  </span>
+                </div>
                 <p className="mt-4 text-xl font-black">Country exam syllabi</p>
-                <p className="mt-1 text-sm font-medium text-[#111111]/80">
-                  Qualified makers add the real exam path for their country, then earn from it.
+                <p className="mt-1 text-sm font-medium text-[#111111]/85">
+                  Qualified examiners and educators add real national, university, and language exam
+                  paths for their country — and earn recurring revenue as students study.
                 </p>
               </div>
             </div>
@@ -264,16 +306,28 @@ export function KnowmiliBusinessPage() {
 
       <section id="syllabus" className="mt-12 w-full px-3 sm:px-5">
         <div className="rounded-[36px] border border-black/8 bg-white p-6 shadow-sm sm:p-10">
-          <span className="inline-block rounded-full bg-[#FDE047] px-3 py-1 text-[11px] font-extrabold tracking-[0.16em] text-[#111111]">
-            FOR SYLLABUS MAKERS
-          </span>
-          <h2 className="mt-3 max-w-2xl text-3xl font-black text-[#111111] sm:text-4xl">
-            Put your country’s exam on Knowmili and earn
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600">
-            If you are qualified to write or teach an exam syllabus, you can join from your country,
-            add that syllabus to Knowmili, and earn when students prepare with it.
-          </p>
+          <div className="grid items-center gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <span className="inline-block rounded-full bg-[#FDE047] px-3 py-1 text-[11px] font-extrabold tracking-[0.16em] text-[#111111]">
+                FOR SYLLABUS MAKERS
+              </span>
+              <h2 className="mt-3 max-w-2xl text-3xl font-black text-[#111111] sm:text-4xl">
+                Put your country’s exam on Knowmili and earn
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600">
+                If you are qualified to write or teach an exam syllabus — from national school
+                boards and university entrance tests to international language and career exams —
+                add that syllabus to Knowmili and earn when students prepare with it worldwide.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-[26px] border border-black/[0.06] shadow-sm lg:col-span-5">
+              <img
+                src={businessSyllabusGlobal}
+                alt="International curriculum designers building global exam syllabi"
+                className="h-56 w-full object-cover"
+              />
+            </div>
+          </div>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {makerSteps.map((item) => (
               <article key={item.step} className="rounded-[24px] bg-[#F4F1E8] p-5">
