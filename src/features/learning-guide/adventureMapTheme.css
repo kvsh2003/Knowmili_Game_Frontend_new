@@ -1,0 +1,313 @@
+/* ==========================================================================
+   Knowmili Adventure World Map — Candy Crush / Storybook Animated Theme
+   Pure 60fps CSS animations for clouds, sakura petals, spinning waterwheel,
+   rippling lagoon, 3D glossy stepping-stone pads, draggable avatar pin,
+   cursor sparkle particles, and mouse-tracking parallax layers.
+   ========================================================================== */
+
+.adv-map-viewport {
+  --map-px: 0px;
+  --map-py: 0px;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Smooth mouse-tracking parallax layers */
+.adv-parallax-slow {
+  transform: translate3d(calc(var(--map-px) * 0.4), calc(var(--map-py) * 0.35), 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.adv-parallax-mid {
+  transform: translate3d(calc(var(--map-px) * 0.85), calc(var(--map-py) * 0.65), 0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.adv-parallax-near {
+  transform: translate3d(calc(var(--map-px) * 1.35), calc(var(--map-py) * 1.05), 0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Drifting storybook clouds */
+@keyframes advCloudFloat {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(28px) translateY(-5px);
+  }
+}
+
+@keyframes advCloudFloatReverse {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(-24px) translateY(4px);
+  }
+}
+
+.adv-cloud-a {
+  animation: advCloudFloat 14s ease-in-out infinite;
+}
+
+.adv-cloud-b {
+  animation: advCloudFloatReverse 18s ease-in-out infinite;
+}
+
+/* Falling cherry blossom petals */
+@keyframes advPetalFall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(80px, 520px, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+.adv-petal {
+  animation: advPetalFall var(--petal-dur, 11s) linear var(--petal-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Spinning wooden waterwheel (inspired by Image 2 mill) */
+@keyframes advSpinWheel {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.adv-waterwheel {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: advSpinWheel 14s linear infinite;
+}
+
+/* Gentle swaying lanterns & checkered flags */
+@keyframes advSway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.adv-sway {
+  transform-origin: top center;
+  transform-box: fill-box;
+  animation: advSway 3.6s ease-in-out infinite;
+}
+
+/* Shimmering water ripples & bobbing island props */
+@keyframes advBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.adv-bob {
+  animation: advBob 3.4s ease-in-out infinite;
+}
+
+.adv-bob-slow {
+  animation: advBob 5.2s ease-in-out infinite;
+}
+
+/* Animated candy-striped road energy flow */
+@keyframes advRoadFlow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.adv-road-flow {
+  animation: advRoadFlow 1.6s linear infinite;
+}
+
+/* 3D Glossy Stepping-Stone Game Pad (Exact Image 2 candy button bevel) */
+.adv-pad-3d {
+  position: relative;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease;
+  box-shadow:
+    0 8px 0 var(--pad-lip, #be185d),
+    0 14px 24px rgba(17, 24, 39, 0.24),
+    inset 0 4px 6px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.16);
+}
+
+.adv-pad-3d::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 16%;
+  right: 16%;
+  height: 36%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.adv-pad-3d:not(:disabled):hover {
+  transform: translateY(-4px) scale(1.06);
+  filter: brightness(1.05);
+  box-shadow:
+    0 11px 0 var(--pad-lip, #be185d),
+    0 20px 30px rgba(17, 24, 39, 0.28),
+    inset 0 4px 7px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.16);
+}
+
+.adv-pad-3d:not(:disabled):active {
+  transform: translateY(5px) scale(0.98);
+  box-shadow:
+    0 3px 0 var(--pad-lip, #be185d),
+    0 6px 12px rgba(17, 24, 39, 0.22),
+    inset 0 3px 5px rgba(255, 255, 255, 0.45);
+}
+
+/* Active target drop halo when dragging the player avatar token */
+@keyframes advDropBeacon {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.35;
+  }
+}
+
+.adv-drop-beacon {
+  animation: advDropBeacon 1.15s ease-in-out infinite;
+}
+
+/* Active node pulsing aura */
+@keyframes advActivePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+}
+
+.adv-active-pulse {
+  animation: advActivePulse 2s ease-out infinite;
+}
+
+/* Draggable player avatar marker */
+@keyframes advAvatarHover {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+.adv-avatar-float {
+  animation: advAvatarHover 2.4s ease-in-out infinite;
+  cursor: grab;
+  touch-action: none;
+}
+
+.adv-avatar-float:active {
+  cursor: grabbing;
+}
+
+/* Painted storybook ribbon banner (like "Bubblegum Hill" in Image 2) */
+.adv-ribbon-banner {
+  position: relative;
+  box-shadow:
+    0 6px 0 rgba(15, 23, 42, 0.18),
+    0 12px 24px rgba(15, 23, 42, 0.16),
+    inset 0 2px 3px rgba(255, 255, 255, 0.42);
+}
+
+/* Twinkling completion stars */
+@keyframes advStarTwinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.16) rotate(8deg);
+  }
+}
+
+.adv-star-twinkle {
+  animation: advStarTwinkle 2.6s ease-in-out infinite;
+}
+
+/* Mouse sparkle trail particle */
+@keyframes advSparklePop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+    opacity: 0.95;
+  }
+  60% {
+    transform: translate(-50%, -75%) scale(1.15) rotate(90deg);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -115%) scale(0.1) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.adv-mouse-sparkle {
+  position: absolute;
+  pointer-events: none;
+  animation: advSparklePop 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adv-cloud-a,
+  .adv-cloud-b,
+  .adv-petal,
+  .adv-waterwheel,
+  .adv-sway,
+  .adv-bob,
+  .adv-bob-slow,
+  .adv-road-flow,
+  .adv-drop-beacon,
+  .adv-active-pulse,
+  .adv-avatar-float,
+  .adv-star-twinkle {
+    animation: none !important;
+  }
+}

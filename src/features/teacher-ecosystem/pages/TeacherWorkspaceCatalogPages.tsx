@@ -110,7 +110,7 @@ export function TeacherHireRequestsPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : requests.length === 0 ? (
         <EmptyStateCard
           title="No hire requests matching this filter"
@@ -121,7 +121,7 @@ export function TeacherHireRequestsPage() {
           {requests.map((req) => (
             <div
               key={req.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -390,7 +390,7 @@ export function TeacherCoursesPage() {
       )}
 
       {coursesLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : coursesFailed || !catalogQuery.data ? (
         <div className="rounded-3xl border border-rose-200 bg-rose-50 p-5 text-sm dark:border-rose-900 dark:bg-rose-950/40">
           <p className="font-extrabold text-rose-800 dark:text-rose-200">System courses could not load.</p>
@@ -442,7 +442,7 @@ export function TeacherCoursesPage() {
         />
       )}
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-sm font-extrabold">Request a missing subject</h2>
         <p className="mt-1 text-xs text-slate-500">
           Add the subject you want and your qualifications. If you are qualified, you can also ask

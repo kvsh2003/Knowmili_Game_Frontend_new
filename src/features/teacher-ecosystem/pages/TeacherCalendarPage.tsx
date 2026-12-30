@@ -110,13 +110,13 @@ const HOUR_HEIGHT = 48;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 const CALENDAR_META: Record<TeacherCalendarId, { label: string; color: string }> = {
-  private: { label: 'Private classes', color: '#1A73E8' },
-  group: { label: 'Group classes', color: '#0B8043' },
-  assignments: { label: 'Assignment deadlines', color: '#F09300' },
-  exams: { label: 'Scheduled exams', color: '#8E24AA' },
-  targets: { label: 'Target exam dates', color: '#D50000' },
-  milestones: { label: 'Plan milestones', color: '#039BE5' },
-  availability: { label: 'Availability', color: '#16A34A' },
+  private: { label: 'Private classes', color: '#4D73FF' },
+  group: { label: 'Group classes', color: '#16A34A' },
+  assignments: { label: 'Assignment deadlines', color: '#F59E0B' },
+  exams: { label: 'Scheduled exams', color: '#7C3AED' },
+  targets: { label: 'Target exam dates', color: '#EC4899' },
+  milestones: { label: 'Plan milestones', color: '#0EA5E9' },
+  availability: { label: 'Availability', color: '#10B981' },
 };
 
 const ALL_CALENDARS = Object.keys(CALENDAR_META) as TeacherCalendarId[];
@@ -376,7 +376,9 @@ export function TeacherCalendarPage() {
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [miniMonth, setMiniMonth] = useState(() => new Date().getMonth());
   const [miniYear, setMiniYear] = useState(() => new Date().getFullYear());
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [visible, setVisible] = useState<Record<TeacherCalendarId, boolean>>({
@@ -1086,127 +1088,182 @@ export function TeacherCalendarPage() {
   );
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-white text-[#3C4043]">
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b border-[#DADCE0] px-3">
-        <button
-          type="button"
-          onClick={() => setSidebarOpen((open) => !open)}
-          className="rounded-full p-2 hover:bg-[#F1F3F4]"
-          aria-label="Toggle calendar sidebar"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        <div className="mr-2 flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1A73E8] text-white">
-            <CalendarDays className="h-5 w-5" />
-          </span>
-          <span className="hidden text-[22px] font-normal text-[#3C4043] sm:inline">Calendar</span>
-        </div>
-
-        {/* Mobile / Collapsed Sidebar Create Dropdown Trigger */}
-        <div ref={headerCreateRef} className={`relative ${sidebarOpen ? 'md:hidden' : 'block'}`}>
+    <div className="flex h-full min-h-0 min-w-0 w-full flex-col overflow-x-hidden bg-[#F1F2F6] text-[#111111]">
+      {/* Brand-New Tactile Mobile-First Calendar Header */}
+      <header className="shrink-0 border-b border-black/[0.06] bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setCreateMenuAnchor((prev) => (prev === 'header' ? null : 'header'))}
-            aria-haspopup="menu"
-            aria-expanded={createMenuAnchor === 'header'}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] bg-white px-3 py-1.5 text-sm font-semibold shadow-2xs hover:bg-[#F8F9FA]"
+            onClick={() => setSidebarOpen((open) => !open)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F2F6] text-[#111111] transition hover:bg-black/10"
+            aria-label="Toggle calendar sidebar"
           >
-            <Plus className="h-4 w-4 text-[#1A73E8]" />
-            <span>Create</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+            <Menu className="h-4 w-4" />
           </button>
-          {createMenuAnchor === 'header' && renderCreateMenuItems()}
-        </div>
 
-        <button
-          type="button"
-          onClick={goToday}
-          className="rounded-md border border-[#DADCE0] px-4 py-1.5 text-sm font-medium hover:bg-[#F1F3F4]"
-        >
-          Today
-        </button>
-        <button
-          type="button"
-          onClick={() => shift(-1)}
-          className="rounded-full p-2 hover:bg-[#F1F3F4]"
-          aria-label="Previous"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => shift(1)}
-          className="rounded-full p-2 hover:bg-[#F1F3F4]"
-          aria-label="Next"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-        <h1 className="min-w-0 truncate text-xl font-normal text-[#3C4043]">{titleText}</h1>
-        <div className="ml-auto flex items-center gap-1">
-          {searchOpen ? (
-            <label className="flex items-center gap-2 rounded-full bg-[#F1F3F4] px-3 py-1.5">
-              <Search className="h-4 w-4" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search classes or availability"
-                className="w-36 bg-transparent text-sm outline-none sm:w-52"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  setSearchOpen(false);
-                }}
-                aria-label="Close search"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </label>
-          ) : (
+          <div className="mr-1 hidden items-center gap-2 sm:flex">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#111111] text-white shadow-xs">
+              <CalendarDays className="h-4 w-4" />
+            </span>
+            <span className="text-base font-black tracking-tight text-[#111111]">Calendar</span>
+          </div>
+
+          {/* Mobile / Collapsed Sidebar Create Dropdown Trigger */}
+          <div ref={headerCreateRef} className={`relative ${sidebarOpen ? 'md:hidden' : 'block'}`}>
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
-              className="rounded-full p-2 hover:bg-[#F1F3F4]"
-              aria-label="Search"
+              onClick={() => setCreateMenuAnchor((prev) => (prev === 'header' ? null : 'header'))}
+              aria-haspopup="menu"
+              aria-expanded={createMenuAnchor === 'header'}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#111111] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-neutral-800"
             >
-              <Search className="h-5 w-5" />
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-80" />
             </button>
-          )}
+            {createMenuAnchor === 'header' && renderCreateMenuItems()}
+          </div>
+
           <button
             type="button"
-            onClick={() =>
-              void ecoDownloadFile(
-                '/teacher-ecosystem/teacher/calendar/export.ics',
-                'knowmili-teacher-schedule.ics',
-              )
-            }
-            className="rounded-full p-2 hover:bg-[#F1F3F4]"
-            aria-label="Export calendar"
-            title="Export .ICS"
+            onClick={goToday}
+            className="h-9 rounded-full border border-black/10 bg-white px-3.5 text-xs font-bold text-[#111111] transition hover:bg-[#F1F2F6]"
           >
-            <Download className="h-5 w-5" />
+            Today
           </button>
-          <label className="relative">
-            <select
-              value={view}
-              onChange={(event) => setView(event.target.value as CalendarView)}
-              className="appearance-none rounded-md border border-[#DADCE0] bg-white py-1.5 pr-8 pl-3 text-sm font-medium hover:bg-[#F1F3F4]"
+
+          <div className="flex items-center gap-0.5 rounded-full bg-[#F1F2F6] p-0.5">
+            <button
+              type="button"
+              onClick={() => shift(-1)}
+              className="rounded-full p-1.5 text-[#111111] transition hover:bg-white hover:shadow-2xs"
+              aria-label="Previous"
             >
-              <option value="day">Day</option>
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="schedule">Schedule</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-2 right-2 h-4 w-4" />
-          </label>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => shift(1)}
+              className="rounded-full p-1.5 text-[#111111] transition hover:bg-white hover:shadow-2xs"
+              aria-label="Next"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <h1 className="min-w-0 truncate text-sm font-black tracking-tight text-[#111111] sm:text-lg">
+            {titleText}
+          </h1>
+
+          <div className="ml-auto flex items-center gap-1.5">
+            {searchOpen ? (
+              <label className="flex h-9 items-center gap-2 rounded-full border border-black/10 bg-[#F8F8FA] px-3">
+                <Search className="h-3.5 w-3.5 text-neutral-500" />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search classes..."
+                  className="w-28 bg-transparent text-xs font-medium outline-none sm:w-44"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setSearchOpen(false);
+                  }}
+                  aria-label="Close search"
+                >
+                  <X className="h-3.5 w-3.5 text-neutral-500" />
+                </button>
+              </label>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F2F6] text-[#111111] transition hover:bg-black/10"
+                aria-label="Search"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                void ecoDownloadFile(
+                  '/teacher-ecosystem/teacher/calendar/export.ics',
+                  'knowmili-teacher-schedule.ics',
+                )
+              }
+              className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#F1F2F6] text-[#111111] transition hover:bg-black/10 sm:flex"
+              aria-label="Export calendar"
+              title="Export .ICS"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+
+            {/* Desktop Segmented Pill View Switcher */}
+            <div className="hidden items-center gap-0.5 rounded-full bg-[#F1F2F6] p-1 lg:flex">
+              {(['day', 'week', 'month', 'schedule'] as CalendarView[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setView(v)}
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold capitalize transition ${
+                    view === v
+                      ? 'bg-[#111111] text-white shadow-xs'
+                      : 'text-neutral-600 hover:text-[#111111]'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Touch-Friendly Segmented View Bar */}
+        <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-full bg-[#F1F2F6] p-1 lg:hidden">
+          {(['day', 'week', 'month', 'schedule'] as CalendarView[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className={`rounded-full py-1.5 text-[11px] font-bold capitalize transition ${
+                view === v
+                  ? 'bg-[#111111] text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-[#111111]'
+              }`}
+            >
+              {v}
+            </button>
+          ))}
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 bg-white">
+        {/* Mobile Backdrop for Calendar Drawer */}
         {sidebarOpen && (
-          <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-[#DADCE0] px-3 py-3 md:flex">
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-black/35 backdrop-blur-xs md:hidden"
+          />
+        )}
+
+        {sidebarOpen && (
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-[280px] shrink-0 flex-col overflow-y-auto border-r border-black/[0.06] bg-[#F8F8FA] p-4 shadow-2xl md:static md:inset-auto md:z-auto md:w-[276px] md:p-3.5 md:shadow-none">
+            <div className="mb-3 flex items-center justify-between md:hidden">
+              <span className="text-sm font-black text-[#111111]">Calendar Filters</span>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="rounded-full bg-white p-1.5 text-neutral-500 shadow-2xs"
+                aria-label="Close sidebar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
             {/* Primary Create Dropdown Button */}
             <div ref={sidebarCreateRef} className="relative mb-4">
               <button
@@ -1216,12 +1273,14 @@ export function TeacherCalendarPage() {
                 }
                 aria-haspopup="menu"
                 aria-expanded={createMenuAnchor === 'sidebar'}
-                className="inline-flex w-fit items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm font-medium shadow-[0_1px_3px_rgba(60,64,67,0.3)] transition hover:bg-[#F8F9FA]"
+                className="inline-flex w-full items-center justify-between rounded-full bg-[#111111] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800"
               >
-                <Plus className="h-6 w-6 text-[#1A73E8]" />
-                <span>Create</span>
+                <span className="inline-flex items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  <span>Create Event</span>
+                </span>
                 <ChevronDown
-                  className={`h-4 w-4 text-slate-500 transition-transform ${
+                  className={`h-4 w-4 opacity-80 transition-transform ${
                     createMenuAnchor === 'sidebar' ? 'rotate-180' : ''
                   }`}
                 />
@@ -1292,29 +1351,29 @@ export function TeacherCalendarPage() {
               </div>
             </div>
 
-            <div className="mt-5 rounded-2xl bg-[#F8F9FA] p-3">
-              <p className="flex items-center gap-1.5 text-sm font-medium">
-                <Video className="h-4 w-4 text-[#1A73E8]" />
+            <div className="mt-5 rounded-[22px] bg-white p-4 shadow-2xs ring-1 ring-black/[0.05]">
+              <p className="flex items-center gap-2 text-xs font-extrabold text-[#111111]">
+                <Video className="h-4 w-4 text-[#4D73FF]" />
                 {upcomingClasses} upcoming class{upcomingClasses === 1 ? '' : 'es'}
               </p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+              <p className="mt-1.5 flex items-center gap-2 text-xs font-bold text-emerald-700">
                 <CalendarCheck2 className="h-3.5 w-3.5" />
                 {savedSchedules.length} active availability schedule
                 {savedSchedules.length === 1 ? '' : 's'}
               </p>
-              <p className="mt-1 text-xs text-[#5F6368]">
-                Times shown in{' '}
+              <p className="mt-2 text-[11px] font-medium text-neutral-500">
+                Timezone:{' '}
                 {savedSchedules[0]?.timezone || data?.availability?.timezone || timezoneLabel()}
               </p>
-              <p className="mt-2 text-xs text-[#5F6368]">
-                Drag a live class onto another day to reschedule it, or click any green slot to book
-                or edit availability.
+              <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
+                Drag a live class onto another day to reschedule, or click any green slot to edit
+                availability.
               </p>
             </div>
           </aside>
         )}
 
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className="flex min-w-0 flex-1 flex-col overflow-x-auto">
           {view === 'week' || view === 'day' ? (
             <TimeGrid
               days={view === 'day' ? [cursor] : weekDays}
@@ -1594,36 +1653,36 @@ function MiniMonth({
   onSelect: (date: Date) => void;
 }) {
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between px-1">
-        <p className="text-sm font-medium">
+    <div className="rounded-[20px] bg-white p-3.5 shadow-2xs ring-1 ring-black/[0.05]">
+      <div className="mb-2.5 flex items-center justify-between px-1">
+        <p className="text-xs font-black tracking-tight text-[#111111]">
           {MONTHS[month]} {year}
         </p>
-        <div className="flex">
+        <div className="flex gap-0.5">
           <button
             type="button"
             onClick={onPrev}
-            className="rounded-full p-1 hover:bg-[#F1F3F4]"
+            className="rounded-full p-1 text-neutral-500 hover:bg-[#F1F2F6] hover:text-[#111111]"
             aria-label="Previous mini month"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={onNext}
-            className="rounded-full p-1 hover:bg-[#F1F3F4]"
+            className="rounded-full p-1 text-neutral-500 hover:bg-[#F1F2F6] hover:text-[#111111]"
             aria-label="Next mini month"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-7 text-center text-[10px] font-medium text-[#70757A]">
+      <div className="grid grid-cols-7 text-center text-[10px] font-bold text-neutral-400">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((label, index) => (
           <span key={`${label}-${index}`}>{label}</span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-y-1 text-center text-xs">
+      <div className="mt-1.5 grid grid-cols-7 gap-y-1 text-center text-[11px]">
         {monthCells(year, month).map((date) => {
           const key = dayKeyFromDate(date);
           const inMonth = date.getMonth() === month;
@@ -1636,21 +1695,21 @@ function MiniMonth({
               key={key}
               type="button"
               onClick={() => onSelect(date)}
-              className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full ${
+              className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full font-semibold transition ${
                 isToday
-                  ? 'bg-[#1A73E8] text-white'
+                  ? 'bg-[#111111] font-extrabold text-white shadow-xs'
                   : isSelected
-                    ? 'bg-[#D2E3FC] text-[#174EA6]'
+                    ? 'bg-[#EDE9FE] font-extrabold text-[#6D28D2]'
                     : inMonth
-                      ? 'text-[#3C4043] hover:bg-[#F1F3F4]'
-                      : 'text-[#9AA0A6]'
+                      ? 'text-[#111111] hover:bg-[#F1F2F6]'
+                      : 'text-neutral-300'
               }`}
             >
               {date.getDate()}
               {!isToday && (hasBooked || hasAvail) && (
                 <span className="absolute bottom-0.5 flex items-center gap-0.5">
-                  {hasBooked && <span className="h-1 w-1 rounded-full bg-[#1A73E8]" />}
-                  {hasAvail && <span className="h-1 w-1 rounded-full bg-[#16A34A]" />}
+                  {hasBooked && <span className="h-1 w-1 rounded-full bg-[#4D73FF]" />}
+                  {hasAvail && <span className="h-1 w-1 rounded-full bg-[#10B981]" />}
                 </span>
               )}
             </button>
@@ -1683,15 +1742,23 @@ function TimeGrid({
   onDropDay: (dayKey: string) => void;
 }) {
   const nowTop = (minutesFromMidnight(now) / 60) * HOUR_HEIGHT;
-  const minWidth = 64 + days.length * 132;
+  const minWidth = days.length === 1 ? 0 : 60 + days.length * 124;
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
-      <div className="flex min-h-0 min-w-full flex-1 flex-col" style={{ minWidth }}>
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-auto bg-white">
+      <div
+        className="flex min-h-0 min-w-full flex-1 flex-col"
+        style={minWidth > 0 ? { minWidth } : undefined}
+      >
         <div
-          className="grid shrink-0 border-b border-[#DADCE0]"
-          style={{ gridTemplateColumns: `64px repeat(${days.length}, minmax(132px, 1fr))` }}
+          className="grid shrink-0 border-b border-black/[0.06] bg-[#FAFAFC]"
+          style={{
+            gridTemplateColumns:
+              days.length === 1
+                ? '58px minmax(0, 1fr)'
+                : `58px repeat(${days.length}, minmax(124px, 1fr))`,
+          }}
         >
-          <div className="flex items-end justify-center pb-2 text-[10px] text-[#70757A]">
+          <div className="flex items-end justify-center pb-2.5 text-[10px] font-bold text-neutral-400">
             {timezoneLabel()}
           </div>
           {days.map((day) => {
@@ -1702,18 +1769,22 @@ function TimeGrid({
                 key={key}
                 type="button"
                 onClick={() => onOpenDay(day)}
-                className="border-l border-[#DADCE0] py-2 text-center"
+                className={`border-l border-black/[0.05] py-2.5 text-center transition hover:bg-black/[0.02] ${
+                  isToday ? 'bg-[#4D73FF]/[0.04]' : ''
+                }`}
               >
                 <p
-                  className={`text-[11px] font-medium ${
-                    isToday ? 'text-[#1A73E8]' : 'text-[#70757A]'
+                  className={`text-[10.5px] font-extrabold tracking-wider ${
+                    isToday ? 'text-[#4D73FF]' : 'text-neutral-400'
                   }`}
                 >
                   {WEEKDAYS[day.getDay()]}
                 </p>
                 <p
-                  className={`mx-auto mt-1 flex h-11 w-11 items-center justify-center rounded-full text-[26px] ${
-                    isToday ? 'bg-[#1A73E8] text-white' : 'text-[#3C4043]'
+                  className={`mx-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full text-xl font-black transition ${
+                    isToday
+                      ? 'bg-[#111111] text-white shadow-sm'
+                      : 'text-[#111111]'
                   }`}
                 >
                   {day.getDate()}
@@ -1724,10 +1795,17 @@ function TimeGrid({
         </div>
 
         <div
-          className="grid shrink-0 border-b border-[#DADCE0]"
-          style={{ gridTemplateColumns: `64px repeat(${days.length}, minmax(132px, 1fr))` }}
+          className="grid shrink-0 border-b border-black/[0.06] bg-white"
+          style={{
+            gridTemplateColumns:
+              days.length === 1
+                ? '58px minmax(0, 1fr)'
+                : `58px repeat(${days.length}, minmax(124px, 1fr))`,
+          }}
         >
-          <div className="px-1 py-2 text-right text-[10px] text-[#70757A]">all-day</div>
+          <div className="px-1.5 py-2 text-right text-[10px] font-bold text-neutral-400">
+            all-day
+          </div>
           {days.map((day) => {
             const allDay = eventsForDay(events, dayKeyFromDate(day)).filter(
               (event) => event.allDay,
@@ -1735,7 +1813,7 @@ function TimeGrid({
             return (
               <div
                 key={dayKeyFromDate(day)}
-                className="min-h-12 space-y-1 border-l border-[#DADCE0] p-1"
+                className="min-h-10 space-y-1 border-l border-black/[0.05] p-1.5"
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={() => onDropDay(dayKeyFromDate(day))}
               >
@@ -1746,7 +1824,7 @@ function TimeGrid({
                     draggable={event.canDragReschedule}
                     onDragStart={() => onDragStart(event.id)}
                     onClick={() => onSelect(event)}
-                    className="block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium"
+                    className="block w-full truncate rounded-lg px-2 py-1 text-left text-[11px] font-bold shadow-2xs"
                     style={{ backgroundColor: event.color, color: event.textColor }}
                   >
                     {event.title}
@@ -1761,7 +1839,10 @@ function TimeGrid({
           <div
             className="relative grid"
             style={{
-              gridTemplateColumns: `64px repeat(${days.length}, minmax(132px, 1fr))`,
+              gridTemplateColumns:
+                days.length === 1
+                  ? '58px minmax(0, 1fr)'
+                  : `58px repeat(${days.length}, minmax(124px, 1fr))`,
               height: HOUR_HEIGHT * 24,
             }}
           >
@@ -1769,7 +1850,7 @@ function TimeGrid({
               {HOURS.map((hour) => (
                 <div key={hour} className="relative" style={{ height: HOUR_HEIGHT }}>
                   {hour > 0 && (
-                    <span className="absolute -top-2 right-2 text-[10px] text-[#70757A]">
+                    <span className="absolute -top-2 right-2 text-[10px] font-semibold text-neutral-400">
                       {formatHourLabel(hour)}
                     </span>
                   )}
@@ -1783,25 +1864,27 @@ function TimeGrid({
               return (
                 <div
                   key={key}
-                  className="relative border-l border-[#DADCE0]"
+                  className={`relative border-l border-black/[0.05] ${
+                    isToday ? 'bg-[#4D73FF]/[0.02]' : ''
+                  }`}
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={() => onDropDay(key)}
                 >
                   {HOURS.map((hour) => (
                     <div
                       key={hour}
-                      className="border-b border-[#DADCE0]"
+                      className="border-b border-black/[0.045]"
                       style={{ height: HOUR_HEIGHT }}
                     />
                   ))}
                   {laidOut.map((event) => {
                     const top = (minutesFromMidnight(event.start) / 60) * HOUR_HEIGHT;
                     const height = Math.max(
-                      24,
+                      26,
                       ((event.end.getTime() - event.start.getTime()) / 3_600_000) * HOUR_HEIGHT,
                     );
-                    const width = `calc(${100 / event.columns}% - 4px)`;
-                    const left = `calc(${(event.column / event.columns) * 100}% + 2px)`;
+                    const width = `calc(${100 / event.columns}% - 6px)`;
+                    const left = `calc(${(event.column / event.columns) * 100}% + 3px)`;
                     const isAvail = event.calendarId === 'availability';
 
                     return (
@@ -1811,10 +1894,10 @@ function TimeGrid({
                         draggable={event.canDragReschedule}
                         onDragStart={() => onDragStart(event.id)}
                         onClick={() => onSelect(event)}
-                        className={`absolute overflow-hidden rounded-md px-1.5 py-1 text-left text-[11px] transition ${
+                        className={`absolute overflow-hidden rounded-xl px-2 py-1 text-left text-[11px] transition hover:scale-[1.01] ${
                           isAvail
-                            ? 'z-[1] font-semibold hover:brightness-95'
-                            : 'z-[2] font-medium shadow-sm'
+                            ? 'z-[1] font-bold hover:brightness-95'
+                            : 'z-[2] font-bold shadow-md'
                         }`}
                         style={
                           isAvail
@@ -1823,12 +1906,12 @@ function TimeGrid({
                                 height,
                                 width,
                                 left,
-                                backgroundColor: `${event.color}20`,
+                                backgroundColor: `${event.color}1C`,
                                 borderLeft: `3.5px solid ${event.color}`,
-                                borderTop: `1px dashed ${event.color}66`,
-                                borderRight: `1px dashed ${event.color}66`,
-                                borderBottom: `1px dashed ${event.color}66`,
-                                color: '#0F172A',
+                                borderTop: `1px dashed ${event.color}55`,
+                                borderRight: `1px dashed ${event.color}55`,
+                                borderBottom: `1px dashed ${event.color}55`,
+                                color: '#111111',
                               }
                             : {
                                 top,
@@ -1846,7 +1929,7 @@ function TimeGrid({
                         </span>
                         {isAvail && (event.slotCount ?? 0) > 0 && height >= 48 && (
                           <span
-                            className="mt-0.5 inline-block truncate rounded px-1 py-0.2 text-[9px] font-bold text-white"
+                            className="mt-0.5 inline-block truncate rounded-full px-1.5 py-0.5 text-[9px] font-extrabold text-white"
                             style={{ backgroundColor: event.color }}
                           >
                             {event.slotCount} × {event.sessionDurationMinutes}m free
@@ -1860,8 +1943,8 @@ function TimeGrid({
                       className="pointer-events-none absolute right-0 left-0 z-10"
                       style={{ top: nowTop }}
                     >
-                      <span className="absolute -top-1.5 -left-1.5 h-3 w-3 rounded-full bg-[#EA4335]" />
-                      <span className="block h-[2px] bg-[#EA4335] shadow-[0_0_0_1px_#EA4335]" />
+                      <span className="absolute -top-1.5 -left-1.5 h-3 w-3 rounded-full bg-[#EC4899] ring-2 ring-white" />
+                      <span className="block h-[2px] bg-[#EC4899]" />
                     </div>
                   )}
                 </div>
@@ -1893,93 +1976,96 @@ function MonthGrid({
 }) {
   const cells = monthCells(cursor.getFullYear(), cursor.getMonth());
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid grid-cols-7 border-b border-[#DADCE0] text-center text-[11px] font-medium text-[#70757A]">
-        {WEEKDAYS.map((day) => (
-          <div key={day} className="py-2">
-            {day}
-          </div>
-        ))}
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
-        {cells.map((date) => {
-          const key = dayKeyFromDate(date);
-          // Show booked classes/deadlines first, followed by free availability slots
-          const dayEvents = eventsForDay(events, key).sort((a, b) => {
-            const aAvail = a.calendarId === 'availability' ? 1 : 0;
-            const bAvail = b.calendarId === 'availability' ? 1 : 0;
-            if (aAvail !== bAvail) return aAvail - bAvail;
-            return a.start.getTime() - b.start.getTime();
-          });
-          const inMonth = date.getMonth() === cursor.getMonth();
-          const isToday = key === todayKey;
-          return (
-            <div
-              key={key}
-              className="min-h-24 border-r border-b border-[#DADCE0] p-1"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => onDropDay(key)}
-            >
-              <button
-                type="button"
-                onClick={() => onOpenDay(date)}
-                className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${
-                  isToday
-                    ? 'bg-[#1A73E8] text-white'
-                    : inMonth
-                      ? 'text-[#3C4043]'
-                      : 'text-[#9AA0A6]'
-                }`}
-              >
-                {date.getDate()}
-              </button>
-              <div className="space-y-0.5">
-                {dayEvents.slice(0, 3).map((event) => {
-                  const isAvail = event.calendarId === 'availability';
-                  return (
-                    <button
-                      key={event.id}
-                      type="button"
-                      draggable={event.canDragReschedule}
-                      onDragStart={() => onDragStart(event.id)}
-                      onClick={() => onSelect(event)}
-                      className="block w-full truncate rounded px-1 py-0.5 text-left text-[11px] font-medium"
-                      style={
-                        isAvail
-                          ? {
-                              backgroundColor: `${event.color}1F`,
-                              borderLeft: `3px solid ${event.color}`,
-                              color: '#065F46',
-                            }
-                          : {
-                              backgroundColor: event.color,
-                              color: event.textColor,
-                            }
-                      }
-                    >
-                      {isAvail
-                        ? `Free ${event.rawStartClock ?? formatClock(event.start)}–${
-                            event.rawEndClock ?? formatClock(event.end)
-                          }`
-                        : event.allDay
-                          ? event.title
-                          : `${formatClock(event.start)} ${event.title}`}
-                    </button>
-                  );
-                })}
-                {dayEvents.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenDay(date)}
-                    className="px-1 text-[11px] font-medium text-[#1A73E8]"
-                  >
-                    +{dayEvents.length - 3} more
-                  </button>
-                )}
-              </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-auto bg-white">
+      <div className="flex min-h-0 min-w-[640px] flex-1 flex-col">
+        <div className="grid grid-cols-7 border-b border-black/[0.06] bg-[#FAFAFC] text-center text-[10.5px] font-extrabold tracking-wider text-neutral-400">
+          {WEEKDAYS.map((day) => (
+            <div key={day} className="py-2.5">
+              {day}
             </div>
-          );
-        })}
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
+          {cells.map((date) => {
+            const key = dayKeyFromDate(date);
+            const dayEvents = eventsForDay(events, key).sort((a, b) => {
+              const aAvail = a.calendarId === 'availability' ? 1 : 0;
+              const bAvail = b.calendarId === 'availability' ? 1 : 0;
+              if (aAvail !== bAvail) return aAvail - bAvail;
+              return a.start.getTime() - b.start.getTime();
+            });
+            const inMonth = date.getMonth() === cursor.getMonth();
+            const isToday = key === todayKey;
+            return (
+              <div
+                key={key}
+                className={`min-h-24 border-r border-b border-black/[0.05] p-1.5 transition hover:bg-[#FAFAFC] ${
+                  isToday ? 'bg-[#4D73FF]/[0.03]' : ''
+                }`}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => onDropDay(key)}
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenDay(date)}
+                  className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                    isToday
+                      ? 'bg-[#111111] text-white shadow-xs'
+                      : inMonth
+                        ? 'text-[#111111] hover:bg-[#F1F2F6]'
+                        : 'text-neutral-300'
+                  }`}
+                >
+                  {date.getDate()}
+                </button>
+                <div className="space-y-1">
+                  {dayEvents.slice(0, 3).map((event) => {
+                    const isAvail = event.calendarId === 'availability';
+                    return (
+                      <button
+                        key={event.id}
+                        type="button"
+                        draggable={event.canDragReschedule}
+                        onDragStart={() => onDragStart(event.id)}
+                        onClick={() => onSelect(event)}
+                        className="block w-full truncate rounded-lg px-1.5 py-0.5 text-left text-[10.5px] font-bold"
+                        style={
+                          isAvail
+                            ? {
+                                backgroundColor: `${event.color}1C`,
+                                borderLeft: `3px solid ${event.color}`,
+                                color: '#065F46',
+                              }
+                            : {
+                                backgroundColor: event.color,
+                                color: event.textColor,
+                              }
+                        }
+                      >
+                        {isAvail
+                          ? `Free ${event.rawStartClock ?? formatClock(event.start)}–${
+                              event.rawEndClock ?? formatClock(event.end)
+                            }`
+                          : event.allDay
+                            ? event.title
+                            : `${formatClock(event.start)} ${event.title}`}
+                      </button>
+                    );
+                  })}
+                  {dayEvents.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenDay(date)}
+                      className="rounded-full bg-[#F1F2F6] px-2 py-0.5 text-[10px] font-extrabold text-[#111111]"
+                    >
+                      +{dayEvents.length - 3} more
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -2001,49 +2087,64 @@ function ScheduleList({
   const days = [...groups.keys()].sort();
   if (days.length === 0) {
     return (
-      <p className="p-8 text-sm text-[#5F6368]">
-        No classes, availability slots, or deadlines on the calendar yet.
-      </p>
+      <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1F2F6] text-[#111111]">
+          <CalendarDays className="h-6 w-6" />
+        </div>
+        <p className="mt-3 text-sm font-extrabold text-[#111111]">No scheduled items yet</p>
+        <p className="mt-1 max-w-xs text-xs text-neutral-500">
+          Classes, availability slots, and exam deadlines will appear here in a clean timeline.
+        </p>
+      </div>
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-auto p-4">
-      {days.map((dayKey) => (
-        <section key={dayKey} className="mb-5">
-          <h2 className="mb-2 text-sm font-medium text-[#1A73E8]">{dayKey}</h2>
-          <div className="space-y-1">
-            {(groups.get(dayKey) ?? [])
-              .sort((a, b) => a.start.getTime() - b.start.getTime())
-              .map((event) => {
-                const isAvail = event.calendarId === 'availability';
-                return (
-                  <button
-                    key={event.id}
-                    type="button"
-                    onClick={() => onSelect(event)}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[#F1F3F4]"
-                  >
-                    <span
-                      className="h-3 w-3 shrink-0 rounded-sm"
-                      style={{ backgroundColor: event.color }}
-                    />
-                    <span className="w-36 shrink-0 text-xs text-[#5F6368]">
-                      {event.allDay
-                        ? 'All day'
-                        : `${formatClock(event.start)} – ${formatClock(event.end)}`}
-                    </span>
-                    <span className="truncate text-sm font-medium">{event.title}</span>
-                    {isAvail && (
-                      <span className="ml-auto shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                        {event.scopeLabel ?? 'Free Slot'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-          </div>
-        </section>
-      ))}
+    <div className="min-h-0 flex-1 overflow-auto bg-[#F8F8FA] p-4 sm:p-6">
+      <div className="space-y-6">
+        {days.map((dayKey) => (
+          <section key={dayKey} className="space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-xs font-black text-[#111111] shadow-2xs ring-1 ring-black/[0.06]">
+              <span className="h-2 w-2 rounded-full bg-[#4D73FF]" />
+              {dayKey}
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {(groups.get(dayKey) ?? [])
+                .sort((a, b) => a.start.getTime() - b.start.getTime())
+                .map((event) => {
+                  const isAvail = event.calendarId === 'availability';
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => onSelect(event)}
+                      className="ts-tactile-card flex flex-col justify-between gap-2 rounded-[20px] border border-black/[0.06] bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: event.color }}
+                        />
+                        <span className="flex-1 text-sm font-extrabold text-[#111111]">
+                          {event.title}
+                        </span>
+                        {isAvail && (
+                          <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+                            {event.scopeLabel ?? 'Free Slot'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-semibold text-neutral-500">
+                        {event.allDay
+                          ? 'All day'
+                          : `${formatClock(event.start)} – ${formatClock(event.end)}`}
+                      </p>
+                    </button>
+                  );
+                })}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

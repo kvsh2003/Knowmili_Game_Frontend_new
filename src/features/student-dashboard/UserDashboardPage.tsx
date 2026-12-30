@@ -152,13 +152,12 @@ export function UserDashboardPage() {
     Math.round((streak.todayXp / Math.max(1, dailyGoalXp)) * 100),
   );
 
-  // Build real 7-day rolling week strip ending today (or Mon-Sun of current week)
+  // Build real 7-day rolling week strip ending today (Mon-Sun of current week)
   const currentWeekDays = useMemo(() => {
     const activeSet = new Set(streak.activeDates);
     const frozenSet = new Set(streak.frozenDates);
     const now = new Date();
-    // Monday-based week
-    const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
+    const dayOfWeek = now.getDay();
     const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
     const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -184,71 +183,75 @@ export function UserDashboardPage() {
   return (
     <div className="space-y-6">
       <PlacementAd placement="dashboard" />
-      {/* Top Row: Greeting + Quick Action Cards */}
+
+      {/* Top Row: Editorial Greeting + 4 Tactile Quick Action Cards */}
       <div className="grid items-center gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-extrabold text-black">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-100/90 px-3 py-1 text-[11px] font-extrabold text-violet-800">
+            <Sparkles className="h-3.5 w-3.5 text-violet-600" />
             <span>{targetTrack} Track</span>
           </div>
-          <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-black sm:text-4xl">
+          <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-[#111111] sm:text-4xl">
             Hi, {firstName}!
             <br />
             What are your plans for today?
           </h1>
-          <p className="mt-2 max-w-md text-xs leading-relaxed text-neutral-600 sm:text-sm">
+          <p className="mt-2 max-w-md text-xs leading-relaxed text-neutral-500 sm:text-sm">
             Stay consistent with your {dailyGoalXp} XP daily goal through bite-sized games, theory
             notes, and your streak calendar.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:col-span-7">
           <Link
             to={`/${uid}/dashboard/courses`}
-            className="flex flex-col items-center justify-center rounded-2xl -2 -dashed -neutral-200 bg-[#F6FDE8] p-4 text-center transition hover:-neutral-300 hover:bg-[#ADFF2F]/30"
+            className="sw-tactile-card group flex flex-col items-center justify-center rounded-[24px] border border-dashed border-black/15 bg-white p-4 text-center"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#111111] text-white shadow-sm transition group-hover:scale-105">
               <Plus className="h-5 w-5" />
             </span>
-            <span className="mt-2.5 text-xs font-extrabold text-black">New Course</span>
+            <span className="mt-3 text-xs font-extrabold text-[#111111]">New Course</span>
+            <span className="mt-0.5 text-[10px] font-medium text-neutral-400">Browse catalog</span>
           </Link>
 
           <Link
             to={`/${uid}/dashboard/guide`}
-            className="flex flex-col justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:-neutral-300"
+            className="sw-tactile-card group flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-4"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 transition group-hover:scale-105">
               <BookOpen className="h-5 w-5" />
             </span>
             <div className="mt-3">
-              <p className="text-xs font-extrabold text-black">Study Guide</p>
-              <p className="mt-0.5 text-[10px] text-neutral-500">Structured roadmap</p>
+              <p className="text-xs font-extrabold text-[#111111]">Study Guide</p>
+              <p className="mt-0.5 text-[10px] font-medium text-neutral-500">Structured roadmap</p>
             </div>
           </Link>
 
           <Link
             to={`/${uid}/dashboard/practice`}
-            className="flex flex-col justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:-neutral-300"
+            className="sw-tactile-card group flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-4"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ADFF2F] text-black">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 transition group-hover:scale-105">
               <Gamepad2 className="h-5 w-5" />
             </span>
             <div className="mt-3">
-              <p className="text-xs font-extrabold text-black">Play &amp; Learn</p>
-              <p className="mt-0.5 text-[10px] text-neutral-500">Interactive drills</p>
+              <p className="text-xs font-extrabold text-[#111111]">Play &amp; Learn</p>
+              <p className="mt-0.5 text-[10px] font-medium text-neutral-500">Interactive drills</p>
             </div>
           </Link>
 
           <Link
             to={`/${uid}/dashboard/streak`}
-            className="flex flex-col justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5 transition hover:-translate-y-0.5 hover:-neutral-300"
+            className="sw-tactile-card group flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-4"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 transition group-hover:scale-105">
               <CalendarDays className="h-5 w-5" />
             </span>
             <div className="mt-3">
-              <p className="text-xs font-extrabold text-black">Streak Calendar</p>
-              <p className="mt-0.5 text-[10px] text-neutral-500">{streak.currentStreak} day streak</p>
+              <p className="text-xs font-extrabold text-[#111111]">Streak Calendar</p>
+              <p className="mt-0.5 text-[10px] font-medium text-neutral-500">
+                {streak.currentStreak} day streak
+              </p>
             </div>
           </Link>
         </div>
@@ -256,22 +259,22 @@ export function UserDashboardPage() {
 
       {/* Personal Teacher & Guided Learning Strip */}
       {guidedFeed?.hasActiveTeacher ? (
-        <div className="rounded-2xl border border-lime-300 bg-[#F6FDE8] p-5 shadow-xs">
+        <div className="sw-tactile-card rounded-[26px] border border-black/[0.06] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-2.5 py-0.5 text-[10px] font-black text-black">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                 <ShieldCheck className="h-3 w-3" />
                 PERSONAL TEACHER WORKSPACE
               </span>
-              <h2 className="mt-1.5 text-base font-black text-black">
-                Today's Teacher-Assigned Guidance &amp; Live Classes
+              <h2 className="mt-1.5 text-base font-black tracking-tight text-[#111111]">
+                Today&apos;s Teacher-Assigned Guidance &amp; Live Classes
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {guidedFeed.unreadMessagesCount > 0 && (
                 <Link
                   to={`/${uid}/dashboard/my-teachers/${guidedFeed.activeContracts[0]?.id ?? ''}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-violet-700"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                   {guidedFeed.unreadMessagesCount} Unread Teacher Message(s)
@@ -279,22 +282,23 @@ export function UserDashboardPage() {
               )}
               <Link
                 to={`/${uid}/dashboard/my-teachers`}
-                className="inline-flex items-center gap-1 rounded-full bg-black px-4 py-1.5 text-xs font-extrabold text-[#ADFF2F]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-neutral-800"
               >
-                My Teachers ({guidedFeed.activeContracts.length}) <ArrowRight className="h-3.5 w-3.5" />
+                My Teachers ({guidedFeed.activeContracts.length}){' '}
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl bg-white p-4">
-              <p className="text-xs font-extrabold text-black">Teacher-Assigned Study Tasks</p>
+            <div className="rounded-[20px] border border-black/[0.05] bg-[#F8F8FA] p-4">
+              <p className="text-xs font-extrabold text-[#111111]">Teacher-Assigned Study Tasks</p>
               {guidedFeed.todaysTasks.length === 0 ? (
                 <p className="mt-2 text-xs text-neutral-500">
                   All assigned teacher tasks are complete!
                 </p>
               ) : (
-                <div className="mt-2 space-y-2">
+                <div className="mt-2.5 space-y-2">
                   {guidedFeed.todaysTasks.slice(0, 4).map((t) => {
                     const isDone = t.status === 'COMPLETED';
                     return (
@@ -304,14 +308,14 @@ export function UserDashboardPage() {
                           onClick={() =>
                             completeAssignedTaskMutation.mutate({ id: t.id, done: !isDone })
                           }
-                          className="flex items-center gap-2 text-left font-bold"
+                          className="flex items-center gap-2 text-left font-bold text-[#111111]"
                         >
                           <CheckCircle2
                             className={`h-4 w-4 shrink-0 ${
                               isDone ? 'text-emerald-500' : 'text-neutral-300'
                             }`}
                           />
-                          <span className={isDone ? 'line-through opacity-60' : ''}>
+                          <span className={isDone ? 'line-through opacity-55' : ''}>
                             {t.title} ({t.courseTitle})
                           </span>
                         </button>
@@ -322,8 +326,10 @@ export function UserDashboardPage() {
               )}
             </div>
 
-            <div className="rounded-2xl bg-white p-4">
-              <p className="text-xs font-extrabold text-black">Upcoming Live Classes &amp; Homework</p>
+            <div className="rounded-[20px] border border-black/[0.05] bg-[#F8F8FA] p-4">
+              <p className="text-xs font-extrabold text-[#111111]">
+                Upcoming Live Classes &amp; Homework
+              </p>
               {guidedFeed.upcomingClasses.length === 0 ? (
                 <p className="mt-2 text-xs text-neutral-500">
                   No upcoming live sessions scheduled right now.{' '}
@@ -331,11 +337,11 @@ export function UserDashboardPage() {
                     `${guidedFeed.pendingHomeworkCount} homework item(s) pending.`}
                 </p>
               ) : (
-                <div className="mt-2 space-y-2">
+                <div className="mt-2.5 space-y-2">
                   {guidedFeed.upcomingClasses.slice(0, 3).map((cls) => (
                     <div key={cls.id} className="flex items-center justify-between text-xs">
                       <div>
-                        <p className="flex items-center gap-1 font-bold">
+                        <p className="flex items-center gap-1.5 font-bold text-[#111111]">
                           <Video className="h-3.5 w-3.5 text-emerald-600" />
                           {cls.title}
                         </p>
@@ -348,7 +354,7 @@ export function UserDashboardPage() {
                           href={cls.meetingLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-full bg-[#ADFF2F] px-3 py-1 text-[10px] font-black text-black"
+                          className="rounded-full bg-[#111111] px-3 py-1 text-[10px] font-bold text-white hover:bg-neutral-800"
                         >
                           Join
                         </a>
@@ -361,16 +367,16 @@ export function UserDashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200/80 bg-[#F6FDE8] px-5 py-3.5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
-              <UserCheck className="h-4 w-4" />
+        <div className="sw-tactile-card flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-black/[0.06] bg-white px-5 py-4">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
+              <UserCheck className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-xs font-extrabold text-black">
+              <p className="text-xs font-extrabold text-[#111111]">
                 Want 1-on-1 Exam Coaching Alongside Self-Study?
               </p>
-              <p className="text-[11px] text-neutral-600">
+              <p className="text-[11px] text-neutral-500">
                 Hire a verified personal teacher for JLPT, JFT-Basic, or SSW courses with daily
                 plans and live classes.
               </p>
@@ -378,24 +384,25 @@ export function UserDashboardPage() {
           </div>
           <Link
             to={`/${uid}/dashboard/find-teacher`}
-            className="rounded-full bg-black px-4 py-2 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-neutral-800"
           >
-            Browse Verified Teachers →
+            <span>Browse Verified Teachers</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
 
       {/* Middle Bento Row */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Notifications (Live Controlled from /admin/notifications) */}
-        <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-4">
+        {/* Notifications Card */}
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 lg:col-span-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-extrabold text-black">Notifications</h2>
+              <h2 className="text-sm font-extrabold text-[#111111]">Notifications</h2>
               {notificationsFeed.enabled &&
                 notificationsFeed.channels.dashboardCard &&
                 notificationsFeed.dashboardItems.filter((n) => !n.isRead).length > 0 && (
-                  <span className="rounded-full bg-[#ADFF2F] px-2 py-0.5 text-[10px] font-black text-black">
+                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-black text-violet-800">
                     {notificationsFeed.dashboardItems.filter((n) => !n.isRead).length} new
                   </span>
                 )}
@@ -413,7 +420,7 @@ export function UserDashboardPage() {
                         .map((n) => n.id),
                     )
                   }
-                  className="text-[11px] font-bold text-neutral-500 hover:text-black"
+                  className="text-[11px] font-bold text-neutral-500 hover:text-[#111111]"
                 >
                   Clear
                 </button>
@@ -421,17 +428,17 @@ export function UserDashboardPage() {
           </div>
 
           {!notificationsFeed.enabled || !notificationsFeed.channels.dashboardCard ? (
-            <div className="mt-6 rounded-xl bg-neutral-50 p-4 text-center text-xs font-semibold text-neutral-500">
+            <div className="mt-5 rounded-2xl bg-[#F4F4F7] p-4 text-center text-xs font-semibold text-neutral-500">
               Dashboard notifications are currently muted by administrator settings.
             </div>
           ) : notificationsFeed.dashboardItems.length === 0 ? (
-            <div className="mt-6 rounded-xl bg-[#F6FDE8] p-4 text-center text-xs font-semibold text-neutral-600">
+            <div className="mt-5 rounded-2xl bg-[#F4F4F7] p-5 text-center text-xs font-semibold text-neutral-600">
               <p>All caught up! No new notifications.</p>
               {notificationsFeed.dismissedCount > 0 && (
                 <button
                   type="button"
                   onClick={() => void restoreDismissedNotifications()}
-                  className="mt-2 rounded-full border border-neutral-300 bg-white px-3 py-1 text-[11px] font-bold text-black hover:border-black"
+                  className="mt-2.5 rounded-full border border-black/10 bg-white px-3.5 py-1 text-[11px] font-bold text-[#111111] shadow-2xs hover:border-black"
                 >
                   Show recent alerts
                 </button>
@@ -457,10 +464,10 @@ export function UserDashboardPage() {
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-xl border p-3.5 transition ${
+                    className={`rounded-2xl border p-3.5 transition ${
                       !item.isRead
-                        ? 'border-[#ADFF2F] bg-[#F6FDE8]'
-                        : 'border-neutral-100 bg-neutral-50'
+                        ? 'border-violet-200/80 bg-violet-50/40'
+                        : 'border-black/[0.05] bg-[#F8F8FA]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -470,11 +477,11 @@ export function UserDashboardPage() {
                         className="min-w-0 flex-1 text-left"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-black">
+                          <span className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-[#111111]">
                             {item.pinned ? (
-                              <Pin className="h-3.5 w-3.5 shrink-0" />
+                              <Pin className="h-3.5 w-3.5 shrink-0 text-violet-600" />
                             ) : (
-                              <Bell className="h-3.5 w-3.5 shrink-0" />
+                              <Bell className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
                             )}
                             <span className="truncate">{item.title}</span>
                           </span>
@@ -487,7 +494,7 @@ export function UserDashboardPage() {
                           </span>
                         </div>
                         <p className="mt-1 text-[11px] text-neutral-600">{item.description}</p>
-                        <span className="mt-1.5 inline-block text-[11px] font-extrabold text-black underline decoration-[#ADFF2F] decoration-2 underline-offset-2">
+                        <span className="mt-1.5 inline-block text-[11px] font-extrabold text-[#111111] underline decoration-violet-400 decoration-2 underline-offset-2">
                           {item.actionLabel} →
                         </span>
                       </button>
@@ -497,7 +504,7 @@ export function UserDashboardPage() {
                           type="button"
                           onClick={() => void dismissNotificationItem(item.id)}
                           aria-label={`Dismiss ${item.title}`}
-                          className="rounded-md p-1 text-neutral-400 hover:bg-black/5 hover:text-black"
+                          className="rounded-md p-1 text-neutral-400 hover:bg-black/5 hover:text-[#111111]"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -510,13 +517,13 @@ export function UserDashboardPage() {
           )}
         </div>
 
-        {/* Active Tracks / Assignments */}
-        <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-4">
+        {/* Active Courses Card */}
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-black">Active Courses</h2>
+            <h2 className="text-sm font-extrabold text-[#111111]">Active Courses</h2>
             <Link
               to={`/${uid}/dashboard/courses`}
-              className="text-[11px] font-bold text-neutral-500 hover:text-black"
+              className="text-[11px] font-bold text-neutral-500 hover:text-[#111111]"
             >
               View all
             </Link>
@@ -539,28 +546,36 @@ export function UserDashboardPage() {
                 return (
                   <div
                     key={course.subCategoryId || course.id}
-                    className="flex items-center justify-between rounded-xl  -neutral-100 bg-[#F6FDE8]/70 p-3.5"
+                    className="rounded-2xl border border-black/[0.05] bg-[#F8F8FA] p-3.5"
                   >
-                    <div>
-                      <p className="text-xs font-extrabold text-black">
-                        {course.subCategoryTitle || 'Course'}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-neutral-500">
-                        {questionCount > 0
-                          ? `Level ${currentLevel?.levelNumber ?? course.lastLevelNumber}: ${questionsDone} of ${questionCount} questions`
-                          : `${completedCount} of ${totalLevels} levels`}
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold text-[#111111]">
+                          {course.subCategoryTitle || 'Course'}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-neutral-500">
+                          {questionCount > 0
+                            ? `Level ${currentLevel?.levelNumber ?? course.lastLevelNumber}: ${questionsDone} of ${questionCount} questions`
+                            : `${completedCount} of ${totalLevels} levels`}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800">
+                        {progressPercent}%
+                      </span>
                     </div>
-                    <span className="rounded-full bg-[#ADFF2F] px-2.5 py-1 text-[10px] font-extrabold text-black">
-                      {progressPercent}%
-                    </span>
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07]">
+                      <div
+                        className="h-full rounded-full bg-[#111111] transition-all duration-300"
+                        style={{ width: `${Math.max(4, progressPercent)}%` }}
+                      />
+                    </div>
                   </div>
                 );
               })
             ) : (
-              <div className="rounded-xl  -neutral-100 bg-[#F6FDE8]/70 p-4">
-                <p className="text-xs font-extrabold text-black">{targetTrack} Foundation</p>
-                <p className="mt-1 text-[11px] text-neutral-600">
+              <div className="rounded-2xl border border-black/[0.05] bg-[#F8F8FA] p-4">
+                <p className="text-xs font-extrabold text-[#111111]">{targetTrack} Foundation</p>
+                <p className="mt-1 text-[11px] text-neutral-500">
                   Start your first course to track progress here.
                 </p>
               </div>
@@ -568,7 +583,7 @@ export function UserDashboardPage() {
 
             <Link
               to={`/${uid}/dashboard/courses`}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-black py-2.5 text-xs font-bold text-[#ADFF2F] transition hover:bg-neutral-900"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#111111] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-neutral-800"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Browse Courses</span>
@@ -577,31 +592,31 @@ export function UserDashboardPage() {
         </div>
 
         {/* Live Weekly Streak Calendar & Streak Freeze Card */}
-        <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-4">
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-black">
+            <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#111111]">
               <Flame className="h-4 w-4 fill-[#FF7A00] text-[#FF7A00]" />
               <span>Streak Calendar ({streak.currentStreak}d)</span>
             </h2>
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0B5FFF] hover:underline"
+              className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F7] px-2.5 py-1 text-[11px] font-bold text-[#111111] hover:bg-black/10"
             >
-              <Calendar className="h-3.5 w-3.5" />
+              <Calendar className="h-3 w-3" />
               <span>Full Month</span>
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px]">
+          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11px]">
             {currentWeekDays.map((d) => {
-              let cls = 'bg-neutral-50 text-neutral-600';
+              let cls = 'bg-[#F4F4F7] text-neutral-600';
               if (d.isActive) {
-                cls = 'bg-[#FF7A00] text-white font-black shadow-2xs';
+                cls = 'bg-[#FF7A00] text-white font-black shadow-xs';
               } else if (d.isFrozen) {
                 cls = 'bg-sky-100 text-sky-800 font-black ring-1 ring-sky-300';
               } else if (d.isToday) {
-                cls = 'bg-[#ADFF2F] text-black font-black';
+                cls = 'bg-[#111111] text-white font-black shadow-xs';
               }
               return (
                 <button
@@ -615,7 +630,7 @@ export function UserDashboardPage() {
                         ? `${d.dateKey}: Protected by Streak Freeze`
                         : d.dateKey
                   }
-                  className={`rounded-xl py-2 font-bold transition hover:scale-105 ${cls}`}
+                  className={`rounded-2xl py-2 font-bold transition hover:scale-105 ${cls}`}
                 >
                   <div>{d.label}</div>
                   <div className="mt-0.5 text-[10px] opacity-85">{d.dayNum}</div>
@@ -628,23 +643,23 @@ export function UserDashboardPage() {
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className="flex w-full items-center justify-between rounded-xl bg-sky-50 px-3 py-2.5 text-xs transition hover:bg-sky-100"
+              className="flex w-full items-center justify-between rounded-2xl bg-sky-50/90 px-3.5 py-2.5 text-xs transition hover:bg-sky-100"
             >
               <span className="inline-flex items-center gap-1.5 font-extrabold text-sky-900">
                 <Snowflake className="h-3.5 w-3.5 text-sky-600" />
                 Streak Freeze Shield
               </span>
-              <span className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-black text-sky-800">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-sky-800 shadow-2xs">
                 {streak.streakFreezes}/{streak.maxStreakFreezes} Equipped
               </span>
             </button>
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className="flex w-full items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-xs transition hover:bg-neutral-100"
+              className="flex w-full items-center justify-between rounded-2xl bg-[#F8F8FA] px-3.5 py-2.5 text-xs transition hover:bg-[#F1F2F6]"
             >
-              <span className="inline-flex items-center gap-1.5 font-bold text-black">
-                <Target className="h-3.5 w-3.5 text-[#58CC02]" />
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#111111]">
+                <Target className="h-3.5 w-3.5 text-emerald-600" />
                 Daily Goal ({streak.dailyGoalTier})
               </span>
               <span className="text-[11px] font-extrabold text-neutral-700">
@@ -658,49 +673,49 @@ export function UserDashboardPage() {
       {/* Bottom Bento Row */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Today's Study Tasks */}
-        <div className="rounded-2xl  -neutral-200/70 bg-white p-5 shadow-md shadow-black/5 lg:col-span-6">
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 lg:col-span-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-black">Today&apos;s Study Tasks</h2>
-            <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-bold text-black">
+            <h2 className="text-sm font-extrabold text-[#111111]">Today&apos;s Study Tasks</h2>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
               {completedTasks}/{dailyQuests.length} Done
             </span>
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-2.5">
             {dailyQuests.map((task) => (
               <Link
                 key={task.id}
                 to={`/${uid}/dashboard/practice`}
-                className="flex w-full items-center justify-between gap-4 rounded-xl  -neutral-100 bg-neutral-50/70 p-3 text-left transition hover:-neutral-200"
+                className="flex w-full items-center justify-between gap-4 rounded-2xl border border-black/[0.05] bg-[#F8F8FA] p-3.5 text-left transition hover:border-black/15 hover:bg-white"
               >
                 <div className="flex items-center gap-3">
                   <CheckCircle2
                     className={`h-5 w-5 shrink-0 ${
-                      task.done ? 'text-black fill-[#ADFF2F]' : 'text-neutral-300'
+                      task.done ? 'fill-emerald-500 text-white' : 'text-neutral-300'
                     }`}
                   />
                   <div>
                     <p
                       className={`text-xs font-bold ${
-                        task.done ? 'text-neutral-400 line-through' : 'text-black'
+                        task.done ? 'text-neutral-400 line-through' : 'text-[#111111]'
                       }`}
                     >
                       {task.title}
                     </p>
-                    <p className="text-[10px] text-neutral-500">
+                    <p className="text-[10px] font-medium text-neutral-500">
                       {task.current} / {task.target}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-neutral-200">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-black/[0.08]">
                     <div
-                      className="h-full rounded-full bg-[#ADFF2F]"
+                      className="h-full rounded-full bg-[#111111]"
                       style={{ width: `${task.progress}%` }}
                     />
                   </div>
-                  <span className="w-8 text-right text-[11px] font-extrabold text-black">
+                  <span className="w-8 text-right text-[11px] font-extrabold text-[#111111]">
                     {task.progress}%
                   </span>
                 </div>
@@ -709,21 +724,21 @@ export function UserDashboardPage() {
           </div>
         </div>
 
-        {/* Highlight Challenge Card (Reference-Inspired) */}
-        <div className="flex flex-col justify-between rounded-2xl bg-[#ADFF2F] p-5 text-black shadow-md shadow-black/5 lg:col-span-3">
+        {/* Highlight Challenge Card — Warm Iridescent Teacher Studio Signature Card */}
+        <div className="sw-assistant-card flex flex-col justify-between rounded-[24px] p-5 text-[#111111] lg:col-span-3">
           <div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#111111] text-white shadow-sm">
               <Trophy className="h-5 w-5" />
             </span>
             <h3 className="mt-4 text-lg font-black leading-snug">Keep your streak alive</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-neutral-800">
+            <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#111111]/75">
               You are on a {streak.currentStreak}-day streak. Open the calendar to protect it with a
               freeze and set today&apos;s XP goal.
             </p>
           </div>
           <Link
             to={`/${uid}/dashboard/streak`}
-            className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-black px-4 py-2.5 text-xs font-bold text-[#ADFF2F] transition hover:bg-neutral-900"
+            className="mt-5 inline-flex items-center justify-between rounded-full bg-[#111111] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800"
           >
             <span>Open Calendar</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -731,37 +746,37 @@ export function UserDashboardPage() {
         </div>
 
         {/* Progress Rings */}
-        <div className="grid grid-rows-2 gap-3 lg:col-span-3">
+        <div className="grid grid-rows-2 gap-3.5 lg:col-span-3">
           <button
             type="button"
             onClick={() => setStreakModalOpen(true)}
-            className="flex items-center justify-between rounded-2xl  -neutral-200/70 bg-white p-4 text-left shadow-md shadow-black/5 transition hover:bg-[#F6FDE8]/40"
+            className="sw-tactile-card flex items-center justify-between rounded-[24px] border border-black/[0.06] bg-white p-4 text-left"
           >
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+              <p className="text-[10px] font-extrabold tracking-wider text-neutral-400 uppercase">
                 Daily Goal ({streak.dailyGoalTier})
               </p>
-              <p className="mt-0.5 text-xl font-black text-black">
+              <p className="mt-0.5 text-xl font-black text-[#111111]">
                 {streak.todayXp} / {dailyGoalXp} XP
               </p>
-              <p className="text-[11px] font-semibold text-[#0B5FFF]">Tap to change goal</p>
+              <p className="text-[11px] font-bold text-violet-600">Tap to change goal</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-full -4 -[#ADFF2F] bg-[#F6FDE8] text-xs font-black text-black">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-[#111111] bg-[#F4F4F7] text-xs font-black text-[#111111]">
               {dailyPercent}%
             </div>
           </button>
 
-          <div className="flex items-center justify-between rounded-2xl  -neutral-200/70 bg-white p-4 shadow-md shadow-black/5">
+          <div className="sw-tactile-card flex items-center justify-between rounded-[24px] border border-black/[0.06] bg-white p-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+              <p className="text-[10px] font-extrabold tracking-wider text-neutral-400 uppercase">
                 Exam Ready
               </p>
-              <p className="mt-0.5 text-xl font-black text-black">68%</p>
-              <p className="text-[11px] text-neutral-500">{targetTrack}</p>
+              <p className="mt-0.5 text-xl font-black text-[#111111]">68%</p>
+              <p className="text-[11px] font-medium text-neutral-500">{targetTrack}</p>
             </div>
             <Link
               to={`/${uid}/dashboard/progress`}
-              className="rounded-full bg-black px-3 py-1.5 text-[11px] font-bold text-[#ADFF2F]"
+              className="rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-neutral-800"
             >
               Details
             </Link>

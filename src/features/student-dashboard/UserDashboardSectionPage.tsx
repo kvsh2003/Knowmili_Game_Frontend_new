@@ -562,20 +562,20 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl  -neutral-200/70/80 bg-white p-6 shadow-md shadow-black/5">
+      <div className="sw-tactile-card flex flex-wrap items-center justify-between gap-4 rounded-[26px] border border-black/[0.06] bg-white p-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ADFF2F]/30 text-black">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
             <Icon className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold text-black">{cfg.title}</h1>
-            <p className="text-sm text-[#5A6282]">{cfg.subtitle}</p>
+            <h1 className="text-2xl font-black tracking-tight text-[#111111]">{cfg.title}</h1>
+            <p className="text-xs font-medium text-neutral-500 sm:text-sm">{cfg.subtitle}</p>
           </div>
         </div>
 
         <Link
           to={resolvedCtaTo}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#ADFF2F] text-black px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-black/5 hover:bg-[#171717]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-neutral-800"
         >
           <span>{cfg.ctaLabel}</span>
           <ArrowRight className="h-4 w-4" />
@@ -586,17 +586,17 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
         <HeartPracticeHub uid={uid} />
       ) : section === 'courses' ? (
         startedCourses.length === 0 ? (
-          <div className="rounded-2xl  -dashed -neutral-200 bg-white p-10 text-center space-y-3">
-            <h2 className="text-lg font-extrabold text-black">
+          <div className="sw-tactile-card space-y-3 rounded-[26px] border border-dashed border-black/15 bg-white p-10 text-center">
+            <h2 className="text-lg font-black text-[#111111]">
               You haven&apos;t started any courses yet
             </h2>
-            <p className="text-xs text-[#5A6282]">
+            <p className="text-xs text-neutral-500">
               Pick a course from the Courses catalog and start Level 1 to see your active courses
               here.
             </p>
             <Link
               to="/courses"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#ADFF2F] text-black px-4 py-2 text-xs font-bold text-white hover:bg-[#171717]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-neutral-800"
             >
               <span>Explore Courses</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -611,27 +611,27 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
               return (
                 <div
                   key={course.subCategoryId}
-                  className="flex flex-col justify-between rounded-2xl  -neutral-200/70/80 bg-white p-5 shadow-md shadow-black/5 space-y-4"
+                  className="sw-tactile-card flex flex-col justify-between space-y-4 rounded-[24px] border border-black/[0.06] bg-white p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-bold text-black">
+                      <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-violet-700">
                         {pct === 100 ? 'Completed' : `Level ${course.lastLevelNumber} Active`}
                       </span>
                       <span className="text-[11px] font-extrabold text-[#FF7A00]">
                         {course.xpEarned ?? 0} XP
                       </span>
                     </div>
-                    <h2 className="mt-3 text-base font-extrabold text-black">
+                    <h2 className="mt-3 text-base font-black text-[#111111]">
                       {course.subCategoryTitle || 'Course'}
                     </h2>
-                    <p className="mt-1 text-xs text-[#5A6282]">
+                    <p className="mt-1 text-xs text-neutral-500">
                       {completedCount} of {total} level{total > 1 ? 's' : ''} completed ({pct}%)
                     </p>
                     {(course.levelProgress?.length ?? 0) > 0 && (
                       <div className="mt-2 space-y-1">
                         {course.levelProgress?.map((level) => (
-                          <p key={level.levelNumber} className="text-[11px] font-bold text-slate-600">
+                          <p key={level.levelNumber} className="text-[11px] font-bold text-neutral-600">
                             Level {level.levelNumber}: {level.questionsDone} of{' '}
                             {level.questionCount || level.questionsDone} questions done
                             {course.completedLevelNumbers?.includes(level.levelNumber)
@@ -649,10 +649,10 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
                         ))}
                       </div>
                     )}
-                    <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-black/[0.07]">
                       <div
-                        className="h-full rounded-full bg-[#58CC02]"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full bg-[#111111]"
+                        style={{ width: `${Math.max(4, pct)}%` }}
                       />
                     </div>
                     <TeacherIssuedExamList papers={teacherExamPapers} subCategoryId={course.subCategoryId} />
@@ -664,14 +664,14 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
                       onClick={() =>
                         void startCourse(course.subCategoryId, `/${uid}/exam/${course.subCategoryId}`)
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-neutral-800"
                     >
                       <span>Continue Course</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                     <Link
                       to={`/${uid}/dashboard/guide?subCategoryId=${encodeURIComponent(course.subCategoryId)}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#F6FDE8] px-2.5 py-1 text-[11px] font-extrabold text-black hover:bg-[#ADFF2F]/50"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F7] px-3 py-1.5 text-[11px] font-bold text-[#111111] hover:bg-black/10"
                     >
                       <span>Learning Path</span>
                     </Link>
@@ -690,13 +690,13 @@ export function UserDashboardSectionPage({ section }: { section: DashboardSectio
           {cfg.cards.map((card) => (
             <div
               key={card.title}
-              className="rounded-2xl  -neutral-200/70/80 bg-white p-5 shadow-md shadow-black/5"
+              className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5"
             >
-              <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[11px] font-bold text-black">
+              <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-violet-700">
                 {card.tag}
               </span>
-              <h2 className="mt-3 text-base font-extrabold text-black">{card.title}</h2>
-              <p className="mt-1 text-xs text-[#5A6282]">{card.detail}</p>
+              <h2 className="mt-3 text-base font-black text-[#111111]">{card.title}</h2>
+              <p className="mt-1 text-xs text-neutral-500">{card.detail}</p>
             </div>
           ))}
         </div>

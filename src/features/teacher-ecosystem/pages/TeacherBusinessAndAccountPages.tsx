@@ -123,7 +123,7 @@ export function TeacherFinancePage({
   });
 
   if (isLoading || !data) {
-    return <div className="h-64 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />;
+    return <div className="ts-tactile-card h-64 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />;
   }
 
   const cur = data.currency;
@@ -203,7 +203,7 @@ export function TeacherFinancePage({
 
       {section === 'earnings' && (
         <>
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-sm font-extrabold">Monthly Net Revenue Chart</h2>
             <BarTrendChart
               data={data.monthlyChart.map((m) => ({ label: m.month, value: m.net }))}
@@ -212,7 +212,7 @@ export function TeacherFinancePage({
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-sm font-extrabold">Earnings by Course</h2>
               {data.earningsByCourse.length === 0 ? (
                 <p className="mt-3 text-xs text-slate-400">No course earnings recorded yet.</p>
@@ -235,7 +235,7 @@ export function TeacherFinancePage({
               )}
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-sm font-extrabold">Earnings by Student</h2>
               {data.earningsByStudent.length === 0 ? (
                 <p className="mt-3 text-xs text-slate-400">No student payments recorded yet.</p>
@@ -262,7 +262,7 @@ export function TeacherFinancePage({
       )}
 
       {(section === 'transactions' || section === 'earnings') && (
-        <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="ts-tactile-card overflow-x-auto rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
             <h2 className="text-sm font-extrabold">Verified Transaction History</h2>
           </div>
@@ -307,7 +307,7 @@ export function TeacherFinancePage({
       )}
 
       {(section === 'withdrawals' || section === 'earnings') && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-extrabold">Withdrawal & Payout History</h2>
           {data.payouts.length === 0 ? (
             <p className="mt-3 text-xs text-slate-400">No withdrawal requests submitted yet.</p>
@@ -453,7 +453,7 @@ export function TeacherReviewsPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : reviews.length === 0 ? (
         <EmptyStateCard
           title="No verified student reviews yet"
@@ -464,7 +464,7 @@ export function TeacherReviewsPage() {
           {reviews.map((rev) => (
             <div
               key={rev.id}
-              className="rounded-3xl border border-slate-200 bg-white p-6 text-xs dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 text-xs dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -710,38 +710,96 @@ export function TeacherAccountPage({
   });
 
   if (tab === 'help') {
+    const guides = [
+      {
+        title: 'Personal Teaching Contracts',
+        badge: 'Workspace',
+        bg: '#DBEAFE',
+        text: '#1D4ED8',
+        body: 'Students hire teachers per course enrollment (e.g., JLPT N4 or SSW Kaigo). Once you accept a hire request and payment is verified, a dedicated student workspace and private chat are created automatically.',
+      },
+      {
+        title: 'Mock Exams & Student Diamonds',
+        badge: 'Assessments',
+        bg: '#EDE9FE',
+        text: '#6D28D2',
+        body: 'Teacher-authored mock exams assigned inside an active teaching contract are automatically exempt from per-question diamond deductions so your students are never double-charged.',
+      },
+      {
+        title: 'Live Classrooms & Calendar Sync',
+        badge: 'Teaching',
+        bg: '#DCFCE7',
+        text: '#15803D',
+        body: 'Schedule private 1-on-1 or group sessions from Class Management or Calendar. Students see every session automatically converted to their local timezone with one-click join links.',
+      },
+      {
+        title: 'Earnings, Ledger & Withdrawals',
+        badge: 'Payouts',
+        bg: '#FEF3C7',
+        text: '#B45309',
+        body: 'Every verified student payment settles into your Earnings ledger. Once available, request a withdrawal directly to your saved bank account from the Withdrawals section.',
+      },
+    ];
     return (
-      <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-3">
-          <HelpCircle className="h-7 w-7 text-emerald-600" />
-          <div>
-            <h1 className="text-2xl font-black">Educator Help & Support</h1>
-            <p className="text-xs text-slate-500">
-              Guides for Knowmili Personal Teaching Contracts, Live Classrooms, and Payouts.
+      <div className="space-y-6">
+        {/* Creative Warm-Iridescent Educator Help Hero */}
+        <div className="ts-assistant-card relative overflow-hidden rounded-[28px] p-6 text-[#111111] sm:p-9">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#111111] backdrop-blur-xs">
+              <HelpCircle className="h-3.5 w-3.5" />
+              Educator Knowledge Hub
+            </span>
+            <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-4xl">
+              Educator Help &amp; Support
+            </h1>
+            <p className="mt-2 text-xs font-medium leading-relaxed text-[#111111]/80 sm:text-sm">
+              Everything you need to run Knowmili Personal Teaching Contracts, Live Classrooms,
+              Mock Exams, and Payouts smoothly across desktop and mobile.
             </p>
           </div>
         </div>
-        <div className="space-y-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
-            <h2 className="font-extrabold text-slate-900 dark:text-white">
-              How do course-specific teaching contracts work?
-            </h2>
-            <p className="mt-1">
-              Students hire teachers per course enrollment (e.g., JLPT N4 or SSW Kaigo). Once you
-              accept a hire request and the backend verifies payment via signed webhook, a dedicated
-              13-tab workspace and private course conversation are created automatically.
+
+        {/* Full-Width Responsive Guide Cards Grid */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {guides.map((guide) => (
+            <article
+              key={guide.title}
+              className="ts-tactile-card flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-6 shadow-xs dark:border-white/10 dark:bg-[#1b1f27]"
+            >
+              <div>
+                <span
+                  className="inline-block rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
+                  style={{ backgroundColor: guide.bg, color: guide.text }}
+                >
+                  {guide.badge}
+                </span>
+                <h2 className="mt-4 text-base font-black text-[#111111] dark:text-white">
+                  {guide.title}
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300 sm:text-[13px]">
+                  {guide.body}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Quick Support Contact Banner */}
+        <div className="ts-tactile-card flex flex-col items-start justify-between gap-4 rounded-[24px] border border-black/[0.06] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#1b1f27]">
+          <div>
+            <h3 className="text-base font-black text-[#111111] dark:text-white">
+              Need direct help from the Knowmili Educator Team?
+            </h3>
+            <p className="mt-1 text-xs text-neutral-500">
+              Reach out anytime regarding verification, custom exam papers, or payout support.
             </p>
           </div>
-          <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
-            <h2 className="font-extrabold text-slate-900 dark:text-white">
-              Do my assigned mock exams deduct Knowmili diamonds from my students?
-            </h2>
-            <p className="mt-1">
-              No! Teacher-authored mock exams assigned within an active teaching contract are
-              automatically exempt from per-question diamond deductions so students are never
-              double-charged.
-            </p>
-          </div>
+          <a
+            href="mailto:knowmiligames@gmail.com?subject=Teacher%20Studio%20Support"
+            className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#111111] px-5 text-xs font-bold text-white transition hover:bg-neutral-800 sm:w-auto dark:bg-white dark:text-[#111111]"
+          >
+            Contact Support
+          </a>
         </div>
       </div>
     );
@@ -750,7 +808,7 @@ export function TeacherAccountPage({
   if (tab === 'availability') {
     const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     return (
-      <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <h1 className="text-2xl font-black">Teaching Availability & Holidays</h1>
         <div className="space-y-2.5">
           {dayNames.map((dName, idx) => {
@@ -814,7 +872,7 @@ export function TeacherAccountPage({
     const status = String(bundle?.profile.verificationStatus ?? 'NOT_SUBMITTED');
     const latest = bundle?.latestVerification;
     return (
-      <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="h-6 w-6 text-emerald-600" />
@@ -873,89 +931,185 @@ export function TeacherAccountPage({
   }
 
   if (tab === 'settings') {
+    const activeSessions = sessionsData?.sessions ?? [];
+    const summarizeAgent = (ua: string) => {
+      const os = ua.includes('Mac OS')
+        ? 'macOS'
+        : ua.includes('Windows')
+          ? 'Windows'
+          : ua.includes('iPhone') || ua.includes('iPad')
+            ? 'iOS'
+            : ua.includes('Android')
+              ? 'Android'
+              : ua.includes('Linux')
+                ? 'Linux'
+                : 'Device';
+      const browser = ua.includes('Edg/')
+        ? 'Microsoft Edge'
+        : ua.includes('Chrome/')
+          ? 'Chrome / Brave'
+          : ua.includes('Safari/')
+            ? 'Safari'
+            : ua.includes('Firefox/')
+              ? 'Firefox'
+              : 'Web Browser';
+      return `${browser} on ${os}`;
+    };
+
     return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        {/* Password Change */}
-        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="flex items-center gap-2 text-base font-extrabold">
-            <Lock className="h-4 w-4 text-emerald-600" />
-            Security & Password Change
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <input
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Current password"
-              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
-            />
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password (min 8 chars)"
-              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
-            />
+      <div className="space-y-6">
+        {/* Top Security Header */}
+        <div className="ts-tactile-card flex flex-col justify-between gap-4 rounded-[24px] border border-black/[0.06] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#1b1f27]">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DBEAFE] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#1D4ED8]">
+              <Lock className="h-3 w-3" />
+              Account &amp; Security
+            </span>
+            <h1 className="mt-2 text-2xl font-black tracking-tight text-[#111111] dark:text-white">
+              Settings &amp; Security
+            </h1>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              Update your password, monitor active devices, and manage your Teacher Studio account.
+            </p>
           </div>
-          <button
-            type="button"
-            disabled={newPassword.length < 8 || changePasswordMutation.isPending}
-            onClick={() => changePasswordMutation.mutate()}
-            className="rounded-full bg-black px-5 py-2 text-xs font-extrabold text-[#ADFF2F] disabled:opacity-40"
-          >
-            Update Password
-          </button>
+          <div className="flex items-center gap-2 rounded-full bg-[#F1F2F6] px-4 py-2 text-xs font-bold text-[#111111] dark:bg-white/10 dark:text-white">
+            <Monitor className="h-4 w-4 text-[#7C3AED]" />
+            <span>
+              {activeSessions.length || 1} Active Session{activeSessions.length === 1 ? '' : 's'}
+            </span>
+          </div>
         </div>
 
-        {/* Active Sessions */}
-        <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="flex items-center gap-2 text-base font-extrabold">
-            <Monitor className="h-4 w-4 text-emerald-600" />
-            Active Login Sessions
-          </h2>
-          {(sessionsData?.sessions ?? []).length === 0 ? (
-            <p className="text-xs text-slate-400">Current session active.</p>
-          ) : (
-            (sessionsData?.sessions ?? []).map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-100 p-3 text-xs dark:border-slate-800"
-              >
+        {/* Full-Width Responsive 2-Column Bento Layout */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left Column: Password + Active Sessions */}
+          <div className="space-y-6 lg:col-span-8">
+            {/* Password Change */}
+            <div className="ts-tactile-card space-y-4 rounded-[24px] border border-black/[0.06] bg-white p-6 dark:border-white/10 dark:bg-[#1b1f27]">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EDE9FE] text-[#6D28D2]">
+                  <Lock className="h-4 w-4" />
+                </span>
                 <div>
-                  <p className="line-clamp-1 font-bold">{s.userAgent}</p>
-                  <p className="text-[10px] text-slate-400">
-                    Last active: {new Date(s.lastActiveAt).toLocaleString()}
+                  <h2 className="text-base font-black text-[#111111] dark:text-white">
+                    Security &amp; Password Change
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    Use at least 8 characters with a mix of letters and numbers.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => revokeSessionMutation.mutate(s.id)}
-                  className="rounded-full border border-rose-200 px-3 py-1 text-[11px] font-bold text-rose-600"
-                >
-                  Revoke
-                </button>
               </div>
-            ))
-          )}
-        </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Current password"
+                  className="h-11 rounded-2xl border border-black/10 bg-[#F8F8FA] px-4 text-xs font-medium text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+                />
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password (min 8 chars)"
+                  className="h-11 rounded-2xl border border-black/10 bg-[#F8F8FA] px-4 text-xs font-medium text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={newPassword.length < 8 || changePasswordMutation.isPending}
+                onClick={() => changePasswordMutation.mutate()}
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#111111] px-6 text-xs font-bold text-white transition hover:bg-neutral-800 disabled:opacity-40 sm:w-auto dark:bg-white dark:text-[#111111]"
+              >
+                Update Password
+              </button>
+            </div>
 
-        {/* Account Deactivation */}
-        <div className="rounded-3xl border border-rose-200 bg-rose-50/40 p-6 dark:border-rose-900/50 dark:bg-rose-950/20">
-          <h2 className="text-sm font-extrabold text-rose-700 dark:text-rose-300">
-            Account Deactivation
-          </h2>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            Deactivating hides your profile from the Marketplace and revokes all active login
-            sessions.
-          </p>
-          <button
-            type="button"
-            onClick={() => setDeactivateConfirmOpen(true)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-extrabold text-white"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Deactivate Account
-          </button>
+            {/* Active Sessions */}
+            <div className="ts-tactile-card space-y-4 rounded-[24px] border border-black/[0.06] bg-white p-6 dark:border-white/10 dark:bg-[#1b1f27]">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#15803D]">
+                  <Monitor className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-black text-[#111111] dark:text-white">
+                    Active Login Sessions
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    Revoke any device you no longer recognize.
+                  </p>
+                </div>
+              </div>
+
+              {activeSessions.length === 0 ? (
+                <p className="rounded-2xl bg-[#F8F8FA] p-4 text-xs font-medium text-neutral-500 dark:bg-white/5">
+                  Only your current session is active.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {activeSessions.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-[#F8F8FA] p-4 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-white/8 dark:bg-white/5"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-[#111111] dark:text-white">
+                          {summarizeAgent(s.userAgent)}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-neutral-500">
+                          Last active: {new Date(s.lastActiveAt).toLocaleString()}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => revokeSessionMutation.mutate(s.id)}
+                        className="w-full shrink-0 rounded-full border border-rose-200 bg-white px-4 py-1.5 text-[11px] font-bold text-rose-600 transition hover:bg-rose-50 sm:w-auto dark:border-rose-900/50 dark:bg-transparent"
+                      >
+                        Revoke
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Account Status + Deactivation */}
+          <div className="space-y-6 lg:col-span-4">
+            <div className="ts-assistant-card rounded-[24px] p-6 text-[#111111]">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#111111]/70">
+                Security Tip
+              </p>
+              <h3 className="mt-2 text-lg font-black leading-snug">
+                Keep your Teacher Studio protected
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#111111]/80">
+                Revoke old browser sessions whenever you sign in from a shared studio computer. Your
+                student contracts and payout history remain safely encrypted.
+              </p>
+            </div>
+
+            <div className="rounded-[24px] border border-rose-200/80 bg-rose-50/60 p-6 dark:border-rose-900/50 dark:bg-rose-950/20">
+              <span className="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
+                Danger Zone
+              </span>
+              <h2 className="mt-3 text-base font-black text-rose-700 dark:text-rose-300">
+                Account Deactivation
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                Deactivating hides your profile from the Marketplace and revokes all active login
+                sessions.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDeactivateConfirmOpen(true)}
+                className="mt-5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 text-xs font-extrabold text-white shadow-xs transition hover:bg-rose-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Deactivate Account
+              </button>
+            </div>
+          </div>
         </div>
 
         <ConfirmDialog
@@ -972,7 +1126,7 @@ export function TeacherAccountPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+    <div className="ts-tactile-card mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <h1 className="text-2xl font-black">Public Teacher Profile Settings</h1>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -8,6 +9,8 @@ import {
   CheckCircle2,
   ClipboardList,
   DollarSign,
+  Kanban,
+  LayoutGrid,
   MessageSquare,
   Plus,
   ShieldCheck,
@@ -27,7 +30,12 @@ import {
   KpiGridSkeleton,
   StatusBadge,
   formatMoney,
+  useEcosystemToast,
 } from '../components/EcosystemUiPrimitives';
+import {
+  TeacherWorkspaceBoard,
+  type WorkspaceBoardItem,
+} from '../components/TeacherWorkspaceBoard';
 
 interface OverviewResponse {
   profile: {
@@ -131,6 +139,8 @@ interface OverviewResponse {
 export function TeacherOverviewPage() {
   const navigate = useNavigate();
   const { toTeacher } = useTeacherPath();
+  const { pushToast } = useEcosystemToast();
+  const [viewMode, setViewMode] = useState<'board' | 'analytics'>('board');
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['eco-teacher-overview'],
     queryFn: () => ecoFetch<OverviewResponse>('/teacher-ecosystem/teacher/overview'),
@@ -188,134 +198,304 @@ export function TeacherOverviewPage() {
   };
   const firstName = (profile.fullName || 'Sensei').split(' ')[0] || 'Sensei';
 
+  const boardItems = useMemo<WorkspaceBoardItem[]>(() => {
+    const out: WorkspaceBoardItem[] = [];
+    const toInit = (name: string) =>
+      name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || 'ST';
+
+    widgets.pendingHireRequests.forEach((req) => {
+      out.push({
+        id: `hire-${req.id}`,
+        column: 'todo',
+        tags: [
+          { label: 'Hire Request', tone: 'blue' },
+          { label: req.courseTitle || 'Course', tone: 'purple' },
+        ],
+        title: `${req.studentName} — ${req.packageName}`,
+        description: req.learningGoals || 'New student request waiting for your review and schedule approval.',
+        progress: 15,
+        attachmentsCount: 1,
+        commentsCount: 1,
+        avatars: [toInit(req.studentName)],
+        to: toTeacher('hire-requests'),
+      });
+    });
+
+    widgets.upcomingClasses.forEach((cls) => {
+      out.push({
+        id: `class-${cls.id}`,
+        column: 'in_progress',
+        tags: [
+          { label: 'Live Class', tone: 'green' },
+          { label: cls.classType || 'Session', tone: 'mint' },
+        ],
+        title: cls.title,
+        description: `${cls.courseTitle} • Scheduled ${new Date(cls.startTimeUtc).toLocaleString()}`,
+        progress: 55,
+        attachmentsCount: 2,
+        commentsCount: 1,
+        avatars: [toInit(firstName), 'CL'],
+        to: toTeacher('live-classes'),
+      });
+    });
+
+    widgets.studentsNeedingAttention.forEach((st) => {
+      out.push({
+        id: `attn-${st.contractId}`,
+        column: 'review',
+        tags: [
+          { label: 'Review', tone: 'pink' },
+          { label: st.courseTitle || 'Student', tone: 'amber' },
+        ],
+        title: `Follow up with ${st.studentName}`,
+        description: `${st.overdueCount} overdue task(s) • Current average score ${st.averageScore ?? 'N/A'}%`,
+        progress: Math.max(20, st.averageScore ?? 40),
+        attachmentsCount: st.overdueCount,
+        commentsCount: 2,
+        avatars: [toInit(st.studentName)],
+        to: toTeacher(`students/${st.contractId}`),
+      });
+    });
+
+    widgets.studentPerformanceOverview.forEach((st) => {
+      const done = st.status === 'COMPLETED';
+      out.push({
+        id: `perf-${st.contractId}`,
+        column: done ? 'completed' : 'in_progress',
+        tags: [
+          { label: done ? 'Completed' : 'Active Student', tone: done ? 'blue' : 'green' },
+          { label: st.courseTitle || 'Track', tone: 'purple' },
+        ],
+        title: st.studentName,
+        description: `${st.courseTitle} • Ongoing guided study & exam preparation workspace.`,
+        progress: done ? 100 : Math.max(35, st.averageScore ?? 65),
+        attachmentsCount: 3,
+        commentsCount: 2,
+        avatars: [toInit(st.studentName), toInit(firstName)],
+        to: toTeacher(`students/${st.contractId}`),
+      });
+    });
+
+    if (out.length === 0) {
+      out.push(
+        {
+          id: 'starter-course',
+          column: 'todo',
+          tags: [{ label: 'Setup', tone: 'blue' }],
+          title: 'Configure Your Teaching Courses',
+          description: 'Select the JLPT, JFT-Basic, or SSW tracks you want to teach students.',
+          progress: 20,
+          attachmentsCount: 1,
+          commentsCount: 0,
+          avatars: [toInit(firstName)],
+          to: toTeacher('courses'),
+        },
+        {
+          id: 'starter-packages',
+          column: 'in_progress',
+          tags: [
+            { label: 'Packages', tone: 'green' },
+            { label: 'Pricing', tone: 'mint' },
+          ],
+          title: 'Publish 1-on-1 & Group Packages',
+          description: 'Set hourly rates, session bundles, and trial availability for learners.',
+          progress: 50,
+          attachmentsCount: 2,
+          commentsCount: 1,
+          avatars: [toInit(firstName)],
+          to: toTeacher('packages'),
+        },
+        {
+          id: 'starter-exams',
+          column: 'review',
+          tags: [{ label: 'Assessments', tone: 'pink' }],
+          title: 'Build Practice Exams & Theory Notes',
+          description: 'Create custom mock papers and grammar notes for your enrolled students.',
+          progress: 70,
+          attachmentsCount: 3,
+          commentsCount: 1,
+          avatars: [toInit(firstName)],
+          to: toTeacher('exams'),
+        },
+        {
+          id: 'starter-profile',
+          column: 'completed',
+          tags: [{ label: 'Profile', tone: 'purple' }],
+          title: 'Public Educator Profile Live',
+          description: 'Preview how global learners discover and book your classes.',
+          progress: 100,
+          attachmentsCount: 1,
+          commentsCount: 2,
+          avatars: [toInit(firstName)],
+          to: toTeacher('about-me'),
+        },
+      );
+    }
+
+    return out;
+  }, [
+    firstName,
+    toTeacher,
+    widgets.pendingHireRequests,
+    widgets.studentPerformanceOverview,
+    widgets.studentsNeedingAttention,
+    widgets.upcomingClasses,
+  ]);
+
   const kpiCards = [
     {
       label: 'Total Assigned Students',
       value: kpis.totalAssignedStudents,
       Icon: Users,
-      accent: 'bg-[#F6FDE8] text-[#2E7D1B]',
+      accent: 'bg-[#DBEAFE] text-[#1D4ED8]',
       to: toTeacher('students'),
     },
     {
       label: 'Active Students',
       value: kpis.activeStudents,
       Icon: CheckCircle2,
-      accent: 'bg-emerald-50 text-emerald-700',
+      accent: 'bg-[#DCFCE7] text-[#15803D]',
       to: toTeacher('students?status=ACTIVE'),
     },
     {
       label: 'Completed Students',
       value: kpis.completedStudents,
       Icon: Award,
-      accent: 'bg-sky-50 text-sky-700',
+      accent: 'bg-[#CCFBF1] text-[#0F766E]',
       to: toTeacher('students?status=COMPLETED'),
     },
     {
       label: 'New Hire Requests',
       value: kpis.newHireRequests,
       Icon: UserCheck,
-      accent: 'bg-[#ADFF2F] text-black',
+      accent: 'bg-[#EDE9FE] text-[#6D28D2]',
       to: toTeacher('hire-requests'),
     },
     {
       label: "Today's Classes",
       value: kpis.todaysClasses,
       Icon: Video,
-      accent: 'bg-violet-50 text-violet-700',
+      accent: 'bg-[#FCE7F3] text-[#BE185D]',
       to: toTeacher('live-classes'),
     },
     {
       label: 'Pending Assignments',
       value: kpis.pendingAssignments,
       Icon: ClipboardList,
-      accent: 'bg-amber-50 text-amber-800',
+      accent: 'bg-[#FEF3C7] text-[#B45309]',
       to: toTeacher('assignments'),
     },
     {
       label: 'Monthly Earnings',
       value: formatMoney(kpis.monthlyEarnings, kpis.currency),
       Icon: DollarSign,
-      accent: 'bg-emerald-50 text-emerald-700',
+      accent: 'bg-[#DCFCE7] text-[#15803D]',
       to: toTeacher('earnings'),
     },
     {
       label: 'Available Balance',
       value: formatMoney(kpis.availableBalance, kpis.currency),
       Icon: Wallet,
-      accent: 'bg-[#F6FDE8] text-[#2E7D1B]',
+      accent: 'bg-[#DBEAFE] text-[#1D4ED8]',
       to: toTeacher('withdrawals'),
     },
     {
       label: 'Avg Student Performance',
       value: `${kpis.averageStudentPerformance}%`,
       Icon: TrendingUp,
-      accent: 'bg-sky-50 text-sky-700',
+      accent: 'bg-[#EDE9FE] text-[#6D28D2]',
       to: toTeacher('analytics'),
     },
     {
       label: 'Teacher Rating',
       value: kpis.ratingCount > 0 ? `${Number(kpis.teacherRating || 0).toFixed(1)} ★` : 'New',
       Icon: Star,
-      accent: 'bg-amber-50 text-amber-700',
+      accent: 'bg-[#FEF3C7] text-[#B45309]',
       to: toTeacher('reviews'),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Welcome & Onboarding/Verification Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs lg:flex-row lg:items-center dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-4">
-          <img
-            src="/images_hero/Green Dog Waving Animation.gif"
-            alt="Knowmili Mascot"
-            className="h-16 w-16 shrink-0 rounded-2xl bg-[#F6FDE8] object-contain p-1"
-          />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#ADFF2F] px-2.5 py-0.5 text-[11px] font-extrabold text-black">
-                <Sparkles className="h-3 w-3" />
-                Educator Workspace
-              </span>
-              <StatusBadge status={profile.isVerified ? 'VERIFIED' : profile.verificationStatus} />
-            </div>
-            <h1 className="mt-1.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-              Welcome back, {firstName}!
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {profile.professionalTitle ||
-                'Manage your students, personalized learning plans, live classes, and exam readiness.'}
-            </p>
+      {/* Tactile Workspace Header (Clean Image 1 Aesthetic — No Mascot GIF) */}
+      <div className="ts-tactile-card flex flex-col justify-between gap-4 rounded-[24px] border border-black/[0.05] bg-white p-6 lg:flex-row lg:items-center dark:border-white/10 dark:bg-[#1b1f27]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-3 py-1 text-[11px] font-bold text-[#6D28D2]">
+              <Sparkles className="h-3 w-3" />
+              Educator Studio
+            </span>
+            <StatusBadge status={profile.isVerified ? 'VERIFIED' : profile.verificationStatus} />
           </div>
+          <h1 className="mt-2 text-2xl font-black tracking-tight text-[#111111] sm:text-[26px] dark:text-white">
+            Welcome back, {firstName}
+          </h1>
+          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            {profile.professionalTitle ||
+              'Drag cards across your workflow board, manage live classes, and monitor student mastery.'}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Board / Analytics Switcher Pill */}
+          <div className="inline-flex items-center gap-1 rounded-full bg-[#F1F2F6] p-1 dark:bg-white/10">
+            <button
+              type="button"
+              onClick={() => setViewMode('board')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'board'
+                  ? 'bg-white text-[#111111] shadow-xs dark:bg-[#2a303d] dark:text-white'
+                  : 'text-neutral-500 hover:text-[#111111]'
+              }`}
+            >
+              <Kanban className="h-3.5 w-3.5" />
+              Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('analytics')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'analytics'
+                  ? 'bg-white text-[#111111] shadow-xs dark:bg-[#2a303d] dark:text-white'
+                  : 'text-neutral-500 hover:text-[#111111]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Analytics
+            </button>
+          </div>
+
           {!profile.onboardingCompleted && (
             <Link
               to={toTeacher('onboarding')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-4 py-2.5 text-xs font-extrabold text-black shadow-xs hover:bg-[#9BE629]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-4 py-2 text-xs font-bold text-[#6D28D2] hover:bg-[#DDD6FE]"
             >
               <ShieldCheck className="h-4 w-4" />
-              Resume Onboarding (Step {profile.onboardingStep}/7)
+              Resume Setup ({profile.onboardingStep}/7)
             </Link>
           )}
           <Link
             to={toTeacher('live-classes')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-2.5 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800 dark:bg-slate-800 dark:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-neutral-800 dark:bg-white dark:text-[#111111]"
           >
             <Plus className="h-3.5 w-3.5" />
             Schedule Class
           </Link>
           <Link
             to={`/teachers/${profile.userId}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-bold text-[#111111] hover:bg-[#F1F2F6] dark:border-white/10 dark:bg-[#232833] dark:text-white"
           >
             Public Profile
           </Link>
         </div>
       </div>
 
-      {/* 10 Real KPI Cards */}
+      {/* 10 Tactile KPI Cards */}
       <div className="grid gap-3.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {kpiCards.map((kpi) => {
           const Icon = kpi.Icon;
@@ -323,23 +503,50 @@ export function TeacherOverviewPage() {
             <Link
               key={kpi.label}
               to={kpi.to}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card group flex flex-col justify-between rounded-[22px] border border-black/[0.05] bg-white p-4 dark:border-white/10 dark:bg-[#1b1f27]"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                   {kpi.label}
                 </span>
                 <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${kpi.accent}`}>
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              <p className="mt-3 text-2xl font-black tracking-tight text-[#111111] dark:text-white">
                 {kpi.value}
               </p>
             </Link>
           );
         })}
       </div>
+
+      {/* Interactive Drag-and-Drop Teaching Workflow Board (Exact Image 1 Experience) */}
+      {viewMode === 'board' && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[#111111] dark:text-white">
+                Interactive Teaching Workflow Board
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Drag and drop any card between columns to organize your daily teaching workflow.
+              </p>
+            </div>
+          </div>
+          <TeacherWorkspaceBoard
+            storageKey={`knowmili_teacher_overview_board_${profile.userId}`}
+            initialItems={boardItems}
+            onCardMoved={(item, col) =>
+              pushToast({
+                title: `Moved "${item.title}"`,
+                description: `Column updated to ${col.replace('_', ' ')}`,
+                tone: 'info',
+              })
+            }
+          />
+        </section>
+      )}
 
       {/* Personalized Teacher Recommendations */}
       {widgets.recommendations.length > 0 && (

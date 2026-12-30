@@ -44,7 +44,7 @@ export function TeacherTheoryLibraryPage() {
       {isLoading ? (
         <p className="text-sm text-slate-600">Loading theory...</p>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="ts-tactile-card rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <BookOpen className="mx-auto h-8 w-8 text-slate-400" />
           <p className="mt-3 text-sm font-bold text-slate-800">No theory saved yet</p>
           <p className="mt-1 text-xs text-slate-500">
@@ -61,7 +61,7 @@ export function TeacherTheoryLibraryPage() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3">
             {items.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div key={item.id} className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4">
                 <button type="button" onClick={() => setOpenId(item.id)} className="w-full text-left">
                   <p className="text-sm font-extrabold text-slate-900">{item.title}</p>
                   <p className="mt-1 text-xs text-slate-500">

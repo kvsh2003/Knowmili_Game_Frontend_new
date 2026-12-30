@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Knowmili Unified Tactile Studio Theme (Student & Admin Workspaces)
+   Exact visual parity with Knowmili Teacher Studio:
+   soft #F1F2F6 canvas, dual-rail #F8F8FA / #F4F4F7 navigation, floating
+   crisp white cards, cursor-tracking spotlight sheen, matte-black pill CTAs,
+   warm iridescent studio card, and pastel semantic badges.
+   Scoped strictly to `.studio-workspace-shell`.
+   ========================================================================== */
+
+.studio-workspace-shell {
+  --sw-canvas: #f1f2f6;
+  --sw-rail: #f8f8fa;
+  --sw-drawer: #f4f4f7;
+  --sw-surface: #ffffff;
+  --sw-ink: #111111;
+  --sw-muted: #6b7280;
+  --sw-border: rgba(17, 17, 17, 0.07);
+  --sw-shadow-sm: 0 2px 10px rgba(17, 17, 17, 0.035);
+  --sw-shadow-md: 0 12px 30px rgba(17, 17, 17, 0.075);
+  --sw-shadow-drag: 0 26px 52px rgba(17, 17, 17, 0.16);
+  --sw-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--sw-canvas);
+  color: var(--sw-ink);
+}
+
+.dark .studio-workspace-shell {
+  --sw-canvas: #0f1115;
+  --sw-rail: #13161c;
+  --sw-drawer: #161920;
+  --sw-surface: #1b1f27;
+  --sw-ink: #f8fafc;
+  --sw-muted: #94a3b8;
+  --sw-border: rgba(255, 255, 255, 0.08);
+}
+
+/* Smooth page enter transition across all Student & Admin routes */
+@keyframes swFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sw-page-enter {
+  animation: swFadeSlideUp 360ms var(--sw-spring) backwards;
+}
+
+/* Tactile click press physics on buttons & interactive links */
+.studio-workspace-shell button:not(:disabled),
+.studio-workspace-shell a {
+  transition:
+    transform 180ms var(--sw-spring),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 220ms var(--sw-spring),
+    color 180ms ease;
+}
+
+.studio-workspace-shell button:not(:disabled):active {
+  transform: scale(0.972);
+}
+
+/* Tactile floating cards with cursor-tracking iridescent spotlight sheen */
+.studio-workspace-shell .sw-tactile-card,
+.studio-workspace-shell main section > div.rounded-3xl,
+.studio-workspace-shell main section > div.rounded-2xl,
+.studio-workspace-shell main > div .rounded-3xl.bg-white,
+.studio-workspace-shell main > div .rounded-2xl.bg-white {
+  position: relative;
+  border-color: var(--sw-border);
+  box-shadow: var(--sw-shadow-sm);
+  transition:
+    transform 260ms var(--sw-spring),
+    box-shadow 260ms var(--sw-spring),
+    border-color 220ms ease;
+}
+
+.studio-workspace-shell .sw-tactile-card::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--sw-mx, 50%) var(--sw-my, 50%),
+    rgba(139, 92, 246, 0.09),
+    rgba(56, 189, 248, 0.06) 45%,
+    transparent 75%
+  );
+  transition: opacity 240ms ease;
+}
+
+.studio-workspace-shell .sw-tactile-card:hover::after {
+  opacity: 1;
+}
+
+.studio-workspace-shell .sw-tactile-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sw-shadow-md);
+}
+
+/* Lifted Iridescent Drag Card Effect (matching Teacher Studio Kanban) */
+.sw-draggable-card {
+  cursor: grab;
+  user-select: none;
+  transition:
+    transform 240ms var(--sw-spring),
+    box-shadow 240ms var(--sw-spring),
+    background 260ms ease,
+    border-color 200ms ease;
+}
+
+.sw-draggable-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sw-shadow-md);
+}
+
+.sw-draggable-card:active {
+  cursor: grabbing;
+}
+
+.sw-card-dragging {
+  cursor: grabbing !important;
+  background: linear-gradient(135deg, #c3e8ff 0%, #c6f6de 48%, #dad0ff 100%) !important;
+  color: #111111 !important;
+  border-color: rgba(17, 17, 17, 0.14) !important;
+  transform: rotate(-1.8deg) scale(1.035) !important;
+  box-shadow: var(--sw-shadow-drag) !important;
+  z-index: 40;
+}
+
+/* Warm Iridescent Assistant / Studio Card (bottom of sidebar, matching Teacher Studio) */
+.sw-assistant-card {
+  background: linear-gradient(
+    145deg,
+    #ffe3a8 0%,
+    #ffc2b4 36%,
+    #f6a8d2 68%,
+    #c6c2ff 100%
+  );
+  box-shadow: 0 10px 26px rgba(246, 168, 210, 0.28);
+}
+
+/* Cool Iridescent Accent Card (for Student Streak / Admin Workflow highlight) */
+.sw-iridescent-card {
+  background: linear-gradient(135deg, #d7efff 0%, #d4fae8 48%, #e4dcff 100%);
+  box-shadow: 0 12px 28px rgba(139, 92, 246, 0.12);
+}
+
+/* Global Color Harmonization inside Student & Admin Workspaces
+   Replaces legacy neon lime (#ADFF2F / #F6FDE8) across all 30+ sub-pages
+   with the crisp Teacher Studio palette automatically. */
+.studio-workspace-shell .bg-\[\#ADFF2F\] {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.studio-workspace-shell .hover\:bg-\[\#ADFF2F\]:hover,
+.studio-workspace-shell .hover\:bg-\[\#9ef01a\]:hover {
+  background-color: #262626 !important;
+  color: #ffffff !important;
+}
+
+.studio-workspace-shell .text-\[\#ADFF2F\] {
+  color: #ffffff !important;
+}
+
+.studio-workspace-shell .bg-\[\#F6FDE8\],
+.studio-workspace-shell .bg-\[\#F6FDE8\]\/70,
+.studio-workspace-shell .bg-\[\#F6FDE8\]\/55,
+.studio-workspace-shell .bg-\[\#F6FDE8\]\/50 {
+  background-color: #f3f4f8 !important;
+}
+
+.studio-workspace-shell .hover\:bg-\[\#F6FDE8\]:hover,
+.studio-workspace-shell .hover\:bg-\[\#F6FDE8\]\/40:hover {
+  background-color: #eceef4 !important;
+}
+
+.studio-workspace-shell .border-lime-300,
+.studio-workspace-shell .border-lime-200,
+.studio-workspace-shell .border-\[\#ADFF2F\] {
+  border-color: rgba(17, 17, 17, 0.09) !important;
+}
+
+.studio-workspace-shell .text-\[\#2E7D1B\] {
+  color: #111111 !important;
+}
+
+/* Dark mode overrides for harmonized utility classes */
+.dark .studio-workspace-shell .bg-\[\#ADFF2F\] {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+.dark .studio-workspace-shell .text-\[\#ADFF2F\] {
+  color: #111111 !important;
+}
+
+.dark .studio-workspace-shell .bg-\[\#F6FDE8\],
+.studio-workspace-shell .dark .bg-\[\#F6FDE8\] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.dark .studio-workspace-shell .bg-white {
+  background-color: #1b1f27;
+}
+
+/* Sleek thin scrollbars inside studio rails */
+.studio-workspace-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-workspace-shell ::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.14);
+  border-radius: 999px;
+}
+
+.studio-workspace-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}

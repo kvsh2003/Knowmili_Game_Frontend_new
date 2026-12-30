@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
+  CalendarDays,
   Check,
+  Compass,
+  Crown,
+  Flag,
   Flame,
   Gem,
+  GripHorizontal,
   Heart,
   Link2,
   Lock,
   Route,
+  ShoppingBag,
+  Star,
   Target,
   Trophy,
   Zap,
@@ -27,12 +34,17 @@ import {
 } from '@/features/courses/readingPracticeShared';
 import { useAuthStore } from '@/stores/auth.store';
 import {
+  AdventureMapEnvironment,
+  WORLD_THEME_CONFIG,
+  type AdventureWorldTheme,
+} from './AdventureMapEnvironment';
+import './adventureMapTheme.css';
+import {
   LearningPathNodeIcon,
   pathStepCompletionLabel,
   readLocalCompletedPathNodes,
   readPassedSkipNodeIds,
   resolveNodeContentType,
-  skipNodeOffsetPx,
   subscribeLearningPathUpdates,
   type LearningPathNode,
   type LearningPathOrganizerRecord,
@@ -76,12 +88,52 @@ interface ConnectedStageEntry {
   accentColor: string;
 }
 
+interface CursorSparkle {
+  id: number;
+  x: number;
+  y: number;
+  color: string;
+  size: number;
+}
+
+const SPARKLE_COLORS = ['#F472B6', '#FACC15', '#38BDF8', '#A78BFA', '#34D399'];
+
+// Smooth S-curve coordinates in a 600px virtual SVG width
+const MAP_WIDTH = 600;
+const STEP_VERTICAL_SPACING = 152;
+const TOP_PAD = 118;
+
+function getNodeCurveX(idx: number, offsetPx?: number): number {
+  const wave = Math.sin(idx * 1.18) * 145;
+  const adminBias = typeof offsetPx === 'number' ? Math.max(-70, Math.min(70, offsetPx * 0.5)) : 0;
+  return Math.max(105, Math.min(MAP_WIDTH - 105, MAP_WIDTH / 2 + wave + adminBias));
+}
+
+function getSkipNodeCoords(mainX: number, mainY: number) {
+  const goRight = mainX <= MAP_WIDTH / 2;
+  const sx = goRight ? Math.min(MAP_WIDTH - 84, mainX + 148) : Math.max(84, mainX - 148);
+  return { x: sx, y: mainY + 64 };
+}
+
+function buildCurvedPath(x1: number, y1: number, x2: number, y2: number): string {
+  const midY = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+}
+
 export function GamifiedGuideDashboardPage() {
   const { userId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const authUser = useAuthStore((s) => s.user);
   const uid = authUser?.id ?? userId ?? 'userID';
+  const displayName = authUser?.displayName ?? 'Learner';
+  const avatarInitials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'KM';
   const { wallet } = useEconomyWallet(uid);
   const dailyQuests = useMemo(() => buildDailyQuests(wallet.streak), [wallet.streak]);
 
@@ -105,6 +157,23 @@ export function GamifiedGuideDashboardPage() {
   const [selectedTabKey, setSelectedTabKey] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [courseSubscriptionIds, setCourseSubscriptionIds] = useState<string[]>([]);
+
+  // Interactive Adventure World State: theme, mouse sparkles, drag-to-pan, draggable player avatar
+  const [worldTheme, setWorldTheme] = useState<AdventureWorldTheme>('sakura');
+  const [sparkles, setSparkles] = useState<CursorSparkle[]>([]);
+  const [draggingAvatar, setDraggingAvatar] = useState(false);
+  const [avatarDragPos, setAvatarDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredDropKey, setHoveredDropKey] = useState<string | null>(null);
+  const [isPanning, setIsPanning] = useState(false);
+  const [dropNotice, setDropNotice] = useState<string | null>(null);
+
+  const mapViewportRef = useRef<HTMLDivElement | null>(null);
+  const lastSparkleRef = useRef<number>(0);
+  const sparkleIdRef = useRef<number>(0);
+  const panStartRef = useRef<{ y: number; scrollTop: number; scrollEl: HTMLElement | null } | null>(
+    null,
+  );
+  const dropHandlersRef = useRef<Map<string, () => void>>(new Map());
 
   useEffect(() => {
     if (!uid || uid === 'userID') return;
@@ -334,7 +403,6 @@ export function GamifiedGuideDashboardPage() {
       });
     }
 
-    // Add standalone sub-categories that are not already part of a connected Course Category organizer
     const standaloneMap = new Map<string, GuideViewTab>();
 
     for (const c of startedCourses) {
@@ -391,7 +459,6 @@ export function GamifiedGuideDashboardPage() {
     return [...tabs, ...Array.from(standaloneMap.values())];
   }, [publishedOrganizers, publishedPaths, startedCourses, subCategories]);
 
-  // Select appropriate tab automatically
   useEffect(() => {
     if (guideTabs.length === 0) return;
 
@@ -404,7 +471,6 @@ export function GamifiedGuideDashboardPage() {
     }
 
     if (requestedSubCategoryId) {
-      // If requestedSubCategoryId belongs to an organized Course Category, open that connected path!
       const parentOrg = publishedOrganizers.find((o) =>
         o.connectedSubCategoryIds.includes(requestedSubCategoryId),
       );
@@ -457,7 +523,6 @@ export function GamifiedGuideDashboardPage() {
     [activeTab, publishedOrganizers],
   );
 
-  // Build ordered stages: either multi-stage from Organizer or 1-stage for a standalone Sub-Category
   const activeStages = useMemo<ConnectedStageEntry[]>(() => {
     if (activeOrganizer) {
       return activeOrganizer.connectedSubCategoryIds.map((subId) => {
@@ -475,7 +540,7 @@ export function GamifiedGuideDashboardPage() {
           path: matchedPath,
           nodes: matchedPath?.nodes ?? [],
           themeColor: matchedPath?.themeColor || activeOrganizer.themeColor || '#000000',
-          accentColor: matchedPath?.accentColor || '#58CC02',
+          accentColor: matchedPath?.accentColor || '#EC4899',
         };
       });
     }
@@ -491,7 +556,7 @@ export function GamifiedGuideDashboardPage() {
           path: matchedPath,
           nodes: matchedPath.nodes ?? [],
           themeColor: matchedPath.themeColor || '#000000',
-          accentColor: matchedPath.accentColor || '#58CC02',
+          accentColor: matchedPath.accentColor || '#EC4899',
         },
       ];
     }
@@ -523,7 +588,8 @@ export function GamifiedGuideDashboardPage() {
   const getCompletedExamLevelsForSub = useCallback(
     (subId: string): number[] => {
       if (!subId) return [];
-      const fromApi = startedCourses.find((c) => c.subCategoryId === subId)?.completedLevelNumbers ?? [];
+      const fromApi =
+        startedCourses.find((c) => c.subCategoryId === subId)?.completedLevelNumbers ?? [];
       try {
         const raw =
           localStorage.getItem(`knowmili_completed_levels_${uid}_${subId}`) ??
@@ -590,7 +656,6 @@ export function GamifiedGuideDashboardPage() {
     ],
   );
 
-  // Compute per-stage completion and unlock status across the connected sequence
   const evaluatedStages = useMemo(() => {
     const enforceLock = activeOrganizer ? activeOrganizer.enforceSequentialLock !== false : true;
     let allPreviousStagesDone = true;
@@ -601,8 +666,7 @@ export function GamifiedGuideDashboardPage() {
       const completedInStage = stage.nodes.filter((n) =>
         isPathNodeCompleted(n, stage.subCategoryId),
       ).length;
-      const isStageDone =
-        stage.nodes.length > 0 ? completedInStage >= stage.nodes.length : true;
+      const isStageDone = stage.nodes.length > 0 ? completedInStage >= stage.nodes.length : true;
 
       if (!isStageDone) {
         allPreviousStagesDone = false;
@@ -645,14 +709,122 @@ export function GamifiedGuideDashboardPage() {
   const activeXp = totalXp;
   const lessonsLeftForLeaderboard = Math.max(0, 2 - completedNodesCount);
 
+  // Mouse parallax + sparkle trail + drag-to-pan handlers on the adventure map viewport
+  const handleMapPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = mapViewportRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * -28;
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * -20;
+    el.style.setProperty('--map-px', `${nx.toFixed(1)}px`);
+    el.style.setProperty('--map-py', `${ny.toFixed(1)}px`);
+
+    // Subtle sparkle trail on mouse move
+    const now = performance.now();
+    if (now - lastSparkleRef.current > 85) {
+      lastSparkleRef.current = now;
+      const id = ++sparkleIdRef.current;
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const color = SPARKLE_COLORS[id % SPARKLE_COLORS.length] ?? '#F472B6';
+      const size = 8 + (id % 6);
+      setSparkles((prev) => [...prev.slice(-10), { id, x: sx, y: sy, color, size }]);
+      window.setTimeout(() => {
+        setSparkles((prev) => prev.filter((s) => s.id !== id));
+      }, 740);
+    }
+
+    // Grab-to-pan vertical scrolling when dragging empty canvas
+    if (isPanning && panStartRef.current && !draggingAvatar) {
+      const dy = e.clientY - panStartRef.current.y;
+      if (panStartRef.current.scrollEl) {
+        panStartRef.current.scrollEl.scrollTop = panStartRef.current.scrollTop - dy;
+      } else {
+        window.scrollTo({ top: panStartRef.current.scrollTop - dy });
+      }
+    }
+  };
+
+  const handleMapPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, [data-avatar-token="true"]')) return;
+    const scrollEl = mapViewportRef.current?.closest('main') as HTMLElement | null;
+    setIsPanning(true);
+    panStartRef.current = {
+      y: e.clientY,
+      scrollTop: scrollEl ? scrollEl.scrollTop : window.scrollY,
+      scrollEl,
+    };
+  };
+
+  const handleMapPointerUp = () => {
+    if (isPanning) {
+      setIsPanning(false);
+      panStartRef.current = null;
+    }
+  };
+
+  // Global pointer tracking while dragging the Player Avatar Token onto any unlocked node!
+  useEffect(() => {
+    if (!draggingAvatar) return;
+
+    const handleMove = (e: PointerEvent) => {
+      setAvatarDragPos({ x: e.clientX, y: e.clientY });
+      const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+      const dropEl = elUnder?.closest?.('[data-drop-key]') as HTMLElement | null;
+      setHoveredDropKey(dropEl?.dataset.dropKey ?? null);
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+      const dropEl = elUnder?.closest?.('[data-drop-key]') as HTMLElement | null;
+      const key = dropEl?.dataset.dropKey;
+      setDraggingAvatar(false);
+      setAvatarDragPos(null);
+      setHoveredDropKey(null);
+
+      if (key) {
+        const handler = dropHandlersRef.current.get(key);
+        if (handler) {
+          setDropNotice('Launching level...');
+          window.setTimeout(() => setDropNotice(null), 1600);
+          handler();
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+  }, [draggingAvatar]);
+
+  const themeCfg = WORLD_THEME_CONFIG[worldTheme];
+  const isDarkWorld = !themeCfg.textDark;
+
+  // Clear and rebuild drop handler registry on render
+  dropHandlersRef.current.clear();
+
+  const scrollToActiveNode = () => {
+    const activeEl = document.querySelector('[data-active-step="true"]');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   return (
     <div className="mx-auto grid max-w-[1440px] gap-6 xl:grid-cols-12">
-      {/* Center Winding Level Path — Supports Full Connected Multi-Sub-Category Paths */}
-      <div className="rounded-3xl bg-white p-5 shadow-md shadow-black/5 sm:p-8 xl:col-span-8">
-        <div className="mx-auto max-w-xl">
-          {guideTabs.length > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              {guideTabs.map((tab) => {
+      {/* LEFT / CENTER: Interactive Candy-Crush-Inspired Japanese Adventure World Map */}
+      <div className="flex flex-col gap-4 xl:col-span-8">
+        {/* Top Course Selector Pills + World Theme Switcher Bar */}
+        <div className="sw-tactile-card flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-black/[0.06] bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {guideTabs.length > 0 ? (
+              guideTabs.map((tab) => {
                 const isSelected = tab.key === selectedTabKey;
                 return (
                   <button
@@ -661,513 +833,891 @@ export function GamifiedGuideDashboardPage() {
                     onClick={() => handleSelectTab(tab)}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                       isSelected
-                        ? 'text-white shadow-md shadow-black/5'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-[#111111] text-white shadow-sm'
+                        : 'bg-[#F4F4F7] text-neutral-600 hover:bg-black/10 hover:text-[#111111]'
                     }`}
-                    style={
-                      isSelected
-                        ? { backgroundColor: tab.themeColor || '#000000' }
-                        : undefined
-                    }
                   >
                     {tab.kind === 'organizer' && <Link2 className="h-3.5 w-3.5" />}
                     <span>{tab.title}</span>
                   </button>
                 );
-              })}
+              })
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#111111]">
+                <Compass className="h-4 w-4 text-violet-600" />
+                Adventure Learning Map
+              </span>
+            )}
+          </div>
+
+          {/* World Theme Mood Switcher */}
+          <div className="flex items-center gap-1 rounded-full bg-[#F4F4F7] p-1">
+            {(['sakura', 'lagoon', 'twilight'] as AdventureWorldTheme[]).map((t) => {
+              const cfg = WORLD_THEME_CONFIG[t];
+              const active = worldTheme === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setWorldTheme(t)}
+                  title={cfg.label}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    active
+                      ? 'bg-white text-[#111111] shadow-xs'
+                      : 'text-neutral-500 hover:text-[#111111]'
+                  }`}
+                >
+                  <span>{cfg.emoji}</span>
+                  <span className="hidden sm:inline">{cfg.label.split(' ')[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Animated Adventure World Canvas */}
+        <div
+          ref={mapViewportRef}
+          onPointerMove={handleMapPointerMove}
+          onPointerDown={handleMapPointerDown}
+          onPointerUp={handleMapPointerUp}
+          onPointerLeave={handleMapPointerUp}
+          className={`adv-map-viewport relative rounded-[30px] border-2 border-white/80 shadow-[0_18px_50px_rgba(17,24,39,0.12)] ${
+            isPanning ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          {/* Illustrated Multi-Layer Parallax Background Environment */}
+          <AdventureMapEnvironment theme={worldTheme} />
+
+          {/* Subtle Mouse Sparkle Trail Layer */}
+          <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            {sparkles.map((sp) => (
+              <svg
+                key={sp.id}
+                className="adv-mouse-sparkle"
+                style={{ left: sp.x, top: sp.y, width: sp.size, height: sp.size }}
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M8 0 L9.8 6.2 L16 8 L9.8 9.8 L8 16 L6.2 9.8 L0 8 L6.2 6.2 Z"
+                  fill={sp.color}
+                />
+              </svg>
+            ))}
+          </div>
+
+          {/* Dragging Helper Toast */}
+          {(draggingAvatar || dropNotice) && (
+            <div className="pointer-events-none sticky top-3 z-30 flex justify-center px-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#111111]/90 px-4 py-1.5 text-xs font-extrabold text-white shadow-xl backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                <span>
+                  {dropNotice ??
+                    (hoveredDropKey
+                      ? 'Release to jump into this level!'
+                      : 'Drag your avatar onto any glowing unlocked level pad!')}
+                </span>
+              </div>
             </div>
           )}
 
-          {isLoading ? (
-            <div className="rounded-2xl bg-slate-50 p-10 text-center text-xs font-bold text-slate-500">
-              Loading learning path...
-            </div>
-          ) : evaluatedStages.length > 0 ? (
-            <div className="space-y-5">
-              {/* Master Connected Course Category Header (shown when viewing an organized multi-stage path) */}
-              {activeOrganizer && (
-                <div
-                  className="space-y-3 rounded-2xl p-5 text-white shadow-md"
-                  style={{ backgroundColor: activeOrganizer.themeColor || '#000000' }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <Link
-                        to={`/${uid}/dashboard`}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ADFF2F] hover:underline"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>{activeOrganizer.categoryTitle || 'Connected Course Path'}</span>
-                      </Link>
-                      <h1 className="mt-1 text-lg font-extrabold sm:text-xl">
-                        {activeOrganizer.title}
-                      </h1>
-                      {activeOrganizer.description && (
-                        <p className="mt-1 text-xs text-white/80">{activeOrganizer.description}</p>
-                      )}
-                    </div>
-
-                    <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">
-                      {completedNodesCount}/{totalNodesAcrossView} Steps
-                    </span>
-                  </div>
-
-                  {/* Quick Stage Jump Pills showing the connected chain */}
-                  {evaluatedStages.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-3">
-                      {evaluatedStages.map((st, sIdx) => (
-                        <button
-                          key={st.subCategoryId}
-                          type="button"
-                          onClick={() => {
-                            const el = document.getElementById(`guide-stage-${st.subCategoryId}`);
-                            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
-                            st.isStageDone
-                              ? 'bg-[#58CC02] text-white'
-                              : st.stageUnlocked
-                                ? 'bg-[#ADFF2F] text-black'
-                                : 'bg-white/15 text-white/75'
-                          }`}
-                        >
-                          <span>
-                            {sIdx + 1}. {st.subCategoryTitle}
-                          </span>
-                          {st.isStageDone ? (
-                            <Check className="h-3 w-3 stroke-[3]" />
-                          ) : !st.stageUnlocked ? (
-                            <Lock className="h-2.5 w-2.5" />
-                          ) : null}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+          {/* Foreground Map Content */}
+          <div className="relative z-10 px-3 pt-5 pb-24 sm:px-6 sm:pt-7">
+            <div className="mx-auto max-w-[640px]">
+              {isLoading ? (
+                <div className="rounded-[24px] bg-white/85 p-10 text-center text-xs font-extrabold text-neutral-600 shadow-lg backdrop-blur-md">
+                  Loading your Japanese adventure world...
                 </div>
-              )}
-
-              {/* Continuous Connected Multi-Stage Winding Path */}
-              <div className="flex flex-col items-center">
-                {evaluatedStages.map((stage, stageIdx) => {
-                  const nextStage = evaluatedStages[stageIdx + 1] ?? null;
-
-                  return (
+              ) : evaluatedStages.length > 0 ? (
+                <div className="space-y-8">
+                  {/* Master Connected Course Banner (Storybook Header) */}
+                  {activeOrganizer && (
                     <div
-                      key={stage.subCategoryId}
-                      id={`guide-stage-${stage.subCategoryId}`}
-                      className="flex w-full flex-col items-center"
+                      className="adv-ribbon-banner space-y-3 rounded-[26px] border-2 border-white/60 p-5 text-white backdrop-blur-xs"
+                      style={{ background: themeCfg.ribbonBg }}
                     >
-                      {/* Stage Banner */}
-                      <div
-                        className={`flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-white shadow-md transition ${
-                          !stage.stageUnlocked ? 'opacity-75' : ''
-                        }`}
-                        style={{ backgroundColor: stage.themeColor || '#11183C' }}
-                      >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          {!activeOrganizer ? (
-                            <Link
-                              to={`/${uid}/dashboard`}
-                              className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white/80 hover:text-white"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" />
-                              <span>{stage.subCategoryTitle}</span>
-                            </Link>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
-                              {!stage.stageUnlocked && <Lock className="h-2.5 w-2.5" />}
-                              Stage {stageIdx + 1} of {evaluatedStages.length}
-                            </span>
-                          )}
-
-                          <h2 className="mt-1 text-base font-extrabold sm:text-lg">
-                            {activeOrganizer
-                              ? stage.subCategoryTitle
-                              : stage.path?.title || stage.subCategoryTitle}
-                          </h2>
-                          {stage.path?.description && (
-                            <p className="mt-0.5 text-xs text-white/80">{stage.path.description}</p>
+                          <Link
+                            to={`/${uid}/dashboard`}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-white/90 uppercase hover:underline"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            <span>{activeOrganizer.categoryTitle || 'Connected Course Path'}</span>
+                          </Link>
+                          <h1 className="mt-1 text-lg font-black tracking-tight sm:text-xl">
+                            {activeOrganizer.title}
+                          </h1>
+                          {activeOrganizer.description && (
+                            <p className="mt-1 text-xs font-medium text-white/90">
+                              {activeOrganizer.description}
+                            </p>
                           )}
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="rounded-xl bg-black/25 px-2.5 py-1 text-xs font-extrabold">
-                            {stage.completedInStage}/{stage.nodes.length}
-                          </span>
-                          {stage.stageUnlocked && (
-                            <Link
-                              to={`/${uid}/exam/${stage.subCategoryId}`}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-xs transition hover:bg-white/25"
-                            >
-                              <BookOpen className="h-3.5 w-3.5" />
-                              <span>Exam</span>
-                            </Link>
-                          )}
-                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/25 px-3 py-1 text-xs font-black backdrop-blur-xs">
+                          <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+                          {completedNodesCount}/{totalNodesAcrossView} Steps
+                        </span>
                       </div>
 
-                      {/* Stage Winding Nodes */}
-                      {stage.nodes.length === 0 ? (
-                        <div className="my-5 w-full rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-500">
-                          No path nodes configured for <strong>{stage.subCategoryTitle}</strong>{' '}
-                          yet.
-                        </div>
-                      ) : (
-                        <div className="relative flex flex-col items-center py-7">
-                          {stage.nodes.map((node, idx) => {
-                            const isCompleted = isPathNodeCompleted(node, stage.subCategoryId);
-                            const prevNode = stage.nodes[idx - 1];
-                            const prevDone =
-                              idx === 0
-                                ? true
-                                : prevNode
-                                  ? isPathNodeCompleted(prevNode, stage.subCategoryId)
-                                  : true;
-                            const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
-                            const isUnlocked = levelsSeparate || (stage.stageUnlocked && prevDone);
-                            const isActive = isUnlocked && !isCompleted;
-                            const nodeBg = node.nodeColor || stage.accentColor || '#58CC02';
-                            const ct = resolveNodeContentType(node);
-
-                            const resolvedReadingId =
-                              node.readingPracticeId || publishedReadings[0]?.id || '';
-                            const resolvedAlphabetId =
-                              node.alphabetPracticeId || publishedAlphabets[0]?.id || '';
-                            const resolvedExamSubId =
-                              node.examSubCategoryId || stage.subCategoryId;
-
-                            const isTargetMissing =
-                              (ct === 'reading' && !resolvedReadingId) ||
-                              (ct === 'alphabet' && !resolvedAlphabetId) ||
-                              (ct === 'theory' && !node.theoryId);
-
-                            const handleNodeClick = () => {
-                              const guideSub = stage.subCategoryId;
-                              const startLesson = () => {
-                              if (ct === 'reading') {
-                                if (!resolvedReadingId) return;
-                                void navigate(
-                                  `/${uid}/foundation/reading/${encodeURIComponent(resolvedReadingId)}?subCategoryId=${encodeURIComponent(guideSub)}&nodeId=${encodeURIComponent(node.id)}&level=${idx + 1}`,
+                      {evaluatedStages.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/25 pt-3">
+                          {evaluatedStages.map((st, sIdx) => (
+                            <button
+                              key={st.subCategoryId}
+                              type="button"
+                              onClick={() => {
+                                const el = document.getElementById(
+                                  `guide-stage-${st.subCategoryId}`,
                                 );
-                                return;
-                              }
-                              if (ct === 'alphabet') {
-                                if (!resolvedAlphabetId) return;
-                                const params = new URLSearchParams();
-                                if (node.alphabetSubTopicId) {
-                                  params.set('topic', node.alphabetSubTopicId);
-                                }
-                                if (guideSub) {
-                                  params.set('guideSubCategoryId', guideSub);
-                                }
-                                const qs = params.toString();
-                                void navigate(
-                                  `/${uid}/foundation/alphabet/${encodeURIComponent(resolvedAlphabetId)}${qs ? `?${qs}` : ''}`,
-                                );
-                                return;
-                              }
-                              if (ct === 'theory') {
-                                if (!node.theoryId) return;
-                                void navigate(
-                                  `/${uid}/foundation/theory/${encodeURIComponent(node.theoryId)}?subCategoryId=${encodeURIComponent(guideSub)}&nodeId=${encodeURIComponent(node.id)}&level=${idx + 1}&xp=${node.xp}`,
-                                );
-                                return;
-                              }
-                              void navigate(
-                                `/${uid}/exam/${encodeURIComponent(resolvedExamSubId)}?level=${node.levelNumber}`,
-                              );
-                              };
-                              if (node.skipNode?.paperId && !isCompleted) {
-                                setSkipOffer({
-                                  node,
-                                  subCategoryId: guideSub,
-                                  continueLesson: startLesson,
-                                });
-                                return;
-                              }
-                              startLesson();
-                            };
-
-                            const activeCalloutLabel =
-                              ct === 'reading'
-                                ? 'READ ALOUD'
-                                : ct === 'alphabet'
-                                  ? 'PRACTICE LETTERS'
-                                  : ct === 'theory'
-                                    ? 'READ THEORY'
-                                    : 'START';
-
-                            const typeMetaLabel =
-                              ct === 'reading'
-                                ? 'VOICE READING'
-                                : ct === 'alphabet'
-                                  ? node.alphabetSubTopicTitle
-                                    ? `ALPHABET (${node.alphabetSubTopicTitle})`
-                                    : 'ALPHABET'
-                                  : ct === 'theory'
-                                    ? 'THEORY'
-                                    : `EXAM LEVEL ${node.levelNumber}`;
-
-                            return (
-                              <div key={node.id} className="flex flex-col items-center">
-                                {idx > 0 && (
-                                  <div
-                                    className={`my-1.5 h-6 w-1 rounded-full ${
-                                      isUnlocked ? 'bg-[#58CC02]' : 'bg-slate-200'
-                                    }`}
-                                  />
-                                )}
-
-                                <div
-                                  className="relative flex flex-col items-center gap-1.5"
-                                  style={{ transform: `translateX(${node.offsetPx ?? 0}px)` }}
-                                >
-                                  {isActive && (
-                                    <div className="mb-1 animate-bounce rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold tracking-wider text-[#000000] shadow-md shadow-black/10">
-                                      {activeCalloutLabel}
-                                    </div>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    disabled={!isUnlocked || isTargetMissing}
-                                    onClick={handleNodeClick}
-                                    aria-label={`Step ${idx + 1}: ${node.title}`}
-                                    className={`relative flex h-16 w-16 items-center justify-center rounded-full text-white transition ${
-                                      isActive
-                                        ? 'ring-8 ring-[#ADFF2F] shadow-lg hover:brightness-105 active:translate-y-0.5'
-                                        : isCompleted
-                                          ? 'shadow-md hover:brightness-105 active:translate-y-0.5'
-                                          : 'cursor-not-allowed opacity-60 shadow-sm'
-                                    }`}
-                                    style={{ backgroundColor: nodeBg }}
-                                  >
-                                    <LearningPathNodeIcon
-                                      nodeType={node.nodeType}
-                                      nodeIcon={node.nodeIcon}
-                                      className="h-6 w-6 text-white"
-                                    />
-
-                                    {isCompleted && (
-                                      <span
-                                        title="Completed"
-                                        className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#58CC02] text-white ring-2 ring-white shadow"
-                                      >
-                                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                      </span>
-                                    )}
-
-                                    {!isUnlocked && (
-                                      <span
-                                        title="Locked"
-                                        className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-700 text-white ring-2 ring-white shadow"
-                                      >
-                                        <Lock className="h-3 w-3" />
-                                      </span>
-                                    )}
-                                  </button>
-
-                                  <span
-                                    className={`text-xs font-extrabold ${
-                                      !isUnlocked ? 'text-slate-400' : 'text-[#11183C]'
-                                    }`}
-                                  >
-                                    {ct === 'exam_level'
-                                      ? `L${node.levelNumber}: ${node.title}`
-                                      : `Step ${idx + 1}: ${node.title}`}
-                                  </span>
-                                  <span className="text-[10px] font-bold text-slate-400">
-                                    {typeMetaLabel} · +{node.xp} XP
-                                  </span>
-                                  {pathStepCompletionLabel(isCompleted, skippedNodeIds.has(node.id)) && (
-                                    <span className="text-[10px] font-extrabold text-[#2E7D1B]">
-                                      {pathStepCompletionLabel(isCompleted, skippedNodeIds.has(node.id))}
-                                    </span>
-                                  )}
-                                </div>
-
-                                {node.skipNode?.paperId && (
-                                  <div
-                                    className="mt-3 flex flex-col items-center gap-1.5"
-                                    style={{
-                                      transform: `translateX(${node.skipNode.offsetPx ?? skipNodeOffsetPx(node.offsetPx ?? 0)}px)`,
-                                    }}
-                                  >
-                                    <button
-                                      type="button"
-                                      disabled={!isUnlocked && !isCompleted}
-                                      onClick={() =>
-                                        navigate(
-                                          `/${uid}/learning-path/skip/${encodeURIComponent(stage.subCategoryId)}/${encodeURIComponent(node.id)}`,
-                                        )
-                                      }
-                                      aria-label={`Skip ${node.title}`}
-                                      className={`relative flex h-14 w-14 items-center justify-center rounded-full text-white shadow-md transition ${
-                                        isCompleted
-                                          ? 'opacity-70'
-                                          : isUnlocked
-                                            ? 'ring-4 ring-[#F59E0B]/40 hover:brightness-105'
-                                            : 'cursor-not-allowed opacity-60'
-                                      }`}
-                                      style={{ backgroundColor: node.skipNode.nodeColor || '#F59E0B' }}
-                                    >
-                                      <LearningPathNodeIcon
-                                        nodeType="checkpoint"
-                                        nodeIcon={node.skipNode.nodeIcon || 'target'}
-                                        className="h-5 w-5 text-white"
-                                      />
-                                      {!isUnlocked && !isCompleted && (
-                                        <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-white ring-2 ring-white">
-                                          <Lock className="h-3 w-3" />
-                                        </span>
-                                      )}
-                                    </button>
-                                    <span className="text-[11px] font-extrabold text-[#11183C]">
-                                      Skip: {node.skipNode.title || node.skipNode.paperTitle}
-                                    </span>
-                                    <span className="text-[10px] font-bold text-slate-400">
-                                      Pass {node.skipNode.passingScore}% to skip this step
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Continuous Bridge Connecting End of This Sub-Category to Start of Next Sub-Category */}
-                      {nextStage && (
-                        <div className="mb-2 flex w-full flex-col items-center">
-                          <div
-                            className={`h-7 w-1 rounded-full ${
-                              stage.isStageDone ? 'bg-[#58CC02]' : 'bg-slate-200'
-                            }`}
-                          />
-                          <div
-                            className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-[11px] font-extrabold shadow-xs ${
-                              stage.isStageDone
-                                ? 'border-[#58CC02] bg-[#F6FDE8] text-[#2E7D1B]'
-                                : 'border-slate-200 bg-slate-50 text-slate-500'
-                            }`}
-                          >
-                            {stage.isStageDone ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 stroke-[3] text-[#58CC02]" />
-                                <span>
-                                  {stage.subCategoryTitle} Complete &rarr; Next:{' '}
-                                  <strong>{nextStage.subCategoryTitle}</strong>
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Link2 className="h-3.5 w-3.5 text-slate-400" />
-                                <span>
-                                  Finish {stage.subCategoryTitle} &rarr; Unlocks{' '}
-                                  <strong>{nextStage.subCategoryTitle}</strong>
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          <div
-                            className={`h-7 w-1 rounded-full ${
-                              stage.isStageDone ? 'bg-[#58CC02]' : 'bg-slate-200'
-                            }`}
-                          />
+                                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }}
+                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                                st.isStageDone
+                                  ? 'bg-emerald-400 text-[#111111] shadow-xs'
+                                  : st.stageUnlocked
+                                    ? 'bg-white text-[#111111] shadow-xs'
+                                    : 'bg-black/20 text-white/80'
+                              }`}
+                            >
+                              <span>
+                                {sIdx + 1}. {st.subCategoryTitle}
+                              </span>
+                              {st.isStageDone ? (
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              ) : !st.stageUnlocked ? (
+                                <Lock className="h-2.5 w-2.5" />
+                              ) : null}
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+
+                  {/* Multi-Stage Winding Candy-Road Adventure Map */}
+                  <div className="flex flex-col items-center gap-6">
+                    {evaluatedStages.map((stage, stageIdx) => {
+                      const nextStage = evaluatedStages[stageIdx + 1] ?? null;
+
+                      // Compute SVG S-curve positions for every node in this stage
+                      const positionedNodes = stage.nodes.map((node, idx) => {
+                        const x = getNodeCurveX(idx, node.offsetPx);
+                        const y = TOP_PAD + idx * STEP_VERTICAL_SPACING;
+                        const skipCoords = node.skipNode?.paperId
+                          ? getSkipNodeCoords(x, y)
+                          : null;
+                        return { node, idx, x, y, skipCoords };
+                      });
+
+                      const stageSvgHeight =
+                        stage.nodes.length > 0
+                          ? TOP_PAD + (stage.nodes.length - 1) * STEP_VERTICAL_SPACING + 150
+                          : 0;
+
+                      return (
+                        <div
+                          key={stage.subCategoryId}
+                          id={`guide-stage-${stage.subCategoryId}`}
+                          className="flex w-full flex-col items-center"
+                        >
+                          {/* Painted Storybook Ribbon Stage Banner (Like "Bubblegum Hill" in Image 2) */}
+                          <div
+                            className={`adv-ribbon-banner flex w-full flex-wrap items-center justify-between gap-3 rounded-[24px] border-2 border-white/75 px-5 py-4 text-white transition ${
+                              !stage.stageUnlocked ? 'opacity-80' : ''
+                            }`}
+                            style={{ background: themeCfg.ribbonBg }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              {!activeOrganizer ? (
+                                <Link
+                                  to={`/${uid}/dashboard`}
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-white/90 uppercase hover:underline"
+                                >
+                                  <ArrowLeft className="h-3.5 w-3.5" />
+                                  <span>{stage.subCategoryTitle}</span>
+                                </Link>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider uppercase">
+                                  {!stage.stageUnlocked && <Lock className="h-2.5 w-2.5" />}
+                                  World {stageIdx + 1} of {evaluatedStages.length}
+                                </span>
+                              )}
+
+                              <h2 className="mt-1 text-base font-black tracking-tight sm:text-lg">
+                                {activeOrganizer
+                                  ? stage.subCategoryTitle
+                                  : stage.path?.title || stage.subCategoryTitle}
+                              </h2>
+                              {stage.path?.description && (
+                                <p className="mt-0.5 text-xs font-medium text-white/90">
+                                  {stage.path.description}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-3 py-1 text-xs font-black">
+                                <Crown className="h-3.5 w-3.5 text-amber-300" />
+                                {stage.completedInStage}/{stage.nodes.length}
+                              </span>
+                              {stage.stageUnlocked && (
+                                <Link
+                                  to={`/${uid}/exam/${stage.subCategoryId}`}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-black tracking-wider text-[#111111] uppercase shadow-sm transition hover:scale-105"
+                                >
+                                  <BookOpen className="h-3.5 w-3.5" />
+                                  <span>Exam</span>
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Winding S-Curve Game Map Area */}
+                          {stage.nodes.length === 0 ? (
+                            <div className="my-5 w-full rounded-[22px] bg-white/85 p-6 text-center text-xs font-bold text-neutral-600 shadow-md backdrop-blur-md">
+                              No path nodes configured for <strong>{stage.subCategoryTitle}</strong>{' '}
+                              yet.
+                            </div>
+                          ) : (
+                            <div
+                              className="relative mt-2 w-full"
+                              style={{ height: `${stageSvgHeight}px` }}
+                            >
+                              {/* SVG Winding Striped Candy-Ribbon Adventure Road */}
+                              <svg
+                                viewBox={`0 0 ${MAP_WIDTH} ${stageSvgHeight}`}
+                                preserveAspectRatio="none"
+                                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                              >
+                                {/* Main S-Curve Road Segments */}
+                                {positionedNodes.map((curr, i) => {
+                                  const next = positionedNodes[i + 1];
+                                  if (!next) return null;
+                                  const d = buildCurvedPath(curr.x, curr.y, next.x, next.y);
+                                  const currDone = isPathNodeCompleted(
+                                    curr.node,
+                                    stage.subCategoryId,
+                                  );
+                                  const levelsSeparate = courseSubscriptionIds.includes(
+                                    stage.subCategoryId,
+                                  );
+                                  const segmentUnlocked =
+                                    levelsSeparate || (stage.stageUnlocked && currDone);
+
+                                  return (
+                                    <g key={`road-${curr.node.id}`}>
+                                      {/* Roadbed drop shadow */}
+                                      <path
+                                        d={d}
+                                        fill="none"
+                                        stroke={themeCfg.roadShadow}
+                                        strokeWidth="26"
+                                        strokeLinecap="round"
+                                        transform="translate(0, 6)"
+                                      />
+                                      {/* Crisp white ribbon road base */}
+                                      <path
+                                        d={d}
+                                        fill="none"
+                                        stroke={segmentUnlocked ? themeCfg.roadBase : '#E2E8F0'}
+                                        strokeWidth="22"
+                                        strokeLinecap="round"
+                                      />
+                                      {/* Candy-striped animated dashed overlay */}
+                                      <path
+                                        d={d}
+                                        fill="none"
+                                        stroke={
+                                          segmentUnlocked
+                                            ? currDone
+                                              ? '#10B981'
+                                              : themeCfg.roadStripe
+                                            : '#CBD5E1'
+                                        }
+                                        strokeWidth="12"
+                                        strokeDasharray="16 20"
+                                        strokeLinecap="round"
+                                        className={segmentUnlocked ? 'adv-road-flow' : ''}
+                                      />
+                                    </g>
+                                  );
+                                })}
+
+                                {/* Curved Side Branches Leading to Skip Exam Islands */}
+                                {positionedNodes.map(({ node, x, y, skipCoords }) => {
+                                  if (!skipCoords) return null;
+                                  const d = buildCurvedPath(x, y, skipCoords.x, skipCoords.y);
+                                  return (
+                                    <g key={`skip-road-${node.id}`}>
+                                      <path
+                                        d={d}
+                                        fill="none"
+                                        stroke="rgba(217, 119, 6, 0.25)"
+                                        strokeWidth="12"
+                                        strokeLinecap="round"
+                                        transform="translate(0, 4)"
+                                      />
+                                      <path
+                                        d={d}
+                                        fill="none"
+                                        stroke="#FDE68A"
+                                        strokeWidth="8"
+                                        strokeDasharray="10 10"
+                                        strokeLinecap="round"
+                                      />
+                                    </g>
+                                  );
+                                })}
+                              </svg>
+
+                              {/* Positioned Interactive 3D Stepping-Stone Nodes */}
+                              {positionedNodes.map(({ node, idx, x, y, skipCoords }) => {
+                                const isCompleted = isPathNodeCompleted(node, stage.subCategoryId);
+                                const prevNode = stage.nodes[idx - 1];
+                                const prevDone =
+                                  idx === 0
+                                    ? true
+                                    : prevNode
+                                      ? isPathNodeCompleted(prevNode, stage.subCategoryId)
+                                      : true;
+                                const levelsSeparate = courseSubscriptionIds.includes(
+                                  stage.subCategoryId,
+                                );
+                                const isUnlocked =
+                                  levelsSeparate || (stage.stageUnlocked && prevDone);
+                                const isActive = isUnlocked && !isCompleted;
+                                const ct = resolveNodeContentType(node);
+
+                                const resolvedReadingId =
+                                  node.readingPracticeId || publishedReadings[0]?.id || '';
+                                const resolvedAlphabetId =
+                                  node.alphabetPracticeId || publishedAlphabets[0]?.id || '';
+                                const resolvedExamSubId =
+                                  node.examSubCategoryId || stage.subCategoryId;
+
+                                const isTargetMissing =
+                                  (ct === 'reading' && !resolvedReadingId) ||
+                                  (ct === 'alphabet' && !resolvedAlphabetId) ||
+                                  (ct === 'theory' && !node.theoryId);
+
+                                const handleNodeClick = () => {
+                                  const guideSub = stage.subCategoryId;
+                                  const startLesson = () => {
+                                    if (ct === 'reading') {
+                                      if (!resolvedReadingId) return;
+                                      void navigate(
+                                        `/${uid}/foundation/reading/${encodeURIComponent(resolvedReadingId)}?subCategoryId=${encodeURIComponent(guideSub)}&nodeId=${encodeURIComponent(node.id)}&level=${idx + 1}`,
+                                      );
+                                      return;
+                                    }
+                                    if (ct === 'alphabet') {
+                                      if (!resolvedAlphabetId) return;
+                                      const params = new URLSearchParams();
+                                      if (node.alphabetSubTopicId) {
+                                        params.set('topic', node.alphabetSubTopicId);
+                                      }
+                                      if (guideSub) {
+                                        params.set('guideSubCategoryId', guideSub);
+                                      }
+                                      const qs = params.toString();
+                                      void navigate(
+                                        `/${uid}/foundation/alphabet/${encodeURIComponent(resolvedAlphabetId)}${qs ? `?${qs}` : ''}`,
+                                      );
+                                      return;
+                                    }
+                                    if (ct === 'theory') {
+                                      if (!node.theoryId) return;
+                                      void navigate(
+                                        `/${uid}/foundation/theory/${encodeURIComponent(node.theoryId)}?subCategoryId=${encodeURIComponent(guideSub)}&nodeId=${encodeURIComponent(node.id)}&level=${idx + 1}&xp=${node.xp}`,
+                                      );
+                                      return;
+                                    }
+                                    void navigate(
+                                      `/${uid}/exam/${encodeURIComponent(resolvedExamSubId)}?level=${node.levelNumber}`,
+                                    );
+                                  };
+                                  if (node.skipNode?.paperId && !isCompleted) {
+                                    setSkipOffer({
+                                      node,
+                                      subCategoryId: guideSub,
+                                      continueLesson: startLesson,
+                                    });
+                                    return;
+                                  }
+                                  startLesson();
+                                };
+
+                                const mainDropKey = `step:${stage.subCategoryId}:${node.id}`;
+                                if (isUnlocked && !isTargetMissing) {
+                                  dropHandlersRef.current.set(mainDropKey, handleNodeClick);
+                                }
+
+                                const skipDropKey = `skip:${stage.subCategoryId}:${node.id}`;
+                                const handleSkipClick = () => {
+                                  void navigate(
+                                    `/${uid}/learning-path/skip/${encodeURIComponent(stage.subCategoryId)}/${encodeURIComponent(node.id)}`,
+                                  );
+                                };
+                                if (node.skipNode?.paperId && (isUnlocked || isCompleted)) {
+                                  dropHandlersRef.current.set(skipDropKey, handleSkipClick);
+                                }
+
+                                const activeCalloutLabel =
+                                  ct === 'reading'
+                                    ? 'READ ALOUD'
+                                    : ct === 'alphabet'
+                                      ? 'PRACTICE LETTERS'
+                                      : ct === 'theory'
+                                        ? 'READ THEORY'
+                                        : 'START';
+
+                                const typeMetaLabel =
+                                  ct === 'reading'
+                                    ? 'VOICE READING'
+                                    : ct === 'alphabet'
+                                      ? node.alphabetSubTopicTitle
+                                        ? `ALPHABET (${node.alphabetSubTopicTitle})`
+                                        : 'ALPHABET'
+                                      : ct === 'theory'
+                                        ? 'THEORY'
+                                        : `EXAM LEVEL ${node.levelNumber}`;
+
+                                // Glossy Candy Pad Palette (Active Magenta, Completed Gold, Locked Frosted Lavender)
+                                const padFill = isActive
+                                  ? 'linear-gradient(180deg, #F472B6 0%, #EC4899 55%, #DB2777 100%)'
+                                  : isCompleted
+                                    ? 'linear-gradient(180deg, #FCD34D 0%, #F59E0B 55%, #D97706 100%)'
+                                    : isUnlocked
+                                      ? 'linear-gradient(180deg, #60A5FA 0%, #3B82F6 60%, #2563EB 100%)'
+                                      : 'linear-gradient(180deg, #CBD5E1 0%, #94A3B8 100%)';
+
+                                const padLip = isActive
+                                  ? '#9D174D'
+                                  : isCompleted
+                                    ? '#92400E'
+                                    : isUnlocked
+                                      ? '#1D4ED8'
+                                      : '#64748B';
+
+                                const leftPct = `${(x / MAP_WIDTH) * 100}%`;
+                                const isMainDropTarget =
+                                  draggingAvatar && isUnlocked && !isTargetMissing;
+                                const isMainHovered = hoveredDropKey === mainDropKey;
+
+                                return (
+                                  <div key={node.id}>
+                                    {/* Main Stepping-Stone Pad */}
+                                    <div
+                                      data-active-step={isActive ? 'true' : undefined}
+                                      data-drop-key={
+                                        isUnlocked && !isTargetMissing ? mainDropKey : undefined
+                                      }
+                                      className="absolute -translate-x-1/2 -translate-y-1/2"
+                                      style={{ left: leftPct, top: `${y}px`, zIndex: isActive ? 18 : 12 }}
+                                    >
+                                      <div className="relative flex flex-col items-center">
+                                        {/* Floating Checkered Finish Flag on Active Node (Image 2 nod) */}
+                                        {isActive && (
+                                          <div className="adv-sway pointer-events-none absolute -top-9 -right-10 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-black text-rose-600 shadow-md">
+                                            <Flag className="h-3 w-3 fill-rose-500 text-rose-600" />
+                                            <span>GO!</span>
+                                          </div>
+                                        )}
+
+                                        {/* DRAGGABLE PLAYER AVATAR TOKEN sitting on the active node! */}
+                                        {isActive && !draggingAvatar && (
+                                          <div
+                                            data-avatar-token="true"
+                                            role="button"
+                                            tabIndex={0}
+                                            title="Drag & drop your avatar onto any unlocked level!"
+                                            onPointerDown={(ev) => {
+                                              ev.stopPropagation();
+                                              setDraggingAvatar(true);
+                                              setAvatarDragPos({ x: ev.clientX, y: ev.clientY });
+                                            }}
+                                            className="adv-avatar-float group absolute -top-20 z-20 flex flex-col items-center"
+                                          >
+                                            <div className="mb-1 rounded-full bg-[#111111] px-2.5 py-0.5 text-[9.5px] font-black tracking-wider whitespace-nowrap text-white shadow-md">
+                                              {activeCalloutLabel}
+                                            </div>
+                                            <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] border-sky-400 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 text-sm font-black text-white shadow-[0_8px_18px_rgba(124,58,237,0.45)] transition group-hover:scale-110">
+                                              <span>{avatarInitials}</span>
+                                              <span className="absolute -bottom-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-[#111111] ring-2 ring-white">
+                                                {idx + 1}
+                                              </span>
+                                              <GripHorizontal className="absolute -top-2 -right-2 h-4 w-4 rounded-full bg-white p-0.5 text-[#111111] shadow-xs" />
+                                            </div>
+                                            <div className="h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-sky-400" />
+                                          </div>
+                                        )}
+
+                                        {/* Completed Floating Mini Golden Crown (Image 2 style) */}
+                                        {isCompleted && (
+                                          <div className="adv-bob pointer-events-none absolute -top-6 z-10">
+                                            <Crown className="h-6 w-6 fill-amber-300 text-amber-600 drop-shadow-sm" />
+                                          </div>
+                                        )}
+
+                                        {/* Pulsing Aura / Drag-Drop Landing Beacon */}
+                                        {isActive && (
+                                          <span className="adv-active-pulse pointer-events-none absolute h-20 w-20 rounded-full bg-pink-400/50" />
+                                        )}
+                                        {isMainDropTarget && (
+                                          <span
+                                            className={`adv-drop-beacon pointer-events-none absolute -inset-3 rounded-full border-4 ${
+                                              isMainHovered
+                                                ? 'border-emerald-400 bg-emerald-300/35'
+                                                : 'border-amber-300 bg-amber-200/20'
+                                            }`}
+                                          />
+                                        )}
+
+                                        {/* 3D Glossy Stepping-Stone Button */}
+                                        <button
+                                          type="button"
+                                          disabled={!isUnlocked || isTargetMissing}
+                                          onClick={handleNodeClick}
+                                          aria-label={`Step ${idx + 1}: ${node.title}`}
+                                          className={`adv-pad-3d relative flex h-[70px] w-[78px] items-center justify-center rounded-[50%/44%] border-2 border-white/80 text-white ${
+                                            !isUnlocked || isTargetMissing
+                                              ? 'cursor-not-allowed opacity-75'
+                                              : 'cursor-pointer'
+                                          } ${isMainHovered ? 'scale-110 ring-4 ring-emerald-400' : ''}`}
+                                          style={
+                                            {
+                                              background: padFill,
+                                              '--pad-lip': padLip,
+                                            } as React.CSSProperties
+                                          }
+                                        >
+                                          <LearningPathNodeIcon
+                                            nodeType={node.nodeType}
+                                            nodeIcon={node.nodeIcon}
+                                            className="h-7 w-7 text-white drop-shadow-xs"
+                                          />
+
+                                          {isCompleted && (
+                                            <span
+                                              title="Completed"
+                                              className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white shadow"
+                                            >
+                                              <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                            </span>
+                                          )}
+
+                                          {!isUnlocked && (
+                                            <span
+                                              title="Locked"
+                                              className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-white ring-2 ring-white shadow"
+                                            >
+                                              <Lock className="h-3 w-3" />
+                                            </span>
+                                          )}
+                                        </button>
+
+                                        {/* 3 Twinkling Golden Stars Underneath Completed Levels (Image 2 style!) */}
+                                        {isCompleted && (
+                                          <div className="mt-1.5 flex items-center gap-0.5">
+                                            {[0, 1, 2].map((s) => (
+                                              <Star
+                                                key={s}
+                                                className={`adv-star-twinkle h-3.5 w-3.5 fill-amber-400 text-amber-600 drop-shadow-2xs ${
+                                                  s === 1 ? '-translate-y-0.5 h-4 w-4' : ''
+                                                }`}
+                                                style={{ animationDelay: `${s * 0.25}s` }}
+                                              />
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        {/* Crisp Floating Label Pill */}
+                                        <div
+                                          className={`mt-2 max-w-[190px] rounded-2xl px-3 py-1 text-center shadow-sm backdrop-blur-md ${
+                                            isDarkWorld
+                                              ? 'bg-[#111111]/70 text-white ring-1 ring-white/15'
+                                              : 'bg-white/90 text-[#111111] ring-1 ring-black/[0.06]'
+                                          }`}
+                                        >
+                                          <p className="truncate text-[11px] font-black leading-tight">
+                                            {ct === 'exam_level'
+                                              ? `L${node.levelNumber}: ${node.title}`
+                                              : `Step ${idx + 1}: ${node.title}`}
+                                          </p>
+                                          <p
+                                            className={`mt-0.5 text-[9.5px] font-bold ${
+                                              isDarkWorld ? 'text-amber-200/90' : 'text-neutral-500'
+                                            }`}
+                                          >
+                                            {typeMetaLabel} · +{node.xp} XP
+                                          </p>
+                                          {pathStepCompletionLabel(
+                                            isCompleted,
+                                            skippedNodeIds.has(node.id),
+                                          ) && (
+                                            <p className="text-[9.5px] font-black text-emerald-600">
+                                              {pathStepCompletionLabel(
+                                                isCompleted,
+                                                skippedNodeIds.has(node.id),
+                                              )}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Side Island Boss / Skip Exam 3D Pad */}
+                                    {node.skipNode?.paperId && skipCoords && (
+                                      <div
+                                        data-drop-key={
+                                          isUnlocked || isCompleted ? skipDropKey : undefined
+                                        }
+                                        className="absolute -translate-x-1/2 -translate-y-1/2"
+                                        style={{
+                                          left: `${(skipCoords.x / MAP_WIDTH) * 100}%`,
+                                          top: `${skipCoords.y}px`,
+                                          zIndex: 13,
+                                        }}
+                                      >
+                                        <div className="relative flex flex-col items-center">
+                                          {draggingAvatar && (isUnlocked || isCompleted) && (
+                                            <span
+                                              className={`adv-drop-beacon pointer-events-none absolute -inset-2.5 rounded-full border-4 ${
+                                                hoveredDropKey === skipDropKey
+                                                  ? 'border-emerald-400 bg-emerald-300/35'
+                                                  : 'border-violet-400 bg-violet-300/20'
+                                              }`}
+                                            />
+                                          )}
+
+                                          <button
+                                            type="button"
+                                            disabled={!isUnlocked && !isCompleted}
+                                            onClick={handleSkipClick}
+                                            aria-label={`Skip ${node.title}`}
+                                            className={`adv-pad-3d relative flex h-[54px] w-[62px] items-center justify-center rounded-[50%/44%] border-2 border-white/80 text-white ${
+                                              !isUnlocked && !isCompleted
+                                                ? 'cursor-not-allowed opacity-65'
+                                                : 'cursor-pointer'
+                                            }`}
+                                            style={
+                                              {
+                                                background: isCompleted
+                                                  ? 'linear-gradient(180deg, #A78BFA 0%, #7C3AED 100%)'
+                                                  : 'linear-gradient(180deg, #FBBF24 0%, #F59E0B 55%, #EA580C 100%)',
+                                                '--pad-lip': isCompleted ? '#5B21B6' : '#9A3412',
+                                              } as React.CSSProperties
+                                            }
+                                          >
+                                            <LearningPathNodeIcon
+                                              nodeType="checkpoint"
+                                              nodeIcon={node.skipNode.nodeIcon || 'target'}
+                                              className="h-5 w-5 text-white"
+                                            />
+                                            {!isUnlocked && !isCompleted && (
+                                              <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-white ring-2 ring-white">
+                                                <Lock className="h-2.5 w-2.5" />
+                                              </span>
+                                            )}
+                                          </button>
+
+                                          <div
+                                            className={`mt-1.5 max-w-[138px] rounded-xl px-2 py-0.5 text-center shadow-xs backdrop-blur-md ${
+                                              isDarkWorld
+                                                ? 'bg-[#111111]/75 text-amber-200 ring-1 ring-white/15'
+                                                : 'bg-white/90 text-[#111111] ring-1 ring-amber-200'
+                                            }`}
+                                          >
+                                            <p className="truncate text-[10px] font-extrabold">
+                                              Skip: {node.skipNode.title || node.skipNode.paperTitle}
+                                            </p>
+                                            <p className="text-[9px] font-bold opacity-75">
+                                              Pass {node.skipNode.passingScore}% to skip
+                                            </p>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* Continuous Storybook Bridge Connecting Stages */}
+                          {nextStage && (
+                            <div className="my-2 flex w-full flex-col items-center">
+                              <div
+                                className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-[11px] font-black shadow-md backdrop-blur-md ${
+                                  stage.isStageDone
+                                    ? 'border-emerald-400 bg-emerald-50/95 text-emerald-800'
+                                    : 'border-white/80 bg-white/90 text-neutral-700'
+                                }`}
+                              >
+                                {stage.isStageDone ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 stroke-[3] text-emerald-600" />
+                                    <span>
+                                      {stage.subCategoryTitle} Complete &rarr; Next:{' '}
+                                      <strong>{nextStage.subCategoryTitle}</strong>
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Link2 className="h-3.5 w-3.5 text-violet-500" />
+                                    <span>
+                                      Finish {stage.subCategoryTitle} &rarr; Unlocks{' '}
+                                      <strong>{nextStage.subCategoryTitle}</strong>
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-[26px] bg-white/90 p-10 text-center shadow-lg backdrop-blur-md">
+                  <Route className="mx-auto h-8 w-8 text-[#111111]" />
+                  <h1 className="text-lg font-black text-[#111111]">
+                    {activeTab
+                      ? `No Learning Path Published for "${activeTab.title}" Yet`
+                      : 'No Learning Path Published Yet'}
+                  </h1>
+                  <p className="mx-auto max-w-md text-xs leading-relaxed text-neutral-500">
+                    {activeTab
+                      ? `Create and publish a learning path for "${activeTab.title}" in the Admin Learning Path Builder to view its nodes here.`
+                      : 'Explore available courses or publish a sub-category learning path to start practicing.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    {activeTab?.subCategoryId && (
+                      <Button
+                        asChild
+                        className="rounded-full bg-[#111111] px-5 text-xs font-bold text-white hover:bg-neutral-800"
+                      >
+                        <Link to={`/${uid}/exam/${activeTab.subCategoryId}`}>Open Course Exam</Link>
+                      </Button>
+                    )}
+                    <Button asChild variant="outline" className="rounded-full px-5 text-xs font-bold">
+                      <Link to="/courses">Browse Courses</Link>
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="rounded-2xl bg-slate-50 p-10 text-center space-y-3">
-              <Route className="mx-auto h-8 w-8 text-[#000000]" />
-              <h1 className="text-lg font-extrabold text-[#11183C]">
-                {activeTab
-                  ? `No Learning Path Published for "${activeTab.title}" Yet`
-                  : 'No Learning Path Published Yet'}
-              </h1>
-              <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-500">
-                {activeTab
-                  ? `Create and publish a learning path for "${activeTab.title}" in the Admin Learning Path Builder to view its nodes here.`
-                  : 'Explore available courses or publish a sub-category learning path to start practicing.'}
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                {activeTab?.subCategoryId && (
-                  <Button
-                    asChild
-                    className="rounded-xl bg-[#000000] text-xs font-bold text-white hover:bg-neutral-800"
-                  >
-                    <Link to={`/${uid}/exam/${activeTab.subCategoryId}`}>Open Course Exam</Link>
-                  </Button>
-                )}
-                <Button asChild variant="outline" className="rounded-xl text-xs font-bold">
-                  <Link to="/courses">Browse Courses</Link>
-                </Button>
-              </div>
-            </div>
-          )}
+          </div>
+
+          {/* Floating Adventure Bottom Dock (Exact Image 2 MAP | EVENTS | SHOP Inspiration!) */}
+          <div className="sticky bottom-3 z-20 mx-auto mb-3 flex w-fit max-w-[94%] items-center gap-1.5 rounded-full border border-white/80 bg-white/92 p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.2)] backdrop-blur-md">
+            <button
+              type="button"
+              onClick={scrollToActiveNode}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-2 text-[11px] font-black text-white shadow-xs transition hover:brightness-105"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              <span>MAP</span>
+            </button>
+            <Link
+              to={`/${uid}/dashboard/streak`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F7] px-3.5 py-2 text-[11px] font-black text-[#111111] transition hover:bg-amber-100"
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
+              <span>EVENTS</span>
+            </Link>
+            <Link
+              to={`/${uid}/dashboard/shop`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F7] px-3.5 py-2 text-[11px] font-black text-[#111111] transition hover:bg-violet-100"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 text-violet-600" />
+              <span>SHOP</span>
+            </Link>
+            <span className="hidden items-center gap-1 px-2 text-[10px] font-bold text-neutral-500 sm:inline-flex">
+              <GripHorizontal className="h-3.5 w-3.5 text-pink-500" />
+              Drag avatar to any unlocked pad
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Right Rail: Stats, Pro Card, Leaderboards & Daily Quests (Zero Images) */}
+      {/* FLOATING DRAGGED AVATAR GHOST (Follows cursor smoothly anywhere on screen!) */}
+      {draggingAvatar && avatarDragPos && (
+        <div
+          className="pointer-events-none fixed z-[999] -translate-x-1/2 -translate-y-1/2"
+          style={{ left: avatarDragPos.x, top: avatarDragPos.y }}
+        >
+          <div className="relative flex h-14 w-14 -rotate-6 scale-110 items-center justify-center rounded-2xl border-[3px] border-white bg-gradient-to-br from-violet-600 via-pink-500 to-amber-400 text-base font-black text-white shadow-[0_20px_40px_rgba(236,72,153,0.55)]">
+            <span>{avatarInitials}</span>
+            <Sparkles className="absolute -top-2.5 -right-2.5 h-5 w-5 text-amber-300" />
+          </div>
+        </div>
+      )}
+
+      {/* RIGHT RAIL: Tactile Stats HUD, Pro Card, Leaderboards & Daily Quests (Zero Images) */}
       <div className="space-y-5 xl:col-span-4">
-        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-xs font-extrabold shadow-md shadow-black/5">
-          <div className="flex items-center gap-1.5 text-[#11183C]">
-            <span className="rounded bg-[#0B5FFF] px-1.5 py-0.5 text-[10px] text-white">JP</span>
+        {/* Game HUD Stats Pill Card */}
+        <div className="sw-tactile-card flex items-center justify-between rounded-[24px] border border-black/[0.06] bg-white px-4 py-3.5 text-xs font-extrabold">
+          <div className="flex items-center gap-1.5 text-[#111111]">
+            <span className="rounded-full bg-[#111111] px-2 py-0.5 text-[10px] font-black text-white">
+              JP
+            </span>
             <span>
               {completedNodesCount}/{totalNodesAcrossView}
             </span>
           </div>
           <div className="flex items-center gap-1 text-[#FF7A00]">
             <Flame className="h-4 w-4 fill-[#FF7A00]" />
-            <span>{completedNodesCount > 0 ? 1 : 0}</span>
+            <span>{completedNodesCount > 0 ? Math.max(1, wallet.streak.currentStreak) : 0}</span>
           </div>
-          <div className="flex items-center gap-1 text-[#0B5FFF]">
-            <Gem className="h-4 w-4 fill-[#0B5FFF]/20" />
+          <div className="flex items-center gap-1 text-sky-600">
+            <Gem className="h-4 w-4 fill-sky-100" />
             <span>{activeXp}</span>
           </div>
-          <div className="flex items-center gap-1 text-[#EA596F]">
-            <Heart className="h-4 w-4 fill-[#EA596F]" />
-            <span>5</span>
+          <div className="flex items-center gap-1 text-rose-500">
+            <Heart className="h-4 w-4 fill-rose-500" />
+            <span>{wallet.hasUnlimitedHearts ? '∞' : wallet.hearts}</span>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-md shadow-black/5">
+        {/* Knowmili Pro Iridescent Promo Card */}
+        <div className="sw-assistant-card rounded-[26px] p-5 text-[#111111]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="inline-block rounded-md bg-gradient-to-r from-[#000000] to-[#0B5FFF] px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-white">
+              <span className="inline-block rounded-full bg-[#111111] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-white">
                 KNOWMILI PRO
               </span>
-              <h2 className="mt-2 text-base font-extrabold text-[#11183C]">Try Pro for free</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              <h2 className="mt-2.5 text-lg font-black tracking-tight">Try Pro for free</h2>
+              <p className="mt-1 text-xs font-medium leading-relaxed text-[#111111]/75">
                 No ads, personalized practice, and unlimited SSW &amp; JLPT mock tests!
               </p>
             </div>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F6FDE8] text-[#000000]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#111111] shadow-xs">
               <Sparkles className="h-5 w-5" />
             </div>
           </div>
           <Button
             asChild
-            className="mt-4 h-10 w-full rounded-xl bg-[#4F46E5] text-xs font-extrabold tracking-wider text-white hover:bg-[#4338CA]"
+            className="mt-4 h-10 w-full rounded-full bg-[#111111] text-xs font-extrabold tracking-wider text-white shadow-sm hover:bg-neutral-800"
           >
             <Link to="/checkout?kind=knowmili&plan=PRO&billing=month">START MY FREE MONTH</Link>
           </Button>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-md shadow-black/5">
-          <h2 className="text-sm font-extrabold text-[#11183C]">
+        {/* Leaderboards Status Card */}
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5">
+          <h2 className="text-sm font-extrabold text-[#111111]">
             {lessonsLeftForLeaderboard === 0 ? 'Leaderboards Unlocked!' : 'Unlock Leaderboards!'}
           </h2>
           <div className="mt-3 flex items-center gap-3">
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                 lessonsLeftForLeaderboard === 0
-                  ? 'bg-amber-50 text-[#FFBD45]'
-                  : 'bg-slate-100 text-slate-400'
+                  ? 'bg-amber-50 text-amber-500'
+                  : 'bg-[#F4F4F7] text-neutral-400'
               }`}
             >
               {lessonsLeftForLeaderboard === 0 ? (
@@ -1176,7 +1726,7 @@ export function GamifiedGuideDashboardPage() {
                 <Lock className="h-5 w-5" />
               )}
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs font-medium leading-relaxed text-neutral-500">
               {lessonsLeftForLeaderboard === 0
                 ? 'You are now competing in this week’s Knowmili League!'
                 : `Complete ${lessonsLeftForLeaderboard} more lesson(s) to start competing`}
@@ -1201,12 +1751,13 @@ export function GamifiedGuideDashboardPage() {
           }}
         />
 
-        <div className="rounded-2xl bg-white p-5 shadow-md shadow-black/5">
+        {/* Daily Quests Card */}
+        <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-[#11183C]">Daily Quests</h2>
+            <h2 className="text-sm font-extrabold text-[#111111]">Daily Quests</h2>
             <Link
               to={`/${uid}/dashboard/progress`}
-              className="text-[11px] font-extrabold text-[#0B5FFF]"
+              className="rounded-full bg-[#F4F4F7] px-2.5 py-1 text-[10px] font-extrabold text-[#111111] hover:bg-black/10"
             >
               VIEW ALL
             </Link>
@@ -1216,29 +1767,31 @@ export function GamifiedGuideDashboardPage() {
             {dailyQuests.map((quest) => {
               const icon =
                 quest.id === 'lessons' ? (
-                  <Target className="h-5 w-5 shrink-0 text-[#63BF47]" />
+                  <Target className="h-5 w-5 shrink-0 text-emerald-500" />
                 ) : quest.id === 'study' ? (
                   <Flame className="h-5 w-5 shrink-0 fill-[#FF7A00] text-[#FF7A00]" />
                 ) : (
-                  <Zap className="h-5 w-5 shrink-0 fill-[#FFBD45] text-[#FFBD45]" />
+                  <Zap className="h-5 w-5 shrink-0 fill-amber-400 text-amber-500" />
                 );
               const barColor =
                 quest.id === 'lessons'
-                  ? 'bg-[#63BF47]'
+                  ? 'bg-emerald-500'
                   : quest.id === 'study'
                     ? 'bg-[#FF7A00]'
-                    : 'bg-[#FFBD45]';
+                    : 'bg-amber-400';
               return (
                 <div key={quest.id} className="flex items-center gap-3">
-                  {icon}
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F8F8FA]">
+                    {icon}
+                  </span>
                   <div className="flex-1">
-                    <div className="flex justify-between text-xs font-bold">
+                    <div className="flex justify-between text-xs font-bold text-[#111111]">
                       <span>{quest.title}</span>
-                      <span className="text-slate-500">
+                      <span className="text-neutral-500">
                         {quest.current} / {quest.target}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.06]">
                       <div
                         className={`h-full rounded-full transition-all ${barColor}`}
                         style={{ width: `${quest.progress}%` }}

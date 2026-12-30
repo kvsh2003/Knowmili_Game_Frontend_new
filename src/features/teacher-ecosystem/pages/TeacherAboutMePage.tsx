@@ -500,15 +500,20 @@ export function TeacherAboutMePage() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black">About me</h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <span className="inline-flex items-center rounded-full bg-[#EDE9FE] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#6D28D2]">
+            Educator Profile
+          </span>
+          <h1 className="mt-1.5 text-2xl font-black tracking-tight text-[#111111] dark:text-white">
+            About me
+          </h1>
+          <p className="mt-0.5 text-xs text-neutral-500">
             Complete your public teacher profile. Verification and payout details stay private.
           </p>
         </div>
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="h-11 rounded-full bg-black px-6 text-sm font-extrabold text-[#ADFF2F] disabled:opacity-50"
+          className="h-11 w-full rounded-full bg-[#111111] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-50 sm:w-auto dark:bg-white dark:text-[#111111]"
         >
           {saveMutation.isPending ? 'Saving…' : 'Save About me'}
         </button>
@@ -533,19 +538,23 @@ export function TeacherAboutMePage() {
           <button
             type="button"
             onClick={() => coverInputRef.current?.click()}
-            className="group relative block h-44 w-full overflow-hidden bg-[#11183C] sm:h-60"
+            className="group relative block h-40 w-full overflow-hidden bg-[#111111] sm:h-56"
           >
             {coverImageUrl ? (
               <img src={coverImageUrl} alt="Cover" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_top_left,_#ADFF2F_0,_transparent_32%),linear-gradient(135deg,#11183C_0%,#1E2A5A_55%,#0B5FFF_100%)] text-white">
-                <ImagePlus className="h-8 w-8 text-[#ADFF2F]" />
-                <span className="mt-2 text-sm font-extrabold">Add a cover photo</span>
-                <span className="mt-1 text-[11px] font-semibold text-white/70">This appears at the top of your public profile</span>
+              <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_18%_22%,rgba(195,232,255,0.45)_0,transparent_40%),radial-gradient(circle_at_82%_75%,rgba(246,168,210,0.4)_0,transparent_45%),linear-gradient(135deg,#111111_0%,#1F2430_55%,#2E2A4A_100%)] px-4 text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-xs">
+                  <ImagePlus className="h-5 w-5 text-white" />
+                </span>
+                <span className="mt-2.5 text-sm font-extrabold">Add a cover photo</span>
+                <span className="mt-0.5 text-[11px] font-medium text-white/70">
+                  This appears at the top of your public educator profile
+                </span>
               </div>
             )}
             <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
-            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-extrabold text-slate-800 shadow-md">
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[11px] font-bold text-[#111111] shadow-md">
               <Camera className="h-3.5 w-3.5" />
               {uploadingPhoto === 'cover' ? 'Uploading…' : coverImageUrl ? 'Edit cover photo' : 'Upload cover photo'}
             </span>
@@ -562,22 +571,22 @@ export function TeacherAboutMePage() {
             }}
           />
 
-          <div className="px-5 pb-6 sm:px-6">
-            <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-                <div className="relative w-fit">
+          <div className="px-5 pt-4 pb-6 sm:px-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="relative -mt-12 shrink-0 sm:-mt-16">
                   <img
-                    src={avatarUrl || '/images_hero/Graduation Dog Reading Mascot.png'}
+                    src={avatarUrl || '/images/knowmili-logo.jpg.png'}
                     alt={displayName || fullName || 'Profile picture'}
-                    className="h-24 w-24 rounded-full border-4 border-white bg-[#F6FDE8] object-cover shadow-lg sm:h-32 sm:w-32"
+                    className="h-20 w-20 rounded-full border-4 border-white bg-[#F1F2F6] object-cover shadow-lg sm:h-28 sm:w-28"
                   />
                   <button
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
-                    className="absolute bottom-1 right-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#11183C] text-white shadow-md hover:bg-black"
+                    className="absolute bottom-0 right-0 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] text-white shadow-md hover:bg-neutral-800 sm:h-9 sm:w-9"
                     aria-label="Upload profile picture"
                   >
-                    <Camera className="h-4 w-4" />
+                    <Camera className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
                   <input
                     ref={avatarInputRef}
@@ -591,11 +600,11 @@ export function TeacherAboutMePage() {
                     }}
                   />
                 </div>
-                <div className="sm:pb-2">
-                  <p className="text-xl font-black text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-black text-[#111111] sm:text-xl dark:text-white">
                     {displayName || fullName || 'Your display name'}
                   </p>
-                  <p className="mt-0.5 text-sm font-bold text-slate-500">
+                  <p className="mt-0.5 truncate text-xs font-semibold text-neutral-500 sm:text-sm">
                     {professionalTitle || 'Add your professional title'}
                   </p>
                   <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-slate-400">
@@ -654,7 +663,7 @@ export function TeacherAboutMePage() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="ts-tactile-card space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-black">02. About Me</h2>
         <Field label="Short Introduction">
           <textarea value={shortIntroduction} onChange={(e) => setShortIntroduction(e.target.value)} rows={3} maxLength={400} className={areaClass} />
@@ -678,7 +687,7 @@ export function TeacherAboutMePage() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="ts-tactile-card space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-black">03. Teaching Information</h2>
         <Field label="Teaching Subjects">
           <input value={teachingSubjects} onChange={(e) => setTeachingSubjects(e.target.value)} className={inputClass} placeholder="Japanese Language N5, Logistics Warehouse" />
@@ -757,7 +766,7 @@ export function TeacherAboutMePage() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="ts-tactile-card space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-black">04. Education & Qualifications</h2>
           <button type="button" onClick={() => setQualifications((current) => [...current, emptyQualification()])} className="rounded-full bg-black px-3 py-1.5 text-[11px] font-extrabold text-[#ADFF2F]">
@@ -851,7 +860,7 @@ export function TeacherAboutMePage() {
         ))}
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="ts-tactile-card space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-black">05. Work Experience</h2>
           <button type="button" onClick={() => setWorkExperience((current) => [...current, emptyWork()])} className="rounded-full bg-black px-3 py-1.5 text-[11px] font-extrabold text-[#ADFF2F]">
@@ -892,7 +901,7 @@ export function TeacherAboutMePage() {
         ))}
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="ts-tactile-card space-y-4 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-black">06. Availability & Pricing</h2>
         <div className="space-y-2">
           <p className="text-xs font-extrabold text-slate-500">Available Days and Time Slots</p>

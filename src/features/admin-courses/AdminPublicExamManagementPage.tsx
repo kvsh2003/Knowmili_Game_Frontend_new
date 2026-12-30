@@ -1129,40 +1129,91 @@ export function AdminPublicExamManagementPage({
       )}
 
       {!selectedKind && (
-        <div className="grid gap-4 md:grid-cols-3">
-          {EXAM_KINDS.map((kind) => (
-            <Link
-              key={kind.slug}
-              to={`${examHome}/${kind.slug}`}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-black"
-            >
-              <p className="text-lg font-extrabold text-slate-900">{kind.label}</p>
-              <p className="mt-1 text-xs font-semibold text-slate-500">
-                Vocabulary, grammar, reading, listening, spoken, MCQ, and writing
-              </p>
-            </Link>
-          ))}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {EXAM_KINDS.map((kind, idx) => {
+            const accents = [
+              { bg: '#DBEAFE', text: '#1D4ED8', tag: 'Step-by-step' },
+              { bg: '#EDE9FE', text: '#6D28D2', tag: 'Timed Practice' },
+              { bg: '#DCFCE7', text: '#15803D', tag: 'Comprehensive' },
+            ];
+            const accent = accents[idx % accents.length]!;
+            return (
+              <Link
+                key={kind.slug}
+                to={`${examHome}/${kind.slug}`}
+                className="ts-tactile-card group flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div>
+                  <span
+                    className="inline-block rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider"
+                    style={{ backgroundColor: accent.bg, color: accent.text }}
+                  >
+                    {accent.tag}
+                  </span>
+                  <p className="mt-4 text-xl font-black text-[#111111]">{kind.label}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+                    Vocabulary, grammar, reading, listening, spoken, MCQ, and writing papers.
+                  </p>
+                </div>
+                <div className="mt-5 flex items-center justify-between border-t border-black/[0.05] pt-3.5 text-xs font-extrabold text-[#111111]">
+                  <span>Open {kind.label}</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] text-white transition group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       )}
 
       {selectedKind && !selectedPaper && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {PAPER_TYPES.map((paper) => (
-            <Link
-              key={paper.slug}
-              to={
-                variant === 'teacher'
-                  ? `${examHome}/${paper.slug}`
-                  : `/admin/public-exam-management/${selectedKind.slug}/${paper.slug}`
-              }
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-black"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6FDE8] text-black">
-                <FileText className="h-4 w-4" />
-              </span>
-              <span className="text-sm font-extrabold text-slate-900">{paper.label}</span>
-            </Link>
-          ))}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {PAPER_TYPES.map((paper, idx) => {
+            const palettes = [
+              { bg: '#DBEAFE', text: '#1D4ED8', desc: 'Word meanings, kanji readings & context drills' },
+              { bg: '#DCFCE7', text: '#15803D', desc: 'Sentence patterns, particles & structure tests' },
+              { bg: '#EDE9FE', text: '#6D28D2', desc: 'Passages, comprehension & main idea questions' },
+              { bg: '#CCFBF1', text: '#0F766E', desc: 'Audio playback prompts & spoken comprehension' },
+              { bg: '#FCE7F3', text: '#BE185D', desc: 'Listening or image stimulus with paragraph reply' },
+              { bg: '#FEF3C7', text: '#B45309', desc: 'Fast-paced multiple choice exam sets' },
+              { bg: '#FFE4E6', text: '#BE123C', desc: 'Structured essay & written response papers' },
+            ];
+            const pal = palettes[idx % palettes.length]!;
+            return (
+              <Link
+                key={paper.slug}
+                to={
+                  variant === 'teacher'
+                    ? `${examHome}/${paper.slug}`
+                    : `/admin/public-exam-management/${selectedKind.slug}/${paper.slug}`
+                }
+                className="ts-tactile-card group flex flex-col justify-between rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                      style={{ backgroundColor: pal.bg, color: pal.text }}
+                    >
+                      <FileText className="h-5 w-5" />
+                    </span>
+                    <span className="rounded-full bg-[#F1F2F6] px-2.5 py-0.5 text-[10px] font-bold text-neutral-600">
+                      {paper.type}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-base font-black text-[#111111]">{paper.label}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-500">{pal.desc}</p>
+                </div>
+                <div className="mt-5 flex items-center justify-between border-t border-black/[0.05] pt-3 text-xs font-bold text-[#111111]">
+                  <span>Manage papers</span>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F1F2F6] text-[#111111] transition group-hover:bg-[#111111] group-hover:text-white">
+                    →
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       )}
 

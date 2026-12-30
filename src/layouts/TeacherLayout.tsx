@@ -59,6 +59,7 @@ import {
   KNOWN_TEACHER_SECTIONS,
   buildTeacherPath,
 } from '@/features/teacher-ecosystem/teacherRoutePaths';
+import '@/features/teacher-ecosystem/styles/teacherStudioTheme.css';
 
 interface NavEntrySpec {
   label: string;
@@ -290,31 +291,6 @@ export function TeacherLayout() {
     [activeTeacherId],
   );
 
-  const breadcrumbs = useMemo(() => {
-    const parts = location.pathname.split('/').filter(Boolean);
-    const items: Array<{ label: string; to: string }> = [];
-    if (parts[0] === 'teacher') {
-      items.push({ label: 'Teacher', to: `/teacher/${activeTeacherId}` });
-      const subParts = parts.slice(2);
-      if (subParts.length === 0) {
-        items.push({ label: 'Overview', to: `/teacher/${activeTeacherId}` });
-      } else {
-        subParts.forEach((p, idx) => {
-          items.push({
-            label:
-              p === 'live-classes'
-                ? 'Class Management'
-                : p
-                    .replace(/-/g, ' ')
-                    .replace(/\b\w/g, (ch) => ch.toUpperCase()),
-            to: `/teacher/${activeTeacherId}/` + subParts.slice(0, idx + 1).join('/'),
-          });
-        });
-      }
-    }
-    return items;
-  }, [activeTeacherId, location.pathname]);
-
   const allSearchablePages = useMemo(
     () => navGroups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.title }))),
     [navGroups],
@@ -395,127 +371,247 @@ export function TeacherLayout() {
     return rawUrl;
   };
 
-  const renderSidebarNav = (isMobile = false) => (
-    <div className="flex h-full flex-col">
-      {/* Brand Header */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800">
-        <Link to="/" title="Knowmili Home" className="flex items-center gap-2.5">
-          <img
-            src="/images/knowmili-logo.jpg.png"
-            alt="Knowmili"
-            className="h-9 w-9 rounded-xl object-cover shadow-xs"
-          />
-          {(!collapsed || isMobile) && (
-            <div>
-              <span className="block text-sm font-black tracking-tight text-slate-900 dark:text-white">
-                Knowmili
-              </span>
-              <span className="inline-block rounded-full bg-[#ADFF2F] px-2 py-0.5 text-[9px] font-extrabold tracking-wider text-black uppercase">
-                Teacher Studio
-              </span>
-            </div>
-          )}
-        </Link>
-        {isMobile ? (
-          <button
-            type="button"
-            aria-label="Close navigation"
-            onClick={() => setMobileOpen(false)}
-            className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            onClick={() => setCollapsed((c) => !c)}
-            className="mx-auto rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-        )}
-      </div>
+  const railGroups = [
+    { id: 'WORKSPACE', label: 'Workspace', Icon: LayoutDashboard, subPath: '' },
+    { id: 'TEACHING', label: 'Teaching', Icon: Video, subPath: 'live-classes' },
+    { id: 'ASSESSMENTS', label: 'Assessments', Icon: ClipboardCheck, subPath: 'exams' },
+    { id: 'COMMUNICATION', label: 'Communication', Icon: Megaphone, subPath: 'announcements' },
+    { id: 'BUSINESS', label: 'Business', Icon: Wallet, subPath: 'earnings' },
+    { id: 'ACCOUNT', label: 'Account', Icon: Settings, subPath: 'settings' },
+  ] as const;
 
-      {/* Scrollable Menu Groups */}
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {navGroups.map((group) => (
-          <div key={group.title}>
-            {(!collapsed || isMobile) && (
-              <p className="mb-1.5 px-2.5 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
-                {group.title}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.Icon;
-                const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
+  const activeGroupId = useMemo(() => {
+    const sub = location.pathname.replace(`/teacher/${activeTeacherId}`, '').replace(/^\/+/, '');
+    for (const g of TEACHER_NAV_GROUP_SPECS) {
+      if (g.items.some((i) => (i.subPath === '' ? sub === '' : sub.startsWith(i.subPath)))) {
+        return g.title;
+      }
+    }
+    return 'WORKSPACE';
+  }, [activeTeacherId, location.pathname]);
+
+  const handleShellPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const target = (e.target as HTMLElement | null)?.closest?.('.ts-tactile-card') as HTMLElement | null;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    target.style.setProperty('--ts-mx', `${e.clientX - rect.left}px`);
+    target.style.setProperty('--ts-my', `${e.clientY - rect.top}px`);
+  };
+
+  const renderSidebarNav = (isMobile = false) => (
+    <div className="flex h-full">
+      {/* Far-Left Sleek Icon Rail (Exact Image 1 Architecture) */}
+      {!isMobile && (
+        <div className="flex w-[62px] shrink-0 flex-col items-center justify-between border-r border-black/[0.06] bg-[#F8F8FA] py-4 dark:border-white/8 dark:bg-[#13161c]">
+          <div className="flex flex-col items-center gap-5">
+            <Link
+              to="/"
+              title="Knowmili Home"
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-xs transition hover:scale-105"
+            >
+              <img
+                src="/images/knowmili-logo.jpg.png"
+                alt="Knowmili"
+                className="h-9 w-9 rounded-xl object-cover"
+              />
+            </Link>
+
+            <div className="flex flex-col items-center gap-2">
+              {railGroups.map((rg) => {
+                const RIcon = rg.Icon;
+                const isActiveGroup = activeGroupId === rg.id;
                 return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    title={collapsed && !isMobile ? item.label : undefined}
-                    onClick={() => isMobile && setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `group relative flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition-all ${
-                        collapsed && !isMobile ? 'justify-center px-0 py-2.5' : ''
-                      } ${
-                        isActive
-                          ? 'bg-black text-[#ADFF2F] shadow-sm dark:bg-[#ADFF2F] dark:text-black'
-                          : 'text-slate-600 hover:bg-[#F6FDE8] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
-                      }`
-                    }
+                  <button
+                    key={rg.id}
+                    type="button"
+                    title={rg.label}
+                    aria-label={rg.label}
+                    onClick={() => {
+                      if (collapsed) setCollapsed(false);
+                      void navigate(buildTeacherPath(activeTeacherId, rg.subPath));
+                    }}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-all ${
+                      isActiveGroup
+                        ? 'bg-[#111111] text-white shadow-md dark:bg-white dark:text-[#111111]'
+                        : 'text-neutral-500 hover:bg-black/[0.05] hover:text-[#111111] dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white'
+                    }`}
                   >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-                    </div>
-                    {badgeCount > 0 && (!collapsed || isMobile) && (
-                      <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ADFF2F] px-1.5 text-[10px] font-black text-black dark:bg-emerald-500 dark:text-white">
-                        {badgeCount}
-                      </span>
-                    )}
-                  </NavLink>
+                    <RIcon className="h-[18px] w-[18px]" />
+                  </button>
                 );
               })}
             </div>
           </div>
-        ))}
-      </nav>
 
-      {/* Logout Footer */}
-      <div className="shrink-0 border-t border-slate-200/80 p-3 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          title="Logout"
-          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-extrabold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 ${
-            collapsed && !isMobile ? 'justify-center px-0' : ''
-          }`}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {(!collapsed || isMobile) && <span>Logout</span>}
-        </button>
-      </div>
+          <div className="flex flex-col items-center gap-2.5">
+            <button
+              type="button"
+              title="Notifications"
+              aria-label="Notifications"
+              onClick={() => setNotifOpen((o) => !o)}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-black/[0.05] hover:text-[#111111] dark:text-neutral-400"
+            >
+              <Bell className="h-[17px] w-[17px]" />
+              {badges.notifications > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#EC4899]" />
+              )}
+            </button>
+            <Link
+              to={buildTeacherPath(activeTeacherId, 'settings')}
+              title="Settings"
+              aria-label="Settings"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-black/[0.05] hover:text-[#111111] dark:text-neutral-400"
+            >
+              <Settings className="h-[17px] w-[17px]" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((o) => !o)}
+              title={displayName}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-[11px] font-black text-white shadow-xs transition hover:scale-105 dark:bg-white dark:text-[#111111]"
+            >
+              {initials || 'TS'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Inner Navigation Panel (Soft Off-White Drawer with Floating White Active Pill) */}
+      {(!collapsed || isMobile) && (
+        <div className="flex min-w-0 flex-1 flex-col bg-[#F4F4F7] dark:bg-[#161920]">
+          {/* Drawer Header */}
+          <div className="flex h-16 shrink-0 items-center justify-between px-4">
+            <div className="flex items-center gap-2.5">
+              {isMobile && (
+                <img
+                  src="/images/knowmili-logo.jpg.png"
+                  alt="Knowmili"
+                  className="h-8 w-8 rounded-xl object-cover"
+                />
+              )}
+              <div>
+                <span className="block text-[15px] font-extrabold tracking-tight text-[#111111] dark:text-white">
+                  Teacher Studio
+                </span>
+                <span className="block text-[10px] font-semibold text-neutral-500">
+                  Knowmili Workspace
+                </span>
+              </div>
+            </div>
+            {isMobile ? (
+              <button
+                type="button"
+                aria-label="Close navigation"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-full p-2 text-neutral-500 hover:bg-black/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                onClick={() => setCollapsed(true)}
+                className="rounded-full p-1.5 text-neutral-400 hover:bg-black/5 hover:text-[#111111] dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Scrollable Menu Groups */}
+          <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+            {navGroups.map((group) => (
+              <div key={group.title}>
+                <p className="mb-1.5 px-3 text-[10px] font-bold tracking-[0.12em] text-neutral-400 uppercase">
+                  {group.title}
+                </p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.Icon;
+                    const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        onClick={() => isMobile && setMobileOpen(false)}
+                        className={({ isActive }) =>
+                          `group relative flex items-center justify-between rounded-2xl px-3 py-2 text-[12.5px] outline-none transition-all focus-visible:ring-2 focus-visible:ring-black/15 ${
+                            isActive
+                              ? 'bg-white font-bold text-[#111111] shadow-[0_2px_10px_rgba(17,17,17,0.06)] dark:bg-[#232833] dark:text-white'
+                              : 'font-medium text-neutral-600 hover:bg-white/60 hover:text-[#111111] dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
+                          }`
+                        }
+                      >
+                        <div className="flex items-center gap-2.5 truncate">
+                          <Icon className="h-4 w-4 shrink-0 opacity-80" />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        {badgeCount > 0 && (
+                          <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#111111] px-1.5 text-[10px] font-bold text-white dark:bg-white dark:text-[#111111]">
+                            {badgeCount}
+                          </span>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Signature Image 1 Warm Iridescent Assistant / Studio Card */}
+            <div className="pt-2">
+              <div className="ts-assistant-card rounded-[22px] p-4 text-[#111111]">
+                <p className="text-[14px] font-black leading-snug">
+                  Studio Flow
+                  <br />
+                  Board &amp; Schedule
+                </p>
+                <p className="mt-1 text-[11px] font-medium leading-relaxed text-[#111111]/75">
+                  Drag cards, schedule live classes, and publish exams in seconds.
+                </p>
+                <Link
+                  to={buildTeacherPath(activeTeacherId, 'live-classes?create=1')}
+                  onClick={() => isMobile && setMobileOpen(false)}
+                  className="mt-3.5 inline-flex h-9 w-full items-center justify-between rounded-full bg-[#111111] px-4 text-[11px] font-bold text-white shadow-sm transition hover:bg-neutral-800"
+                >
+                  <span>Schedule Class</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </nav>
+
+          {/* Logout Footer */}
+          <div className="shrink-0 border-t border-black/[0.06] px-3 py-2.5 dark:border-white/8">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              title="Logout"
+              className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
   return (
     <div
-      className={`flex bg-[#F8FAFC] text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100 ${
+      onPointerMove={handleShellPointerMove}
+      className={`teacher-studio-shell flex bg-[#F1F2F6] text-[#111111] antialiased dark:bg-[#0f1115] dark:text-slate-100 ${
         isCalendarPage ? 'h-screen overflow-hidden' : 'min-h-screen'
       }`}
     >
-      {/* Desktop Sidebar */}
+      {/* Desktop Dual-Rail Sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 lg:block dark:border-slate-800 dark:bg-slate-900 ${
-          collapsed ? 'w-[72px]' : 'w-64'
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-black/[0.06] bg-[#F4F4F7] transition-all duration-300 lg:block dark:border-white/8 dark:bg-[#161920] ${
+          collapsed ? 'w-[62px]' : 'w-[298px]'
         }`}
       >
         {renderSidebarNav(false)}
@@ -536,45 +632,63 @@ export function TeacherLayout() {
 
       {/* Main Content Shell */}
       <div className={`flex min-w-0 flex-1 flex-col ${isCalendarPage ? 'min-h-0 overflow-hidden' : ''}`}>
-        {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-md sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between gap-3">
-            {/* Left: Mobile Trigger + Breadcrumbs + Global Search */}
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+        {/* Top Navigation Bar — Tactile Floating Pills (Image 1 Style) */}
+        <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#F1F2F6]/85 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-white/8 dark:bg-[#0f1115]/85">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Left: Mobile Trigger + Quick Switcher Tabs (Image 1 List/Board/Calendar style) + Search */}
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
                 type="button"
                 aria-label="Open menu"
                 onClick={() => setMobileOpen(true)}
-                className="rounded-xl border border-slate-200 p-2 text-slate-600 lg:hidden dark:border-slate-800 dark:text-slate-300"
+                className="rounded-full bg-white p-2 text-[#111111] shadow-xs lg:hidden dark:bg-[#1b1f27] dark:text-white"
               >
                 <Menu className="h-4 w-4" />
               </button>
 
-              {/* Breadcrumbs */}
-              <nav
-                aria-label="Breadcrumb"
-                className="hidden items-center gap-1 text-xs font-bold text-slate-500 xl:flex dark:text-slate-400"
-              >
-                {breadcrumbs.map((bc, idx) => (
-                  <span key={`${bc.label}-${idx}`} className="flex items-center gap-1">
-                    {idx > 0 && <ChevronRight className="h-3.5 w-3.5 opacity-50" />}
-                    <Link
-                      to={bc.to}
-                      className={
-                        idx === breadcrumbs.length - 1
-                          ? 'font-extrabold text-slate-900 dark:text-white'
-                          : 'hover:text-slate-900 dark:hover:text-white'
+              {collapsed && (
+                <button
+                  type="button"
+                  aria-label="Expand sidebar"
+                  onClick={() => setCollapsed(false)}
+                  className="hidden h-9 w-9 items-center justify-center rounded-full bg-white text-[#111111] shadow-xs hover:bg-neutral-50 lg:inline-flex dark:bg-[#1b1f27] dark:text-white"
+                >
+                  <PanelLeftOpen className="h-4 w-4" />
+                </button>
+              )}
+
+              {/* Image 1 Top View Switcher Tabs */}
+              <div className="hidden items-center gap-1 rounded-full bg-black/[0.04] p-1 xl:flex dark:bg-white/[0.05]">
+                {[
+                  { label: 'Board', subPath: '', Icon: LayoutDashboard, end: true },
+                  { label: 'Students', subPath: 'students', Icon: Users },
+                  { label: 'Classes', subPath: 'live-classes', Icon: Video },
+                  { label: 'Calendar', subPath: 'calendar', Icon: Calendar },
+                ].map((tab) => {
+                  const TIcon = tab.Icon;
+                  return (
+                    <NavLink
+                      key={tab.label}
+                      to={buildTeacherPath(activeTeacherId, tab.subPath)}
+                      end={tab.end}
+                      className={({ isActive }) =>
+                        `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition ${
+                          isActive
+                            ? 'bg-white font-bold text-[#111111] shadow-xs dark:bg-[#232833] dark:text-white'
+                            : 'font-medium text-neutral-500 hover:text-[#111111] dark:text-neutral-400 dark:hover:text-white'
+                        }`
                       }
                     >
-                      {bc.label}
-                    </Link>
-                  </span>
-                ))}
-              </nav>
+                      <TIcon className="h-3.5 w-3.5" />
+                      <span>{tab.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
 
-              {/* Global Search */}
+              {/* Pill Global Search */}
               <div className="relative max-w-xs flex-1 sm:max-w-sm">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
                 <input
                   type="search"
                   value={searchTerm}
@@ -583,10 +697,10 @@ export function TeacherLayout() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search workspace, students, exams..."
                   aria-label="Global workspace search"
-                  className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="h-9 w-full rounded-full border border-black/[0.06] bg-white pr-4 pl-9 text-xs font-medium text-[#111111] shadow-2xs placeholder:text-neutral-400 focus:border-[#111111] focus:outline-none dark:border-white/10 dark:bg-[#1b1f27] dark:text-white"
                 />
                 {searchFocused && searchMatches.length > 0 && (
-                  <div className="absolute top-11 left-0 z-50 w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  <div className="absolute top-11 left-0 z-50 w-full rounded-2xl border border-black/10 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-[#1b1f27]">
                     {searchMatches.slice(0, 7).map((m) => (
                       <button
                         key={m.to}
@@ -595,10 +709,10 @@ export function TeacherLayout() {
                           setSearchTerm('');
                           void navigate(m.to);
                         }}
-                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold hover:bg-[#F6FDE8] dark:hover:bg-slate-800"
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold hover:bg-[#F1F2F6] dark:hover:bg-white/10"
                       >
                         <span>{m.label}</span>
-                        <span className="text-[10px] text-slate-400">{m.group}</span>
+                        <span className="text-[10px] text-neutral-400">{m.group}</span>
                       </button>
                     ))}
                   </div>
@@ -606,17 +720,17 @@ export function TeacherLayout() {
               </div>
             </div>
 
-            {/* Right Controls */}
+            {/* Right Pill Controls */}
             <div className="flex items-center gap-2">
               {/* Online Availability Status Selector */}
-              <div className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 sm:flex dark:border-slate-700 dark:bg-slate-800">
+              <div className="hidden items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-2xs sm:flex dark:bg-[#1b1f27]">
                 <span
                   className={`h-2 w-2 rounded-full ${
                     onlineStatus === 'ONLINE'
-                      ? 'bg-emerald-500'
+                      ? 'bg-[#22C55E]'
                       : onlineStatus === 'AWAY'
-                        ? 'bg-amber-500'
-                        : 'bg-slate-400'
+                        ? 'bg-amber-400'
+                        : 'bg-neutral-400'
                   }`}
                 />
                 <select
@@ -625,7 +739,7 @@ export function TeacherLayout() {
                   onChange={(e) =>
                     presenceMutation.mutate(e.target.value as 'ONLINE' | 'AWAY' | 'OFFLINE')
                   }
-                  className="bg-transparent text-[11px] font-extrabold text-slate-700 focus:outline-none dark:text-slate-200"
+                  className="bg-transparent text-[11px] font-bold text-[#111111] focus:outline-none dark:text-white"
                 >
                   <option value="ONLINE">Online</option>
                   <option value="AWAY">Away</option>
@@ -633,18 +747,18 @@ export function TeacherLayout() {
                 </select>
               </div>
 
-              {/* Quick Actions */}
+              {/* Matte Black Pill Primary CTA (Exact Image 1 "+ Add Task" button) */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setQuickOpen((o) => !o)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black px-3.5 text-xs font-extrabold text-[#ADFF2F] shadow-xs transition hover:bg-neutral-800 dark:bg-[#ADFF2F] dark:text-black"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800 dark:bg-white dark:text-[#111111]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span className="hidden md:inline">Quick Action</span>
                 </button>
                 {quickOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-black/10 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-[#1b1f27]">
                     {quickActions.map((qa) => {
                       const QIcon = qa.Icon;
                       return (
@@ -655,9 +769,9 @@ export function TeacherLayout() {
                             setQuickOpen(false);
                             void navigate(qa.to);
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-[#F6FDE8] hover:text-black dark:text-slate-200 dark:hover:bg-slate-800"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#111111] hover:bg-[#F1F2F6] dark:text-neutral-200 dark:hover:bg-white/10"
                         >
-                          <QIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-[#ADFF2F]" />
+                          <QIcon className="h-3.5 w-3.5 text-[#7C3AED]" />
                           <span>{qa.label}</span>
                         </button>
                       );
@@ -667,13 +781,13 @@ export function TeacherLayout() {
               </div>
 
               {/* Language Selector */}
-              <div className="hidden items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1.5 md:flex dark:border-slate-700">
-                <Globe className="h-3.5 w-3.5 text-slate-500" />
+              <div className="hidden items-center gap-1 rounded-full bg-white px-2.5 py-1.5 shadow-2xs md:flex dark:bg-[#1b1f27]">
+                <Globe className="h-3.5 w-3.5 text-neutral-500" />
                 <select
                   aria-label="Language selector"
                   value={uiLocale}
                   onChange={(e) => setUiLocale(e.target.value)}
-                  className="bg-transparent text-[11px] font-extrabold text-slate-700 focus:outline-none dark:text-slate-200"
+                  className="bg-transparent text-[11px] font-bold text-[#111111] focus:outline-none dark:text-white"
                 >
                   <option value="en">EN</option>
                   <option value="ja">日本語</option>
@@ -691,10 +805,10 @@ export function TeacherLayout() {
                 aria-label="Toggle dark mode"
                 title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 onClick={toggleTheme}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111111] shadow-2xs hover:bg-neutral-50 dark:bg-[#1b1f27] dark:text-white"
               >
                 {theme === 'dark' ? (
-                  <Sun className="h-4 w-4 text-[#ADFF2F]" />
+                  <Sun className="h-4 w-4 text-amber-400" />
                 ) : (
                   <Moon className="h-4 w-4" />
                 )}
@@ -705,11 +819,11 @@ export function TeacherLayout() {
                 to={buildTeacherPath(activeTeacherId, 'messages')}
                 title="Messages"
                 aria-label="Messages"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111111] shadow-2xs hover:bg-neutral-50 dark:bg-[#1b1f27] dark:text-white"
               >
                 <MessageSquare className="h-4 w-4" />
                 {badges.messages > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-black text-white">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#7C3AED] px-1 text-[9px] font-black text-white">
                     {badges.messages}
                   </span>
                 )}
@@ -721,11 +835,11 @@ export function TeacherLayout() {
                   type="button"
                   aria-label="Notifications"
                   onClick={() => setNotifOpen((o) => !o)}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#111111] shadow-2xs hover:bg-neutral-50 dark:bg-[#1b1f27] dark:text-white"
                 >
                   <Bell className="h-4 w-4" />
                   {badges.notifications > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ADFF2F] px-1 text-[9px] font-black text-black">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EC4899] px-1 text-[9px] font-black text-white">
                       {badges.notifications}
                     </span>
                   )}
@@ -859,15 +973,24 @@ export function TeacherLayout() {
           </div>
         </header>
 
-        {/* Workspace Content */}
+        {/* Workspace Content with Smooth Page Entrance Animation */}
         <main
           className={
             isCalendarPage
-              ? 'flex min-h-0 flex-1 overflow-hidden bg-white'
-              : 'mx-auto w-full max-w-[1480px] flex-1 p-4 sm:p-6 lg:p-8'
+              ? 'flex min-h-0 min-w-0 w-full flex-1 overflow-hidden bg-white'
+              : 'w-full min-w-0 flex-1 p-4 sm:p-6 lg:p-7'
           }
         >
-          <Outlet />
+          <div
+            key={location.pathname}
+            className={
+              isCalendarPage
+                ? 'flex min-h-0 min-w-0 w-full flex-1 overflow-hidden'
+                : 'ts-page-enter min-w-0'
+            }
+          >
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

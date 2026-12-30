@@ -187,7 +187,7 @@ export function TeacherAssignmentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : assignments.length === 0 ? (
         <EmptyStateCard
           title="No assignments created yet"
@@ -200,7 +200,7 @@ export function TeacherAssignmentsPage() {
           {assignments.map((a) => (
             <div
               key={a.id}
-              className="rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -588,7 +588,7 @@ export function TeacherStudyMaterialsPage() {
       </div>
 
       {/* Search & Folder Filters */}
-      <div className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
@@ -625,7 +625,7 @@ export function TeacherStudyMaterialsPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : materials.length === 0 ? (
         <EmptyStateCard
           title={emptyTitle}
@@ -638,7 +638,7 @@ export function TeacherStudyMaterialsPage() {
           {materials.map((m) => (
             <div
               key={String(m.id)}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -938,7 +938,7 @@ export function TeacherQuestionBankPage() {
         </button>
       </div>
 
-      <div className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
         <select
           value={courseFilter}
           onChange={(e) => setCourseFilter(e.target.value)}
@@ -966,7 +966,7 @@ export function TeacherQuestionBankPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : questions.length === 0 ? (
         <EmptyStateCard
           title="No questions matching this filter"
@@ -979,7 +979,7 @@ export function TeacherQuestionBankPage() {
           {questions.map((q) => (
             <div
               key={String(q.id)}
-              className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1305,7 +1305,7 @@ export function TeacherExamsPage({ mode = 'builder' }: { mode?: 'builder' | 'res
         </div>
 
         {isLoading ? (
-          <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+          <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
         ) : attempts.length === 0 ? (
           <EmptyStateCard
             title="No submitted exam attempts yet"
@@ -1318,7 +1318,7 @@ export function TeacherExamsPage({ mode = 'builder' }: { mode?: 'builder' | 'res
               return (
                 <div
                   key={String(att.id)}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
+                  className="ts-tactile-card flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div>
                     <span className="font-extrabold text-slate-900 dark:text-white">{st}</span>
@@ -1412,7 +1412,7 @@ export function TeacherExamsPage({ mode = 'builder' }: { mode?: 'builder' | 'res
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : exams.length === 0 ? (
         <EmptyStateCard
           title="No teacher exams created yet"
@@ -1425,7 +1425,7 @@ export function TeacherExamsPage({ mode = 'builder' }: { mode?: 'builder' | 'res
           {exams.map((ex) => (
             <div
               key={String(ex.id)}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
               <div>
                 <div className="flex items-center justify-between">

@@ -29,25 +29,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   const html = `
-    <div style="margin: 0; padding: 32px 16px; background-color: #F6FDE8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-      <div style="max-width: 520px; margin: 0 auto; background-color: #ffffff; border: 2px solid #000000; border-radius: 24px; overflow: hidden;">
-        <div style="height: 8px; background-color: #ADFF2F;"></div>
-        <div style="padding: 32px 28px;">
-          <div style="display: inline-block; background-color: #ADFF2F; color: #000000; font-weight: 800; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; margin-bottom: 18px;">
-            ✦ Knowmili Verification
+    <div style="margin: 0; padding: 36px 16px; background-color: #FAF9F5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+      <div style="max-width: 520px; margin: 0 auto; background-color: #ffffff; border: 1px solid #E5E5E0; border-radius: 28px; overflow: hidden; box-shadow: 0 12px 32px rgba(17,17,17,0.06);">
+        <div style="height: 6px; background-color: #111111;"></div>
+        <div style="padding: 36px 32px;">
+          <div style="display: inline-block; background-color: #F4F1E8; color: #111111; font-weight: 800; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;">
+            Knowmili Verification
           </div>
-          <h1 style="margin: 0 0 10px; color: #000000; font-size: 24px; font-weight: 900;">
+          <h1 style="margin: 0 0 10px; color: #111111; font-size: 26px; font-weight: 900; letter-spacing: -0.02em;">
             Hi ${displayName || 'Learner'},
           </h1>
-          <p style="margin: 0 0 24px; color: #404040; font-size: 14px; line-height: 1.65;">
-            Welcome to <strong style="color: #000000;">Knowmili</strong>! Enter the 6-digit verification code below to confirm your email address:
+          <p style="margin: 0 0 24px; color: #525252; font-size: 14px; line-height: 1.65;">
+            Welcome to <strong style="color: #111111;">Knowmili</strong>! Enter the 6-digit verification code below to confirm your email address:
           </p>
-          <div style="background-color: #000000; border-radius: 16px; padding: 22px 16px; text-align: center; margin-bottom: 24px;">
-            <div style="color: #ADFF2F; font-size: 36px; font-weight: 900; letter-spacing: 10px; font-family: 'Courier New', Courier, monospace;">
+          <div style="background-color: #111111; border-radius: 20px; padding: 24px 16px; text-align: center; margin-bottom: 24px;">
+            <div style="color: #A3A3A3; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px;">
+              Your Verification Code
+            </div>
+            <div style="color: #FFFFFF; font-size: 36px; font-weight: 900; letter-spacing: 10px; font-family: 'Courier New', Courier, monospace;">
               ${code}
             </div>
           </div>
-          <p style="margin: 0; color: #737373; font-size: 11px; text-align: center;">
+          <div style="background-color: #F4F1E8; border-radius: 14px; padding: 12px 16px; margin-bottom: 22px;">
+            <p style="margin: 0; color: #111111; font-size: 12px; line-height: 1.5;">
+              This code expires in <strong>10 minutes</strong>. If you didn&apos;t request this, you can safely ignore this email.
+            </p>
+          </div>
+          <p style="margin: 0; color: #737373; font-size: 11px; text-align: center; border-top: 1px solid #F0EFEA; padding-top: 16px;">
             © ${new Date().getFullYear()} KNOWMILI • JLPT, JFT-Basic &amp; SSW Learning Platform
           </p>
         </div>

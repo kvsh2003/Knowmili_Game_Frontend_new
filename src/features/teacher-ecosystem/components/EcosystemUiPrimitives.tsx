@@ -80,34 +80,32 @@ export function EcosystemToastProvider({ children }: { children: React.ReactNode
 export function StatusBadge({ status }: { status: string }) {
   const s = (status || 'PENDING').toUpperCase();
   const styles: Record<string, string> = {
-    APPROVED: 'bg-[#ECFDF5] text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-    VERIFIED: 'bg-[#ECFDF5] text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-    ACTIVE: 'bg-[#F6FDE8] text-[#2E7D1B] border-lime-300 dark:bg-lime-950/50 dark:text-[#ADFF2F] dark:border-lime-800',
-    PUBLISHED: 'bg-[#F6FDE8] text-[#2E7D1B] border-lime-300 dark:bg-lime-950/50 dark:text-[#ADFF2F] dark:border-lime-800',
-    SUCCEEDED: 'bg-[#ECFDF5] text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-    COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-    GRADED: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-    PRESENT: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-    ONLINE: 'bg-[#F6FDE8] text-[#2E7D1B] border-lime-300 dark:bg-lime-950/50 dark:text-[#ADFF2F] dark:border-lime-800',
-    PENDING: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-    REQUESTED: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-    AWAITING_PAYMENT: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
-    SUBMITTED: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
-    SCHEDULED: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
-    NEEDS_ATTENTION: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-    OVERDUE: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-    REJECTED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-    FAILED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-    PAYMENT_FAILED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800',
-    CANCELLED: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    APPROVED: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    VERIFIED: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    ACTIVE: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    PUBLISHED: 'bg-[#CCFBF1] text-[#0F766E] border-transparent',
+    SUCCEEDED: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    COMPLETED: 'bg-[#DBEAFE] text-[#1D4ED8] border-transparent',
+    GRADED: 'bg-[#DBEAFE] text-[#1D4ED8] border-transparent',
+    PRESENT: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    ONLINE: 'bg-[#DCFCE7] text-[#15803D] border-transparent',
+    PENDING: 'bg-[#FEF3C7] text-[#B45309] border-transparent',
+    REQUESTED: 'bg-[#EDE9FE] text-[#6D28D2] border-transparent',
+    AWAITING_PAYMENT: 'bg-[#DBEAFE] text-[#1D4ED8] border-transparent',
+    SUBMITTED: 'bg-[#EDE9FE] text-[#6D28D2] border-transparent',
+    SCHEDULED: 'bg-[#DBEAFE] text-[#1D4ED8] border-transparent',
+    NEEDS_ATTENTION: 'bg-[#FCE7F3] text-[#BE185D] border-transparent',
+    OVERDUE: 'bg-[#FFE4E6] text-[#BE123C] border-transparent',
+    REJECTED: 'bg-[#FFE4E6] text-[#BE123C] border-transparent',
+    FAILED: 'bg-[#FFE4E6] text-[#BE123C] border-transparent',
+    PAYMENT_FAILED: 'bg-[#FFE4E6] text-[#BE123C] border-transparent',
+    CANCELLED: 'bg-neutral-100 text-neutral-600 border-transparent',
   };
-  const cls =
-    styles[s] ??
-    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+  const cls = styles[s] ?? 'bg-neutral-100 text-neutral-700 border-transparent';
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-tight ${cls}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold tracking-tight ${cls}`}
     >
       {s.replace(/_/g, ' ')}
     </span>
@@ -135,7 +133,6 @@ export function EmptyStateCard({
   description,
   actionLabel,
   onAction,
-  mascot = '/images_hero/Graduation Dog Reading Mascot.png',
 }: {
   title: string;
   description: string;
@@ -144,21 +141,19 @@ export function EmptyStateCard({
   mascot?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center dark:border-slate-800 dark:bg-slate-900/60">
-      <img
-        src={mascot}
-        alt="Knowmili Mascot"
-        className="h-20 w-20 rounded-2xl object-contain"
-      />
-      <h3 className="mt-3 text-base font-extrabold text-slate-900 dark:text-white">{title}</h3>
-      <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+    <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-black/15 bg-white/85 px-6 py-12 text-center shadow-xs dark:border-white/10 dark:bg-[#1b1f27]">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1F2F6] text-[#111111] dark:bg-white/10 dark:text-white">
+        <Info className="h-6 w-6" />
+      </div>
+      <h3 className="mt-4 text-base font-extrabold text-[#111111] dark:text-white">{title}</h3>
+      <p className="mt-1 max-w-md text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
         {description}
       </p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-black px-5 py-2.5 text-xs font-extrabold text-[#ADFF2F] shadow-sm transition hover:bg-neutral-800 dark:bg-[#ADFF2F] dark:text-black dark:hover:bg-[#9BE629]"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800 dark:bg-white dark:text-[#111111]"
         >
           {actionLabel}
         </button>
@@ -291,10 +286,10 @@ export function BarTrendChart({
               {item.value.toLocaleString()}
               {unitSuffix}
             </span>
-            <div className="flex h-28 w-full items-end rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <div className="flex h-28 w-full items-end rounded-xl bg-black/[0.04] p-1 dark:bg-white/5">
               <div
                 style={{ height: `${pct}%` }}
-                className="w-full rounded-lg bg-[#ADFF2F] transition-all duration-300 group-hover:bg-emerald-500"
+                className="w-full rounded-lg bg-[#111111] transition-all duration-300 group-hover:bg-[#7C3AED] dark:bg-white"
               />
             </div>
             <span className="truncate text-[10px] font-bold text-slate-500 dark:text-slate-400">
@@ -340,7 +335,7 @@ export function RadialProgressRing({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke="#63BF47"
+            stroke="#111111"
             strokeWidth={stroke}
             strokeDasharray={circ}
             strokeDashoffset={offset}

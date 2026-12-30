@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Flame,
+  Kanban,
   LayoutGrid,
   List,
   MessageSquare,
@@ -31,6 +32,10 @@ import {
   formatMoney,
   useEcosystemToast,
 } from '../components/EcosystemUiPrimitives';
+import {
+  TeacherWorkspaceBoard,
+  type WorkspaceBoardItem,
+} from '../components/TeacherWorkspaceBoard';
 
 // ============================================================================
 // 10. MY STUDENTS PAGE (/teacher/students)
@@ -45,7 +50,8 @@ export function TeacherStudentsPage() {
   const [status, setStatus] = useState(searchParams.get('status') || 'ALL');
   const [performanceBand, setPerformanceBand] = useState('');
   const [sort, setSort] = useState('recent');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'board' | 'grid' | 'table'>('board');
+  const { pushToast } = useEcosystemToast();
 
   const { data: courses } = useQuery({
     queryKey: ['eco-release-courses'],
@@ -125,22 +131,45 @@ export function TeacherStudentsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-xs dark:bg-[#1b1f27]">
+          <button
+            type="button"
+            aria-label="Board view"
+            onClick={() => setViewMode('board')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              viewMode === 'board'
+                ? 'bg-[#111111] text-white'
+                : 'text-neutral-500 hover:text-[#111111]'
+            }`}
+          >
+            <Kanban className="h-3.5 w-3.5" />
+            Board
+          </button>
           <button
             type="button"
             aria-label="Grid view"
             onClick={() => setViewMode('grid')}
-            className={`rounded-full p-2 ${viewMode === 'grid' ? 'bg-black text-[#ADFF2F]' : 'text-slate-500'}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              viewMode === 'grid'
+                ? 'bg-[#111111] text-white'
+                : 'text-neutral-500 hover:text-[#111111]'
+            }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
+            Cards
           </button>
           <button
             type="button"
             aria-label="Table view"
             onClick={() => setViewMode('table')}
-            className={`rounded-full p-2 ${viewMode === 'table' ? 'bg-black text-[#ADFF2F]' : 'text-slate-500'}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              viewMode === 'table'
+                ? 'bg-[#111111] text-white'
+                : 'text-neutral-500 hover:text-[#111111]'
+            }`}
           >
             <List className="h-3.5 w-3.5" />
+            List
           </button>
         </div>
       </div>
@@ -215,22 +244,67 @@ export function TeacherStudentsPage() {
           title="No assigned student contracts found"
           description="Once a student hires you for a course and payment is verified, their personal learning workspace appears here."
         />
+      ) : viewMode === 'board' ? (
+        <TeacherWorkspaceBoard
+          storageKey="knowmili_teacher_students_board_v1"
+          initialItems={students.map<WorkspaceBoardItem>((st) => {
+            const init =
+              st.student.displayName
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() ?? '')
+                .join('') || 'ST';
+            const col =
+              st.status === 'COMPLETED'
+                ? 'completed'
+                : st.status === 'NEEDS_ATTENTION'
+                  ? 'review'
+                  : st.status === 'PENDING'
+                    ? 'todo'
+                    : 'in_progress';
+            return {
+              id: st.contractId,
+              column: col,
+              tags: [
+                { label: st.courseTitle || 'Course', tone: 'blue' },
+                { label: st.packageName || 'Contract', tone: 'purple' },
+              ],
+              title: st.student.displayName,
+              description:
+                st.learningGoals ||
+                `${st.classesCompleted}/${st.classesIncluded} classes completed • Attendance ${st.attendancePercent}%`,
+              progress: st.progressPercent,
+              attachmentsCount: st.bookedClasses?.length ?? st.classesCompleted,
+              commentsCount: st.performanceScore ? 1 : 0,
+              avatars: [init],
+              to: toTeacher(`students/${st.contractId}`),
+            };
+          })}
+          onCardMoved={(item, col) =>
+            pushToast({
+              title: `Moved ${item.title}`,
+              description: `Student board column updated to ${col.replace('_', ' ')}`,
+              tone: 'info',
+            })
+          }
+        />
       ) : viewMode === 'grid' ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {students.map((st) => (
             <div
               key={st.contractId}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs transition hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex flex-col justify-between rounded-[22px] border border-black/[0.05] bg-white p-5 dark:border-white/10 dark:bg-[#1b1f27]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#2E7D1B]">
+                      <span className="rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
                         {st.courseTitle}
                       </span>
                       {st.paymentSummary && (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                        <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#15803D]">
                           Paid{' '}
                           {formatMoney(st.paymentSummary.totalPaid, st.paymentSummary.currency)}
                         </span>

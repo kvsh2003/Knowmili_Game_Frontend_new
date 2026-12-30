@@ -863,15 +863,15 @@ export function TeacherPackagesPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Total</p>
           <p className="mt-1 text-2xl font-black">{packages.length}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Published</p>
           <p className="mt-1 text-2xl font-black">{publishedCount}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Drafts</p>
           <p className="mt-1 text-2xl font-black">{draftCount}</p>
         </div>
@@ -986,7 +986,7 @@ export function TeacherPackagesPage() {
                   setForm((prev) => ({ ...prev, hourDiscountValue }))
                 }
               >
-                <div className="mt-3 rounded-2xl border border-emerald-200/80 bg-white/80 px-3 py-2 text-[11px] font-bold text-emerald-900 dark:border-slate-700 dark:bg-slate-900/50 dark:text-emerald-300">
+                <div className="ts-tactile-card mt-3 rounded-2xl border border-emerald-200/80 bg-white/80 px-3 py-2 text-[11px] font-bold text-emerald-900 dark:border-slate-700 dark:bg-slate-900/50 dark:text-emerald-300">
                   Includes: 1 hour live teaching session
                 </div>
               </HirePriceCard>
@@ -1074,7 +1074,7 @@ export function TeacherPackagesPage() {
                   setForm((prev) => ({ ...prev, monthDiscountValue }))
                 }
               >
-                <div className="mt-3 space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3 dark:border-slate-700 dark:bg-slate-900/50">
+                <div className="ts-tactile-card mt-3 space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3 dark:border-slate-700 dark:bg-slate-900/50">
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     <label className="block text-[11px] font-bold">
                       Weeks in month
@@ -1316,7 +1316,7 @@ export function TeacherPackagesPage() {
                     return (
                       <div
                         key={level.key}
-                        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900"
+                        className="ts-tactile-card space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900"
                       >
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_140px_minmax(0,1.6fr)_auto]">
                           <label className="block text-xs font-bold">
@@ -1489,7 +1489,7 @@ export function TeacherPackagesPage() {
       )}
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : isError ? (
         <div className="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
           <p>{error instanceof Error ? error.message : 'Could not load teaching packages.'}</p>
@@ -1549,7 +1549,7 @@ export function TeacherPackagesPage() {
               {filteredPackages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+                  className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -1702,7 +1702,7 @@ function DiscountFields({
     discountValue,
   });
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 p-3 dark:border-slate-700 dark:bg-slate-900/40">
+    <div className="ts-tactile-card rounded-2xl border border-dashed border-slate-200 bg-white/70 p-3 dark:border-slate-700 dark:bg-slate-900/40">
       <label className="flex items-center gap-2 text-[11px] font-bold">
         <input
           type="checkbox"

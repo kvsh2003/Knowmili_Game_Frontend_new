@@ -195,7 +195,7 @@ export function TeacherClassManagementPage() {
         </button>
       </div>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-5">
+      <section className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5">
         <h2 className="text-base font-extrabold">Personal Google Meet</h2>
         <p className="mt-1 text-xs text-slate-500">
           After you connect Meet, a booked class creates the Meet link and shows it to you and the student.
@@ -235,7 +235,7 @@ export function TeacherClassManagementPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-5">
+      <section className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5">
         <h2 className="text-base font-extrabold">Drive presentations and student notes</h2>
         <p className="mt-1 text-xs text-slate-500">
           Add a Drive link for that day’s presentation so you can open it directly. Add student notes
@@ -385,7 +385,7 @@ export function TeacherClassManagementPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white" />
       ) : classes.length === 0 ? (
         <EmptyStateCard
           title={`No ${view} classes`}
@@ -396,7 +396,7 @@ export function TeacherClassManagementPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {classes.map((cls) => (
-            <div key={cls.id} className="rounded-3xl border border-slate-200 bg-white p-5">
+            <div key={cls.id} className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-[#F6FDE8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#2E7D1B]">
                   {cls.courseTitle}

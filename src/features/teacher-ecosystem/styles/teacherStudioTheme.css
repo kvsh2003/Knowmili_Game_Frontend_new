@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Knowmili Teacher Studio — Tactile Apple / Linear Workspace Theme
+   Inspired by modern soft-gray canvas, floating crisp white cards,
+   pastel pills, matte-black pills, mouse-tracking sheen & iridescent drag.
+   Scoped strictly to `.teacher-studio-shell`.
+   ========================================================================== */
+
+.teacher-studio-shell {
+  --ts-canvas: #f1f2f6;
+  --ts-rail: #f8f8fa;
+  --ts-drawer: #f4f4f7;
+  --ts-surface: #ffffff;
+  --ts-ink: #111111;
+  --ts-muted: #6b7280;
+  --ts-border: rgba(17, 17, 17, 0.07);
+  --ts-shadow-sm: 0 2px 10px rgba(17, 17, 17, 0.035);
+  --ts-shadow-md: 0 12px 30px rgba(17, 17, 17, 0.075);
+  --ts-shadow-drag: 0 26px 52px rgba(17, 17, 17, 0.16);
+  --ts-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--ts-canvas);
+  color: var(--ts-ink);
+}
+
+.dark .teacher-studio-shell {
+  --ts-canvas: #0f1115;
+  --ts-rail: #13161c;
+  --ts-drawer: #161920;
+  --ts-surface: #1b1f27;
+  --ts-ink: #f8fafc;
+  --ts-muted: #94a3b8;
+  --ts-border: rgba(255, 255, 255, 0.08);
+}
+
+/* Smooth page enter transition when navigating between all 17 teacher sections */
+@keyframes tsFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ts-page-enter {
+  animation: tsFadeSlideUp 360ms var(--ts-spring) both;
+}
+
+/* Tactile click press physics on buttons & interactive links */
+.teacher-studio-shell button:not(:disabled),
+.teacher-studio-shell a {
+  transition:
+    transform 180ms var(--ts-spring),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 220ms var(--ts-spring),
+    color 180ms ease;
+}
+
+.teacher-studio-shell button:not(:disabled):active {
+  transform: scale(0.972);
+}
+
+/* Tactile floating cards with cursor-tracking spotlight sheen */
+.teacher-studio-shell .ts-tactile-card,
+.teacher-studio-shell main section > div.rounded-3xl,
+.teacher-studio-shell main section > div.rounded-2xl,
+.teacher-studio-shell main > div .rounded-3xl.bg-white,
+.teacher-studio-shell main > div .rounded-2xl.bg-white {
+  position: relative;
+  border-color: var(--ts-border);
+  box-shadow: var(--ts-shadow-sm);
+  transition:
+    transform 260ms var(--ts-spring),
+    box-shadow 260ms var(--ts-spring),
+    border-color 220ms ease;
+}
+
+.teacher-studio-shell .ts-tactile-card::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--ts-mx, 50%) var(--ts-my, 50%),
+    rgba(139, 92, 246, 0.09),
+    rgba(56, 189, 248, 0.06) 45%,
+    transparent 75%
+  );
+  transition: opacity 240ms ease;
+}
+
+.teacher-studio-shell .ts-tactile-card:hover::after {
+  opacity: 1;
+}
+
+.teacher-studio-shell .ts-tactile-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ts-shadow-md);
+}
+
+/* Signature Image-1 Lifted Iridescent Drag Card Effect */
+.ts-draggable-card {
+  cursor: grab;
+  user-select: none;
+  transition:
+    transform 240ms var(--ts-spring),
+    box-shadow 240ms var(--ts-spring),
+    background 260ms ease,
+    border-color 200ms ease;
+}
+
+.ts-draggable-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ts-shadow-md);
+}
+
+.ts-draggable-card:active {
+  cursor: grabbing;
+}
+
+.ts-card-dragging {
+  cursor: grabbing !important;
+  background: linear-gradient(135deg, #c3e8ff 0%, #c6f6de 48%, #dad0ff 100%) !important;
+  color: #111111 !important;
+  border-color: rgba(17, 17, 17, 0.14) !important;
+  transform: rotate(-1.8deg) scale(1.035) !important;
+  box-shadow: var(--ts-shadow-drag) !important;
+  z-index: 40;
+}
+
+.ts-drop-column {
+  transition:
+    background-color 200ms ease,
+    outline-color 200ms ease,
+    transform 220ms var(--ts-spring);
+}
+
+.ts-drop-column-over {
+  background-color: rgba(17, 17, 17, 0.035) !important;
+  outline: 2px dashed rgba(17, 17, 17, 0.24);
+  outline-offset: -2px;
+}
+
+/* Warm Iridescent Assistant / Studio Card (bottom of sidebar, matching Image 1) */
+.ts-assistant-card {
+  background: linear-gradient(
+    145deg,
+    #ffe3a8 0%,
+    #ffc2b4 36%,
+    #f6a8d2 68%,
+    #c6c2ff 100%
+  );
+  box-shadow: 0 10px 26px rgba(246, 168, 210, 0.28);
+}
+
+/* Global Color Harmonization inside Teacher Studio (replaces old neon lime with clean Image 1 palette) */
+.teacher-studio-shell .bg-\[\#ADFF2F\] {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.teacher-studio-shell .text-\[\#ADFF2F\] {
+  color: #ffffff !important;
+}
+
+.teacher-studio-shell .bg-\[\#F6FDE8\] {
+  background-color: #f3f4f8 !important;
+}
+
+.teacher-studio-shell .hover\:bg-\[\#F6FDE8\]:hover {
+  background-color: #eceef4 !important;
+}
+
+.teacher-studio-shell .border-lime-300,
+.teacher-studio-shell .border-lime-200 {
+  border-color: rgba(17, 17, 17, 0.1) !important;
+}
+
+.teacher-studio-shell .text-\[\#2E7D1B\] {
+  color: #111111 !important;
+}
+
+/* Keep dark-mode white surfaces crisp */
+.dark .teacher-studio-shell .bg-\[\#ADFF2F\] {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+.dark .teacher-studio-shell .bg-\[\#F6FDE8\] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Sleek thin scrollbars inside studio rails */
+.teacher-studio-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.teacher-studio-shell ::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.14);
+  border-radius: 999px;
+}
+
+.teacher-studio-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}

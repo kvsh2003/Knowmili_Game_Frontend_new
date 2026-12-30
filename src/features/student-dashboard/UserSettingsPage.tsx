@@ -171,16 +171,16 @@ export function UserSettingsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl  -neutral-200/70/80 bg-white p-6 shadow-md shadow-black/5">
+      <div className="sw-tactile-card flex flex-wrap items-center justify-between gap-4 rounded-[26px] border border-black/[0.06] bg-white p-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ADFF2F]/30 text-black">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
             <Settings className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold text-black">Account Settings</h1>
-            <p className="text-sm text-[#5A6282]">
+            <h1 className="text-2xl font-black tracking-tight text-[#111111]">Account Settings</h1>
+            <p className="text-xs font-medium text-neutral-500 sm:text-sm">
               Manage your profile, target exam track, daily XP goal, audio, and password.
             </p>
           </div>
@@ -193,7 +193,7 @@ export function UserSettingsPage() {
             logout();
             void navigate('/login');
           }}
-          className="rounded-xl -rose-200 text-xs font-bold text-[#EA596F] hover:bg-rose-50"
+          className="rounded-full border-rose-200 px-4 text-xs font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
         >
           <LogOut className="mr-1.5 h-4 w-4" />
           Sign Out
@@ -201,52 +201,52 @@ export function UserSettingsPage() {
       </div>
 
       {/* Profile & Learning Preferences */}
-      <div className="rounded-2xl  -neutral-200/70/80 bg-white p-6 shadow-md shadow-black/5 space-y-5">
-        <div className="flex items-center gap-2 -b -slate-100 pb-3">
-          <User className="h-4 w-4 text-black" />
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-black">
+      <div className="sw-tactile-card space-y-5 rounded-[26px] border border-black/[0.06] bg-white p-6">
+        <div className="flex items-center gap-2 border-b border-black/[0.06] pb-3.5">
+          <User className="h-4 w-4 text-violet-600" />
+          <h2 className="text-xs font-extrabold tracking-wider text-[#111111] uppercase">
             Profile &amp; Learning Preferences
           </h2>
         </div>
 
         {profileNotice && (
-          <div className="flex items-center gap-2 rounded-xl  -emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-[#2E7D1B]">
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" />
             <span>{profileNotice}</span>
           </div>
         )}
         {profileError && (
-          <div className="rounded-xl  -rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
             {profileError}
           </div>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-bold text-slate-700">Display Name</label>
+            <label className="text-xs font-bold text-neutral-700">Display Name</label>
             <input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Your name"
-              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+              className="mt-1.5 h-10 w-full rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-700">Email Address</label>
+            <label className="text-xs font-bold text-neutral-700">Email Address</label>
             <input
               value={profile?.email ?? user?.email ?? ''}
               disabled
-              className="mt-1 h-10 w-full rounded-xl  -slate-200 bg-slate-50 px-3 text-xs text-slate-500"
+              className="mt-1.5 h-10 w-full rounded-2xl border border-black/[0.06] bg-[#F4F4F7] px-3.5 text-xs text-neutral-500"
             />
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-700">Target Exam Track</label>
+            <label className="text-xs font-bold text-neutral-700">Target Exam Track</label>
             <select
               value={targetTrack}
               onChange={(e) => setTargetTrack(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+              className="mt-1.5 h-10 w-full rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
             >
               {TRACK_OPTIONS.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -257,14 +257,14 @@ export function UserSettingsPage() {
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Globe className="h-3.5 w-3.5 text-black" />
+            <label className="flex items-center gap-1.5 text-xs font-bold text-neutral-700">
+              <Globe className="h-3.5 w-3.5 text-neutral-500" />
               Preferred Language
             </label>
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl  -slate-200 px-3 text-xs font-semibold"
+              className="mt-1.5 h-10 w-full rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
             >
               {LOCALE_OPTIONS.map((loc) => (
                 <option key={loc.value} value={loc.value}>
@@ -277,17 +277,17 @@ export function UserSettingsPage() {
 
         {/* Daily XP Goal */}
         <div>
-          <label className="text-xs font-bold text-slate-700">Daily Study Goal</label>
+          <label className="text-xs font-bold text-neutral-700">Daily Study Goal</label>
           <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {DAILY_GOALS.map((goal) => (
               <button
                 key={goal}
                 type="button"
                 onClick={() => setDailyGoalXp(goal)}
-                className={`rounded-xl  py-2.5 text-xs font-extrabold transition ${
+                className={`rounded-2xl border py-2.5 text-xs font-extrabold transition ${
                   dailyGoalXp === goal
-                    ? '-neutral-200/80 bg-[#F6FDE8] text-black'
-                    : '-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-[#111111] bg-[#111111] text-white shadow-xs'
+                    : 'border-black/[0.07] bg-[#F8F8FA] text-neutral-600 hover:bg-white hover:text-[#111111]'
                 }`}
               >
                 {goal} XP / day
@@ -298,12 +298,14 @@ export function UserSettingsPage() {
 
         {/* Toggles */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-center justify-between rounded-xl  -slate-200 p-3.5">
+          <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-black/[0.06] bg-[#F8F8FA] p-3.5 transition hover:bg-white">
             <div className="flex items-center gap-2.5">
-              <Volume2 className="h-4 w-4 text-black" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <Volume2 className="h-4 w-4" />
+              </span>
               <div>
-                <p className="text-xs font-extrabold text-black">Pronunciation Audio</p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs font-extrabold text-[#111111]">Pronunciation Audio</p>
+                <p className="text-[11px] text-neutral-500">
                   Enable Japanese speech in listening drills
                 </p>
               </div>
@@ -312,23 +314,27 @@ export function UserSettingsPage() {
               type="checkbox"
               checked={soundEnabled}
               onChange={(e) => setSoundEnabled(e.target.checked)}
-              className="h-4 w-4 accent-black"
+              className="h-4 w-4 accent-[#111111]"
             />
           </label>
 
-          <label className="flex cursor-pointer items-center justify-between rounded-xl  -slate-200 p-3.5">
+          <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-black/[0.06] bg-[#F8F8FA] p-3.5 transition hover:bg-white">
             <div className="flex items-center gap-2.5">
-              <Bell className="h-4 w-4 text-black" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <Bell className="h-4 w-4" />
+              </span>
               <div>
-                <p className="text-xs font-extrabold text-black">Daily Study Reminder</p>
-                <p className="text-[11px] text-slate-500">Keep your daily learning streak active</p>
+                <p className="text-xs font-extrabold text-[#111111]">Daily Study Reminder</p>
+                <p className="text-[11px] text-neutral-500">
+                  Keep your daily learning streak active
+                </p>
               </div>
             </div>
             <input
               type="checkbox"
               checked={dailyReminder}
               onChange={(e) => setDailyReminder(e.target.checked)}
-              className="h-4 w-4 accent-black"
+              className="h-4 w-4 accent-[#111111]"
             />
           </label>
         </div>
@@ -338,7 +344,7 @@ export function UserSettingsPage() {
             type="button"
             onClick={() => saveProfileMutation.mutate()}
             disabled={saveProfileMutation.isPending || displayName.trim().length < 2}
-            className="rounded-xl bg-[#ADFF2F] text-black px-5 text-xs font-bold text-white hover:bg-[#171717]"
+            className="rounded-full bg-[#111111] px-5 text-xs font-bold text-white shadow-sm hover:bg-neutral-800"
           >
             <Save className="mr-1.5 h-4 w-4" />
             {saveProfileMutation.isPending ? 'Saving...' : 'Save Settings'}
@@ -347,22 +353,22 @@ export function UserSettingsPage() {
       </div>
 
       {/* Security / Change Password */}
-      <div className="rounded-2xl  -neutral-200/70/80 bg-white p-6 shadow-md shadow-black/5 space-y-4">
-        <div className="flex items-center gap-2 -b -slate-100 pb-3">
-          <KeyRound className="h-4 w-4 text-black" />
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-black">
+      <div className="sw-tactile-card space-y-4 rounded-[26px] border border-black/[0.06] bg-white p-6">
+        <div className="flex items-center gap-2 border-b border-black/[0.06] pb-3.5">
+          <KeyRound className="h-4 w-4 text-emerald-600" />
+          <h2 className="text-xs font-extrabold tracking-wider text-[#111111] uppercase">
             Security &amp; Password
           </h2>
         </div>
 
         {passwordNotice && (
-          <div className="flex items-center gap-2 rounded-xl  -emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-[#2E7D1B]">
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" />
             <span>{passwordNotice}</span>
           </div>
         )}
         {passwordError && (
-          <div className="rounded-xl  -rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
             {passwordError}
           </div>
         )}
@@ -373,21 +379,21 @@ export function UserSettingsPage() {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current Password"
-            className="h-10 rounded-xl  -slate-200 px-3 text-xs"
+            className="h-10 rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
           />
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New Password (min 8 chars)"
-            className="h-10 rounded-xl  -slate-200 px-3 text-xs"
+            className="h-10 rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
           />
           <input
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm New Password"
-            className="h-10 rounded-xl  -slate-200 px-3 text-xs"
+            className="h-10 rounded-2xl border border-black/[0.08] bg-[#F8F8FA] px-3.5 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -399,7 +405,7 @@ export function UserSettingsPage() {
             disabled={
               changePasswordMutation.isPending || !currentPassword || newPassword.length < 8
             }
-            className="rounded-xl text-xs font-bold text-black"
+            className="rounded-full border-black/15 px-5 text-xs font-bold text-[#111111] hover:bg-[#111111] hover:text-white"
           >
             {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
           </Button>

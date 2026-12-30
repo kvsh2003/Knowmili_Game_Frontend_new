@@ -216,7 +216,7 @@ export function TeacherLearningPlansPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : filteredPlans.length === 0 ? (
         <EmptyStateCard
           title={
@@ -235,7 +235,7 @@ export function TeacherLearningPlansPage() {
             return (
               <div
                 key={String(plan.id)}
-                className="rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                className="ts-tactile-card rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -711,7 +711,7 @@ export function TeacherLiveClassesPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : classes.length === 0 ? (
         <EmptyStateCard
           title={`No ${view} classes`}
@@ -724,7 +724,7 @@ export function TeacherLiveClassesPage() {
           {classes.map((cls) => (
             <div
               key={cls.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
               <div>
                 <div className="flex items-center justify-between">

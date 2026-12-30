@@ -126,25 +126,31 @@ function useAnalytics() {
 function PageHeader({ title, text }: { title: string; text: string }) {
   return (
     <div>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{title}</h1>
-      <p className="mt-1 text-sm text-slate-500">{text}</p>
+      <h1 className="text-2xl font-black tracking-tight text-[#111111] sm:text-3xl dark:text-white">
+        {title}
+      </h1>
+      <p className="mt-1 text-xs font-medium text-neutral-500 sm:text-sm dark:text-neutral-400">
+        {text}
+      </p>
     </div>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-extrabold text-slate-900">{value}</p>
+    <div className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/10 dark:bg-[#1b1f27]">
+      <p className="text-xs font-bold text-neutral-500 dark:text-neutral-400">{label}</p>
+      <p className="mt-2.5 text-2xl font-black tracking-tight text-[#111111] dark:text-white">
+        {value}
+      </p>
     </div>
   );
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5">
-      <h2 className="text-sm font-extrabold text-slate-900">{title}</h2>
+    <div className="sw-tactile-card rounded-[26px] border border-black/[0.06] bg-white p-5 sm:p-6 dark:border-white/10 dark:bg-[#1b1f27]">
+      <h2 className="text-sm font-extrabold text-[#111111] dark:text-white">{title}</h2>
       <div className="mt-4">{children}</div>
     </div>
   );
@@ -171,8 +177,11 @@ function Bars<T extends BarRow>({ rows, valueKey }: { rows: T[]; valueKey: keyof
         return (
           <div key={label} className="grid grid-cols-[88px_1fr_36px] items-center gap-2 text-xs">
             <span className="truncate font-semibold text-slate-500">{shown}</span>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-[#11183C]" style={{ width: `${(value / max) * 100}%` }} />
+            <div className="h-2 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+              <div
+                className="h-full rounded-full bg-[#111111] dark:bg-white"
+                style={{ width: `${(value / max) * 100}%` }}
+              />
             </div>
             <span className="text-right font-extrabold text-slate-800">{value}</span>
           </div>
@@ -251,13 +260,17 @@ export function AdminQuickActionsPage() {
             <Link
               key={action.to}
               to={action.to}
-              className="rounded-2xl  -slate-200 bg-white p-5 shadow-md shadow-black/5 transition hover:-translate-y-0.5"
+              className="sw-tactile-card rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/10 dark:bg-[#1b1f27]"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6FDE8] text-black">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="mt-4 text-base font-extrabold text-slate-900">{action.label}</h2>
-              <p className="mt-1 text-sm text-slate-500">{action.detail}</p>
+              <h2 className="mt-4 text-base font-black text-[#111111] dark:text-white">
+                {action.label}
+              </h2>
+              <p className="mt-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                {action.detail}
+              </p>
             </Link>
           );
         })}

@@ -276,26 +276,22 @@ export function RegisterPage() {
 
       {/* Verification Code (OTP) Modal */}
       {pendingAuth && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-md overflow-hidden rounded-[28px] -2 -[#ADFF2F] bg-white p-7 text-center shadow-2xl">
-            <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-black">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-black/10 bg-white p-8 text-center shadow-2xl">
+            <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-[#F4F1E8] px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#111111]">
               Email Verification
             </div>
 
-            <div className="mx-auto mt-4 flex h-24 w-24 items-center justify-center rounded-full -2 -[#ADFF2F] bg-[#F6FDE8]">
-              <img
-                src="/images_hero/Green Dog Waving Animation.gif"
-                alt="Knowmili Mascot"
-                className="h-20 w-auto object-contain"
-              />
+            <div className="mx-auto mt-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#111111] text-white shadow-sm">
+              <Mail className="h-7 w-7" />
             </div>
 
-            <h3 className="mt-4 text-2xl font-black tracking-tight text-black">
+            <h3 className="mt-5 text-2xl font-black tracking-tight text-[#111111]">
               Verify Your Email
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
               We sent a 6-digit verification code to{' '}
-              <strong className="text-black">{pendingAuth.user.email}</strong>
+              <strong className="font-bold text-[#111111]">{pendingAuth.user.email}</strong>
             </p>
 
             <div className="mt-6 flex justify-center gap-2">
@@ -335,7 +331,7 @@ export function RegisterPage() {
                       document.getElementById(`otp-${index - 1}`)?.focus();
                     }
                   }}
-                  className="h-12 w-11 rounded-xl -2 -black/15 bg-[#F6FDE8] text-center text-lg font-extrabold text-black outline-none transition focus:-black focus:bg-white focus:ring-2 focus:ring-[#ADFF2F]"
+                  className="h-12 w-11 rounded-xl border border-black/15 bg-[#FAFAFA] text-center text-lg font-extrabold text-[#111111] outline-none transition focus:border-[#111111] focus:bg-white focus:ring-2 focus:ring-[#111111]/10"
                 />
               ))}
             </div>
@@ -386,7 +382,7 @@ export function RegisterPage() {
                   setOtpSubmitting(false);
                 }
               }}
-              className="mt-6 h-11 w-full rounded-full bg-black text-sm font-bold text-[#ADFF2F] hover:bg-neutral-900"
+              className="mt-6 h-11 w-full rounded-full bg-[#111111] text-sm font-bold text-white transition hover:bg-neutral-800"
             >
               {otpSubmitting ? 'Verifying...' : 'Verify & Continue'}
               <ArrowRight className="ml-2 h-4 w-4" />

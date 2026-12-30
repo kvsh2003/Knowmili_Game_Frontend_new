@@ -146,7 +146,7 @@ export function TeacherAnalyticsPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
         <select
           value={courseFilter}
           onChange={(e) => setCourseFilter(e.target.value)}
@@ -176,7 +176,7 @@ export function TeacherAnalyticsPage() {
       </div>
 
       {isLoading || !data ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : !data.hasData ? (
         <EmptyStateCard
           title="No student performance data recorded yet"
@@ -185,7 +185,7 @@ export function TeacherAnalyticsPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <span className="text-[11px] font-bold text-slate-500">Student Retention</span>
               <p className="mt-2 text-2xl font-black">
                 {data.summary.studentRetentionRate !== null
@@ -193,7 +193,7 @@ export function TeacherAnalyticsPage() {
                   : '—'}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <span className="text-[11px] font-bold text-slate-500">Course Completion Rate</span>
               <p className="mt-2 text-2xl font-black">
                 {data.summary.courseCompletionRate !== null
@@ -201,13 +201,13 @@ export function TeacherAnalyticsPage() {
                   : '—'}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <span className="text-[11px] font-bold text-slate-500">Attendance Rate</span>
               <p className="mt-2 text-2xl font-black">
                 {data.summary.attendanceRate !== null ? `${data.summary.attendanceRate}%` : '—'}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <span className="text-[11px] font-bold text-slate-500">Assignment Completion</span>
               <p className="mt-2 text-2xl font-black">
                 {data.summary.assignmentCompletionRate !== null
@@ -218,7 +218,7 @@ export function TeacherAnalyticsPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-sm font-extrabold">Examination Score Trends</h2>
               <BarTrendChart
                 data={data.examScoreTrends.map((t) => ({
@@ -230,7 +230,7 @@ export function TeacherAnalyticsPage() {
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-sm font-extrabold">Detected Weak Topics Across Cohort</h2>
               {data.weakTopics.length === 0 ? (
                 <p className="mt-4 text-xs text-slate-400">No weak topic clusters detected yet.</p>
@@ -253,7 +253,7 @@ export function TeacherAnalyticsPage() {
           </div>
 
           {/* Student Comparison Table */}
-          <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="ts-tactile-card overflow-x-auto rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-extrabold text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-800/50">
                 <tr>
@@ -330,7 +330,7 @@ export function TeacherProgressReportsPage() {
         </p>
       </div>
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
+        <div className="ts-tactile-card h-48 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />
       ) : reports.length === 0 ? (
         <EmptyStateCard
           title="No progress reports published yet"
@@ -341,7 +341,7 @@ export function TeacherProgressReportsPage() {
           {reports.map((r) => (
             <div
               key={r.id}
-              className="rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
+              className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex items-center justify-between">
                 <span className="font-extrabold text-emerald-700">
@@ -476,7 +476,7 @@ export function TeacherAiAssistantPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ADFF2F] px-3 py-1 text-[11px] font-black text-black">
@@ -566,7 +566,7 @@ export function TeacherAiAssistantPage() {
       </div>
 
       {draftResult && (
-        <div className="space-y-4 rounded-3xl border border-lime-300 bg-white p-6 dark:border-emerald-800 dark:bg-slate-900">
+        <div className="ts-tactile-card space-y-4 rounded-3xl border border-lime-300 bg-white p-6 dark:border-emerald-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-extrabold">Teacher-Editable Draft Output</h2>
             <span className="rounded-full bg-amber-100 px-3 py-0.5 text-[10px] font-extrabold text-amber-800">
@@ -762,7 +762,7 @@ export function TeacherMessagesPage() {
   return (
     <div className="grid min-h-[600px] gap-4 lg:grid-cols-12">
       {/* Left Conversations List */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-4 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-4 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
         <h1 className="px-2 text-base font-black">Course Conversations</h1>
         <div className="mt-3 space-y-1.5">
           {(convoList?.conversations ?? []).length === 0 ? (
@@ -805,7 +805,7 @@ export function TeacherMessagesPage() {
       </div>
 
       {/* Right Chat Stream */}
-      <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
         {!activeConvo ? (
           <EmptyStateCard
             title="Select a course conversation"
@@ -1037,7 +1037,7 @@ export function TeacherAnnouncementsPage() {
         </p>
       </div>
 
-      <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ts-tactile-card space-y-3 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="grid gap-3 sm:grid-cols-2">
           <input
             value={title}
@@ -1080,7 +1080,7 @@ export function TeacherAnnouncementsPage() {
         {(data?.announcements ?? []).map((a) => (
           <div
             key={a.id}
-            className="rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
+            className="ts-tactile-card rounded-3xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between">
               <span className="font-extrabold">{a.title}</span>
