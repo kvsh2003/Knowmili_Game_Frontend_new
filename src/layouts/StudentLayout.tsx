@@ -20,6 +20,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { SiteActivityTracker } from '@/features/activity/SiteActivityTracker';
 import { ExploreMegaMenu, ExploreMobileMenu } from '@/features/explore/ExploreMegaMenu';
 import { NavbarSearch } from '@/features/explore/NavbarSearch';
+import knowmiliNavLogo from '@/assets/knowmili-nav-logo.png';
 
 function EconomyPills({ userId, wallet }: { userId: string; wallet: UserEconomyWallet }) {
   const pill = 'inline-flex h-8 items-center gap-1 px-1.5 text-[12px] font-bold text-[#1c1d1f]';
@@ -101,7 +102,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
           <div className="flex min-h-[64px] w-full items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:min-h-[72px]">
             <Link to="/" title="Knowmili Home" className="flex shrink-0 items-center pr-1">
               <img
-                src="/Knowmili golden plush dog logo.png"
+                src={knowmiliNavLogo}
                 alt="Knowmili"
                 className="h-9 w-auto object-contain sm:h-11"
               />
