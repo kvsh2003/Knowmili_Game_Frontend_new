@@ -69,7 +69,6 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
-  const [lang, setLang] = useState<'EN' | 'JA'>('EN');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -98,18 +97,18 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
       }`}
     >
       {!hideNavbar && (
-        <header
-          className={`sticky top-0 z-40 bg-transparent transition-all duration-200 ${
-            scrolled ? 'backdrop-blur-md' : ''
-          }`}
-        >
+        <header className="sticky top-0 z-40 bg-transparent transition-all duration-200">
           <div className="flex min-h-[68px] w-full items-center justify-between gap-3 px-4 sm:px-6 lg:min-h-[76px]">
             {/* Left: Brand Logo */}
-            <Link to="/" title="Knowmili Home" className="flex shrink-0 items-center pr-1">
+            <Link
+              to="/"
+              title="Knowmili Home"
+              className="flex shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 shadow-xs"
+            >
               <img
                 src={knowmiliNavLogo}
                 alt="Knowmili"
-                className="h-9 w-auto object-contain sm:h-11"
+                className="h-8 w-auto object-contain sm:h-9"
               />
             </Link>
 
@@ -153,34 +152,15 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
 
             {/* Right: Language Pill + Login / Get Started Pill Cluster (Image 2 Style) */}
             <div className="flex items-center gap-2">
-              {/* White Language Switcher Pill (EN / 日本語) */}
-              <div className="hidden items-center gap-1 rounded-full border border-black/[0.08] bg-white p-1 shadow-xs xl:flex">
-                <span className="flex h-7 w-7 items-center justify-center text-[#111111]">
-                  <Globe className="h-4 w-4" />
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLang('EN')}
-                  className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition ${
-                    lang === 'EN'
-                      ? 'bg-[#111111] text-white shadow-2xs'
-                      : 'text-neutral-600 hover:text-[#111111]'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLang('JA')}
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
-                    lang === 'JA'
-                      ? 'bg-[#111111] text-white shadow-2xs'
-                      : 'text-neutral-600 hover:text-[#111111]'
-                  }`}
-                >
-                  日本語
-                </button>
-              </div>
+              {/* World Icon Link to Courses / Country Selector */}
+              <Link
+                to="/courses"
+                title="Select Country & Courses"
+                aria-label="Select Country & Courses"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-white text-[#111111] shadow-xs transition hover:border-[#111111]/30 hover:bg-neutral-50"
+              >
+                <Globe className="h-[17px] w-[17px]" />
+              </Link>
 
               {user ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
