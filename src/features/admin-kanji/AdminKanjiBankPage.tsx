@@ -1,3 +1,4 @@
+import { resolveKanjiStrokePaths } from './kanjiStrokeData';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -1996,17 +1997,139 @@ export function AdminKanjiBankPage() {
                         <PenTool className="h-3.5 w-3.5 text-[#0B5FFF]" />
                         Stroke Order &amp; Writing Guide (書き順ヒント)
                       </label>
-                      <textarea
-                        rows={2}
-                        value={selectedKanji.strokeOrderHint}
-                        onChange={(e) =>
-                          updateKanjiEntry(selectedKanji.id, {
-                            strokeOrderHint: e.target.value,
-                          })
-                        }
-                        placeholder="e.g. 1. Left vertical down → 2. Top-right corner down → 3. Middle bar → 4. Bottom close."
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 outline-none focus:border-[#7C3AED]"
-                      />
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-300 bg-white shadow-2xs">
+                          <svg
+                            viewBox="0 0 100 100"
+                            className="pointer-events-none absolute inset-0 h-full w-full"
+                            aria-hidden="true"
+                          >
+                            <line
+                              x1="50"
+                              y1="0"
+                              x2="50"
+                              y2="100"
+                              stroke="#CBD5E1"
+                              strokeWidth="1"
+                              strokeDasharray="4 4"
+                            />
+                            <line
+                              x1="0"
+                              y1="50"
+                              x2="100"
+                              y2="50"
+                              stroke="#CBD5E1"
+                              strokeWidth="1"
+                              strokeDasharray="4 4"
+                            />
+                          </svg>
+                          <span className="relative text-5xl font-black text-slate-900 select-none">
+                            {selectedKanji.character || '漢'}
+                          </span>
+                          <span className="absolute right-1 bottom-1 rounded bg-slate-900 px-1.5 py-0.5 text-[9px] font-extrabold text-[#ADFF2F]">
+                            {selectedKanji.strokeCount || 1}画
+                          </span>
+                        </div>
+                        <textarea
+                          rows={3}
+                          value={selectedKanji.strokeOrderHint}
+                          onChange={(e) =>
+                            updateKanjiEntry(selectedKanji.id, {
+                              strokeOrderHint: e.target.value,
+                            })
+                          }
+                          placeholder="e.g. 1. Left vertical down → 2. Top-right corner down → 3. Middle bar → 4. Bottom close."
+                          className="w-full flex-1 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 outline-none focus:border-[#7C3AED]"
+                        />
+                      </div>
+
+                      {/* Step-by-Step SVG Stroke Order Diagram (from strokePaths JSON or built-in N5 strokes) */}
+                      {(() => {
+                        const resolvedPaths = resolveKanjiStrokePaths(
+                          selectedKanji.character,
+                          selectedKanji.strokePaths,
+                          selectedKanji.strokeCount,
+                        );
+                        return (
+                          <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                            <div className="mb-2 flex items-center justify-between">
+                              <span className="text-[11px] font-extrabold text-slate-700">
+                                Step-by-Step SVG Stroke Order ({resolvedPaths.length} strokes)
+                              </span>
+                            </div>
+                            {resolvedPaths.length > 0 && (
+                              <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                {resolvedPaths.map((_, stepIdx) => (
+                                  <div
+                                    key={stepIdx}
+                                    className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs"
+                                  >
+                                    <svg viewBox="0 0 109 109" className="h-28 w-28">
+                                      <line
+                                        x1="54.5"
+                                        y1="4"
+                                        x2="54.5"
+                                        y2="105"
+                                        stroke="#E2E8F0"
+                                        strokeWidth="1.5"
+                                        strokeDasharray="4 4"
+                                      />
+                                      <line
+                                        x1="4"
+                                        y1="54.5"
+                                        x2="105"
+                                        y2="54.5"
+                                        stroke="#E2E8F0"
+                                        strokeWidth="1.5"
+                                        strokeDasharray="4 4"
+                                      />
+                                      {resolvedPaths.map((d, gIdx) => (
+                                        <path
+                                          key={`g-${gIdx}`}
+                                          d={d}
+                                          fill="none"
+                                          stroke="#E5E7EB"
+                                          strokeWidth="6"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                        />
+                                      ))}
+                                      {resolvedPaths.slice(0, stepIdx + 1).map((d, sIdx) => (
+                                        <path
+                                          key={`s-${sIdx}`}
+                                          d={d}
+                                          fill="none"
+                                          stroke={sIdx === stepIdx ? '#16A34A' : '#0F172A'}
+                                          strokeWidth="6"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                        />
+                                      ))}
+                                    </svg>
+                                    <span className="mt-1.5 text-xs font-bold text-slate-700">
+                                      Stroke {stepIdx + 1}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            <textarea
+                              rows={2}
+                              value={(selectedKanji.strokePaths ?? []).join('\n')}
+                              onChange={(e) =>
+                                updateKanjiEntry(selectedKanji.id, {
+                                  strokePaths: e.target.value
+                                    .split('\n')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean),
+                                })
+                              }
+                              placeholder='Optional: Paste custom SVG path "d" strings (one per line) or import via JSON "strokePaths": ["M...", "M..."]'
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-mono text-[11px] text-slate-700 outline-none focus:border-[#7C3AED]"
+                            />
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -2174,6 +2297,72 @@ export function AdminKanjiBankPage() {
                         className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#7C3AED] focus:bg-white"
                       />
                     </div>
+
+                    {(selectedKanji.extraExamples ?? []).map((ex, idx) => (
+                      <div key={idx} className="mt-2.5 grid gap-2.5 border-t border-slate-100 pt-2.5 sm:grid-cols-3">
+                        <input
+                          type="text"
+                          value={ex.sentence}
+                          onChange={(e) => {
+                            const next = [...(selectedKanji.extraExamples ?? [])];
+                            next[idx] = { ...ex, sentence: e.target.value };
+                            updateKanjiEntry(selectedKanji.id, { extraExamples: next });
+                          }}
+                          placeholder={`Example ${idx + 2} (Japanese)`}
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#7C3AED] focus:bg-white"
+                        />
+                        <input
+                          type="text"
+                          value={ex.reading}
+                          onChange={(e) => {
+                            const next = [...(selectedKanji.extraExamples ?? [])];
+                            next[idx] = { ...ex, reading: e.target.value };
+                            updateKanjiEntry(selectedKanji.id, { extraExamples: next });
+                          }}
+                          placeholder={`Example ${idx + 2} (Reading)`}
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0B5FFF] outline-none focus:border-[#7C3AED] focus:bg-white"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={ex.meaning}
+                            onChange={(e) => {
+                              const next = [...(selectedKanji.extraExamples ?? [])];
+                              next[idx] = { ...ex, meaning: e.target.value };
+                              updateKanjiEntry(selectedKanji.id, { extraExamples: next });
+                            }}
+                            placeholder={`Example ${idx + 2} (Meaning)`}
+                            className="w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#7C3AED] focus:bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (selectedKanji.extraExamples ?? []).filter((_, i) => i !== idx);
+                              updateKanjiEntry(selectedKanji.id, { extraExamples: next });
+                            }}
+                            className="rounded-lg bg-rose-50 px-2 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                    {(selectedKanji.extraExamples ?? []).length < 4 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [
+                            ...(selectedKanji.extraExamples ?? []),
+                            { sentence: '', reading: '', meaning: '' },
+                          ];
+                          updateKanjiEntry(selectedKanji.id, { extraExamples: next });
+                        }}
+                        className="mt-2.5 inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] font-extrabold text-slate-800 hover:bg-slate-200"
+                      >
+                        + Add Example ({(selectedKanji.extraExamples ?? []).length + 1}/5)
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

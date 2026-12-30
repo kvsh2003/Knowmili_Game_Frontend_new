@@ -178,6 +178,12 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         ],
       },
       {
+        id: 'direct-marketing',
+        label: 'Direct Marketing',
+        Icon: Sparkles,
+        children: [{ label: 'Direct Marketing', to: '/admin/direct-marketing' }],
+      },
+      {
         id: 'game-config',
         label: 'Game Configuration',
         Icon: Sliders,
@@ -343,7 +349,10 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         id: 'subscriptions',
         label: 'Subscriptions',
         Icon: CreditCard,
-        children: [{ label: 'Subscription Plans', to: '/admin/subscription-plans' }],
+        children: [
+          { label: 'Subscription Plans', to: '/admin/subscription-plans' },
+          { label: 'Global Space Plans', to: '/admin/global-space-plans' },
+        ],
       },
     ],
   },

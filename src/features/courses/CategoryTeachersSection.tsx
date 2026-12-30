@@ -134,7 +134,7 @@ export function CategoryTeachersSection({
         </div>
 
         {isLoading ? (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <div className="h-56 animate-pulse rounded-3xl bg-slate-100" />
             <div className="h-56 animate-pulse rounded-3xl bg-slate-100" />
           </div>
@@ -147,7 +147,7 @@ export function CategoryTeachersSection({
             No teacher matches that sub-category search.
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {filteredLecturers.map((lecturer) => (
               <LecturerCard
                 key={lecturer.userId}

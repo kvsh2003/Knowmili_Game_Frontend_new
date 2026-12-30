@@ -4,6 +4,12 @@ import { ArrowDown, ArrowUp, CheckCircle2, Diamond, Plus, Save, Trash2, Users } 
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { broadcastEconomyUpdate, type SubscriptionPlanId } from '@/features/economy/economyShared';
+import {
+  DEFAULT_GLOBAL_SPACE_PLANS,
+  fetchGlobalSpacePlans,
+  saveGlobalSpacePlans,
+  type GlobalSpacePlan,
+} from '@/features/subscriptions/globalSpacePlansShared';
 
 interface PlanForm {
   planId: SubscriptionPlanId;
@@ -763,5 +769,130 @@ function Toggle({
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
+  );
+}
+
+export function GlobalSpacePlansEditor() {
+  const [plans, setPlans] = useState<GlobalSpacePlan[]>(DEFAULT_GLOBAL_SPACE_PLANS);
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  useEffect(() => {
+    void fetchGlobalSpacePlans().then(setPlans);
+  }, []);
+
+  const updatePlan = (idx: number, patch: Partial<GlobalSpacePlan>) => {
+    setPlans((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSavedNotice('');
+    try {
+      await saveGlobalSpacePlans(plans);
+      setSavedNotice('Knowmili Global Space plans saved!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-8 space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="inline-block rounded-full bg-black px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#ADFF2F]">
+            Knowmili Global Space
+          </span>
+          <h2 className="mt-1.5 text-lg font-black text-slate-900">
+            Manage Global Space Plans (Student, Teams, Enterprise, Schools)
+          </h2>
+        </div>
+        <Button
+          type="button"
+          disabled={saving}
+          onClick={() => void handleSave()}
+          className="rounded-xl bg-black text-xs font-extrabold text-[#ADFF2F]"
+        >
+          <Save className="mr-1.5 h-3.5 w-3.5" />
+          {saving ? 'Saving...' : 'Save Global Space Plans'}
+        </Button>
+      </div>
+
+      {savedNotice && <p className="text-xs font-bold text-emerald-600">{savedNotice}</p>}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {plans.map((plan, idx) => (
+          <div
+            key={plan.id}
+            className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-black text-slate-900">{plan.name}</span>
+              <Toggle
+                label="Active"
+                checked={plan.active}
+                onChange={(checked) => updatePlan(idx, { active: checked })}
+              />
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                value={plan.name}
+                onChange={(e) => updatePlan(idx, { name: e.target.value })}
+                placeholder="Plan Name"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold"
+              />
+              <input
+                value={plan.seatsLabel}
+                onChange={(e) => updatePlan(idx, { seatsLabel: e.target.value })}
+                placeholder="Seats Label"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold"
+              />
+              <input
+                type="number"
+                value={plan.monthlyPriceUsd}
+                onChange={(e) => updatePlan(idx, { monthlyPriceUsd: Number(e.target.value) || 0 })}
+                placeholder="Monthly ($)"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold"
+              />
+              <input
+                type="number"
+                value={plan.annualPriceUsd}
+                onChange={(e) => updatePlan(idx, { annualPriceUsd: Number(e.target.value) || 0 })}
+                placeholder="Annual ($)"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold"
+              />
+            </div>
+
+            <input
+              value={plan.tagline}
+              onChange={(e) => updatePlan(idx, { tagline: e.target.value })}
+              placeholder="Tagline"
+              className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold"
+            />
+            <input
+              value={plan.ctaText}
+              onChange={(e) => updatePlan(idx, { ctaText: e.target.value })}
+              placeholder="CTA Button Text"
+              className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold"
+            />
+            <textarea
+              rows={3}
+              value={plan.features.join('\n')}
+              onChange={(e) =>
+                updatePlan(idx, {
+                  features: e.target.value
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              placeholder="Features (one per line)"
+              className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

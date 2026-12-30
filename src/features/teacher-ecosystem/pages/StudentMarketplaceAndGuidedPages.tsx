@@ -554,12 +554,6 @@ export function TeacherMarketplacePage() {
                   </div>
 
                   <div className="mt-3 flex gap-2">
-                    <Link
-                      to={profilePath}
-                      className="flex-1 rounded-full border border-slate-200 py-2 text-center text-xs font-extrabold text-slate-700 hover:bg-slate-50"
-                    >
-                      View Profile
-                    </Link>
                     {t.isVerified ? (
                       <Link
                         to={`${profilePath}/hire`}

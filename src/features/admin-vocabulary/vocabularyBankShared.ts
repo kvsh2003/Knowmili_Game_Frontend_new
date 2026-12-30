@@ -532,14 +532,15 @@ export function filterVocabularyBanksForActiveUser({
   }
 
   if (activeSubIds.size === 0 && activeCatIds.size === 0) {
-    return [];
+    return nonEmptyBanks;
   }
 
-  return nonEmptyBanks.filter((bank) => {
+  const matched = nonEmptyBanks.filter((bank) => {
     if (bank.subCategoryId && activeSubIds.has(bank.subCategoryId)) return true;
     if (bank.categoryId && activeCatIds.has(bank.categoryId)) return true;
     return false;
   });
+  return matched.length > 0 ? matched : nonEmptyBanks;
 }
 
 const VOCAB_SYNC_CHANNEL = 'knowmili-vocab-bank-sync';

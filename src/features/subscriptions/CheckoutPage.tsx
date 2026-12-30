@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useGlobalSpacePlans } from './globalSpacePlansShared';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Check, CreditCard, Lock, Sparkles } from 'lucide-react';
@@ -142,25 +143,46 @@ export function CheckoutPage() {
   }, [durationOffer]);
   const selectedDuration = checkoutPlans.find((plan) => plan.id === durationPlanId) ?? null;
 
-  const plan = plans.find((item) => item.planId === planId) ?? plans[0];
+  const fallbackTopupPlans: Record<string, { name: string; monthly: number; annual: number; features: string[]; diamonds: number; daily: number; unlimitedHearts: boolean; unlimitedQ: boolean }> = {
+    PRO: { name: 'Knowmili Pro', monthly: 4.99, annual: 49.9, features: ['Ad-free study', '2 Diamonds per question', '+150 Diamonds daily'], diamonds: 2, daily: 150, unlimitedHearts: false, unlimitedQ: false },
+    MAX: { name: 'Knowmili Max', monthly: 9.99, annual: 99.9, features: ['Unlimited Hearts', '1 Diamond per question', '+300 Diamonds daily'], diamonds: 1, daily: 300, unlimitedHearts: true, unlimitedQ: false },
+    SUPREME: { name: 'Knowmili Supreme', monthly: 19.99, annual: 199.9, features: ['Unlimited Questions', 'Unlimited Hearts', '+1,000 Diamonds daily'], diamonds: 0, daily: 1000, unlimitedHearts: true, unlimitedQ: true },
+  };
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const globalSpacePlans = useGlobalSpacePlans();
+  const matchedGlobalPlan = globalSpacePlans.find((item) => item.id === planId) ?? null;
+  const plan = safePlans.find((item) => item.planId === planId) ?? safePlans[0];
+  const fallbackTopup = fallbackTopupPlans[planId.toUpperCase()] ?? null;
   const amount =
     kind === 'course'
       ? (selectedDuration?.priceUsd ?? 0)
-      : plan
+      : matchedGlobalPlan
         ? billing === 'year'
-          ? (plan.priceAnnualUsd ?? plan.priceMonthlyUsd * 10)
-          : plan.priceMonthlyUsd
-        : 0;
-  const planBenefits = plan
-    ? [
-        ...plan.features,
-        plan.unlimitedQuestions
-          ? 'Lesson questions cost 0 Diamonds'
-          : `${plan.diamondCostPerQuestion} Diamonds per lesson question`,
-        plan.unlimitedHearts ? 'Unlimited hearts' : 'Hearts follow the normal refill',
-        `+${plan.dailyDiamonds.toLocaleString()} Diamonds every day`,
-      ]
-    : [];
+          ? matchedGlobalPlan.annualPriceUsd
+          : matchedGlobalPlan.monthlyPriceUsd
+        : plan
+          ? billing === 'year'
+            ? (plan.priceAnnualUsd ?? plan.priceMonthlyUsd * 10)
+            : plan.priceMonthlyUsd
+          : fallbackTopup
+            ? billing === 'year'
+              ? fallbackTopup.annual
+              : fallbackTopup.monthly
+            : 0;
+  const planBenefits = matchedGlobalPlan
+    ? [matchedGlobalPlan.seatsLabel, ...matchedGlobalPlan.features]
+    : plan
+      ? [
+          ...plan.features,
+          plan.unlimitedQuestions
+            ? 'Lesson questions cost 0 Diamonds'
+            : `${plan.diamondCostPerQuestion} Diamonds per lesson question`,
+          plan.unlimitedHearts ? 'Unlimited hearts' : 'Hearts follow the normal refill',
+          `+${plan.dailyDiamonds.toLocaleString()} Diamonds every day`,
+        ]
+      : fallbackTopup
+        ? fallbackTopup.features
+        : [];
   const selectedCourse = courses.find((course) => course.id === courseId) ?? null;
   const digits = cardNumber.replace(/\D/g, '');
   const previewNumber = digits.padEnd(16, '•').replace(/(.{4})/g, '$1 ').trim();

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, Copy, MailPlus, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle2, Copy, MailPlus, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 
@@ -23,6 +23,8 @@ export function AdminStaffInvitationsPage() {
   const [role, setRole] = useState<string>('TEACHER');
   const [note, setNote] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [staffSearch, setStaffSearch] = useState('');
+  const [staffRoleFilter, setStaffRoleFilter] = useState('ALL');
 
   const { data: invitations = [], isLoading } = useQuery<InvitationRecord[]>({
     queryKey: ['admin-staff-invitations'],
@@ -32,6 +34,38 @@ export function AdminStaffInvitationsPage() {
       return (await res.json()) as InvitationRecord[];
     },
   });
+
+  const { data: staffMembers = [] } = useQuery<
+    Array<{
+      id: string;
+      email: string;
+      fullName?: string;
+      name?: string;
+      role: string;
+      status?: string;
+      createdAt?: string;
+    }>
+  >({
+    queryKey: ['admin-staff-members-list'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/users?group=staff`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    },
+  });
+
+  const filteredStaff = useMemo(() => {
+    const q = staffSearch.trim().toLowerCase();
+    return staffMembers.filter((st) => {
+      if (staffRoleFilter !== 'ALL' && st.role !== staffRoleFilter) return false;
+      if (!q) return true;
+      const name = String(
+        (st as { displayName?: string }).displayName || st.fullName || st.name || '',
+      ).toLowerCase();
+      return name.includes(q) || st.email.toLowerCase().includes(q) || st.role.toLowerCase().includes(q);
+    });
+  }, [staffMembers, staffSearch, staffRoleFilter]);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -220,6 +254,75 @@ export function AdminStaffInvitationsPage() {
               ))}
             </tbody>
           </table>
+        )}
+      </div>
+
+      {/* All Staff Members */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-slate-900">
+            All Staff Members ({filteredStaff.length})
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-48">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+                placeholder="Search name or email..."
+                className="h-8 w-full rounded-full border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs font-semibold outline-none focus:border-black"
+              />
+            </div>
+            <select
+              value={staffRoleFilter}
+              onChange={(e) => setStaffRoleFilter(e.target.value)}
+              className="h-8 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-black"
+            >
+              <option value="ALL">All Roles</option>
+              {INVITE_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {filteredStaff.length === 0 ? (
+          <p className="py-4 text-xs font-semibold text-slate-500">No staff members found.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-extrabold uppercase text-slate-400">
+                  <th className="py-2 pr-3">Name</th>
+                  <th className="py-2 pr-3">Email</th>
+                  <th className="py-2 pr-3">Role</th>
+                  <th className="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredStaff.map((st) => (
+                  <tr key={st.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 pr-3 font-extrabold text-slate-900">
+                      {(st as { displayName?: string }).displayName || st.fullName || st.name || 'Staff'}
+                    </td>
+                    <td className="py-2.5 pr-3 font-semibold text-slate-700">{st.email}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                        {st.role}
+                      </span>
+                    </td>
+                    <td className="py-2.5">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        {st.status || 'ACTIVE'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

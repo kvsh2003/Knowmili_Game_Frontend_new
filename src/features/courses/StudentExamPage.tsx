@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KnowmiliStudyChatbot } from '@/features/student-dashboard/KnowmiliStudyChatbot';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -761,17 +762,7 @@ export function StudentExamPage() {
     questionStartedAtRef.current = Date.now();
   }, [questionInstanceKey]);
   useEffect(() => {
-    if (
-      !levelCompleted &&
-      phase === 'main' &&
-      currentQ &&
-      hasQuestionTheory(currentQ)
-    ) {
-      setTheoryPopupSource('auto');
-      setTheoryPopupOpen(true);
-    } else {
-      setTheoryPopupOpen(false);
-    }
+    setTheoryPopupOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [levelCompleted, questionInstanceKey]);
 
@@ -893,8 +884,18 @@ export function StudentExamPage() {
     }
   };
 
-  const handleCheck = async () => {
+  const handleCheck = () => {
     if (!currentQ || checkedResult) return;
+
+    // Require an answer before checking
+    if (currentQ.structure === 'SENTENCE_BUILDER') {
+      if (pickedTiles.length === 0) return;
+    } else if (currentQ.structure === 'MATCHING_PAIRS') {
+      if (Object.keys(matchedPairs).length === 0) return;
+    } else if (selectedOption === null || selectedOption === undefined) {
+      return;
+    }
+
     const courseIsCovered = Boolean(purchasedDuration);
     const levelNumber = activeLevel?.levelNumber ?? 0;
     const repractice = levelNumber > 0 && completedLevelNums.includes(levelNumber);
@@ -907,47 +908,8 @@ export function StudentExamPage() {
     ) {
       return;
     }
-    let questionIsRepractice = repractice;
-    if (storageUserId) {
-      try {
-        const spent = await spendQuestionDiamonds(storageUserId, false, subCategoryId, levelNumber);
-        applyWallet(spent.wallet);
-        questionIsRepractice = spent.repractice;
-        const gemLine = spent.chargedGems > 0 ? `Spent ${spent.chargedGems} Gems. Balance: ${spent.wallet.gems}.` : '';
-        setDiamondNotice(
-          spent.repractice
-            ? 'Repractice. Gems, hearts, and diamonds stay the same.'
-            : spent.coveredByCourse
-            ? 'Included with your course. No Diamonds, hearts, or gems are used.'
-            : spent.lessonFreeTime
-            ? `Lesson free time. No Gems are used.${spent.chargedDiamonds > 0 ? ` Spent ${spent.chargedDiamonds} Diamonds.` : ''}`
-            : [
-                gemLine,
-                spent.usedFreeQuestion
-                  ? `Welcome question used. ${spent.wallet.subscription?.freeQuestionsRemaining ?? 0} free questions left.`
-                  : spent.chargedDiamonds > 0
-                    ? `Spent ${spent.chargedDiamonds} Diamonds. Balance: ${spent.wallet.subscription?.diamonds ?? 0}.`
-                    : '',
-              ]
-                .filter(Boolean)
-                .join(' '),
-        );
-      } catch (err) {
-        setDiamondNotice(err instanceof Error ? err.message : 'Not enough Diamonds or Gems for this question.');
-        return;
-      }
-    }
-    if (!questionIsRepractice && phase === 'main' && levelNumber > 0 && currentQ) {
-      const questionCount = allQuestions.length;
-      setLevelStats((prev) => {
-        const current = prev.find((item) => item.levelNumber === levelNumber);
-        const done = Math.min(
-          questionCount,
-          Math.max(current?.questionsDone ?? 0, questionIdx + 1),
-        );
-        return rememberLevel(prev, levelNumber, { questionCount, questionsDone: done });
-      });
-    }
+
+    // Evaluate & show result immediately without waiting for network
     let isCorrect = false;
     if (currentQ.structure === 'TRUE_FALSE') {
       isCorrect = selectedOption === currentQ.correctBoolean;
@@ -957,6 +919,14 @@ export function StudentExamPage() {
       isCorrect = shuffledPairs.every((pair, idx) => matchedPairs[idx] === pair.right);
     } else {
       isCorrect = selectedOption === currentQ.correctOptionIndex;
+    }
+
+    if (isCorrect) {
+      setCheckedResult('correct');
+    } else {
+      setCheckedResult('wrong');
+      setHadAnyMistakeInLevel(true);
+      setWrongIds((prev) => (prev.includes(currentQ.id) ? prev : [...prev, currentQ.id]));
     }
 
     if (storageUserId && currentQ) {
@@ -971,18 +941,51 @@ export function StudentExamPage() {
         source: phase === 'main' ? 'course-exam' : 'course-replay',
       });
     }
-    if (isCorrect) {
-      setCheckedResult('correct');
-    } else {
-      setCheckedResult('wrong');
-      setHadAnyMistakeInLevel(true);
-      setWrongIds((prev) => (prev.includes(currentQ.id) ? prev : [...prev, currentQ.id]));
-      if (storageUserId && !questionIsRepractice) {
-        void deductEconomyHeart(storageUserId, {
-          questionId: currentQ.id,
-          levelNumber,
-          structure: currentQ.structure,
-          subCategoryId,
+
+    if (!repractice && phase === 'main' && levelNumber > 0 && currentQ) {
+      const questionCount = allQuestions.length;
+      setLevelStats((prev) => {
+        const current = prev.find((item) => item.levelNumber === levelNumber);
+        const done = Math.min(
+          questionCount,
+          Math.max(current?.questionsDone ?? 0, questionIdx + 1),
+        );
+        return rememberLevel(prev, levelNumber, { questionCount, questionsDone: done });
+      });
+    }
+
+    if (storageUserId) {
+      void spendQuestionDiamonds(storageUserId, false, subCategoryId, levelNumber)
+        .then((spent) => {
+          applyWallet(spent.wallet);
+          const gemLine =
+            spent.chargedGems > 0
+              ? `Spent ${spent.chargedGems} Gems. Balance: ${spent.wallet.gems}.`
+              : '';
+          setDiamondNotice(
+            spent.repractice
+              ? 'Repractice. Gems, hearts, and diamonds stay the same.'
+              : spent.coveredByCourse
+                ? 'Included with your course. No Diamonds, hearts, or gems are used.'
+                : spent.lessonFreeTime
+                  ? `Lesson free time. No Gems are used.${spent.chargedDiamonds > 0 ? ` Spent ${spent.chargedDiamonds} Diamonds.` : ''}`
+                  : [
+                      gemLine,
+                      spent.usedFreeQuestion
+                        ? `Welcome question used. ${spent.wallet.subscription?.freeQuestionsRemaining ?? 0} free questions left.`
+                        : spent.chargedDiamonds > 0
+                          ? `Spent ${spent.chargedDiamonds} Diamonds. Balance: ${spent.wallet.subscription?.diamonds ?? 0}.`
+                          : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+          );
+          if (!isCorrect && !spent.repractice) {
+            void deductEconomyHeart(storageUserId, {
+              questionId: currentQ.id,
+              levelNumber,
+              structure: currentQ.structure,
+              subCategoryId,
           subCategoryTitle: activeLevel?.subCategoryTitle || 'Course Exam',
           prompt: currentQ.prompt,
           japaneseText: currentQ.japaneseText,
@@ -1006,8 +1009,14 @@ export function StudentExamPage() {
           explanation: currentQ.explanation,
           explanationFontSize: currentQ.explanationFontSize,
           isReplayPhase: phase !== 'main',
-        }).then((updated) => applyWallet(updated));
-      }
+            }).then((updated) => applyWallet(updated));
+          }
+        })
+        .catch((err) => {
+          setDiamondNotice(
+            err instanceof Error ? err.message : 'Not enough Diamonds or Gems for this question.',
+          );
+        });
     }
   };
 
@@ -1399,50 +1408,34 @@ export function StudentExamPage() {
           </div>
         )}
 
-        {/* Level Selector */}
-        <div className="flex flex-wrap items-center gap-2">
-          {levels.map((lvl, idx) => {
-            const isUnlocked = isLevelUnlocked(idx);
-            const isDone = completedLevelNums.includes(lvl.levelNumber);
-            return (
-              <button
-                key={lvl.id}
-                type="button"
-                disabled={!isUnlocked}
-                onClick={() => selectLevel(idx)}
-                title={
-                  isUnlocked ? undefined : 'Complete the previous level with full marks to unlock'
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-                  idx === activeLevelIdx
-                    ? 'bg-[#000000] text-white shadow-md shadow-black/5'
-                    : isUnlocked
-                      ? ' -slate-200 bg-white text-slate-700 hover:'
-                      : 'cursor-not-allowed  -slate-200 bg-slate-100 text-slate-400'
-                }`}
-              >
-                {!isUnlocked ? (
-                  <Lock className="h-3.5 w-3.5" />
-                ) : isDone ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#58CC02]" />
-                ) : null}
-                <span>
-                  Level {lvl.levelNumber}: {lvl.levelTitle}
-                  {isDone
-                    ? ` · ${pathStepCompletionLabel(
-                        true,
-                        Boolean(
-                          skipOffer.path?.nodes.some(
-                            (node) =>
-                              node.levelNumber === lvl.levelNumber && skippedNodeIds.has(node.id),
-                          ),
+        {/* Active Level & Progress Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {activeLevel && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#000000] px-4 py-1.5 text-xs font-extrabold text-white shadow-md shadow-black/5">
+              {completedLevelNums.includes(activeLevel.levelNumber) && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#58CC02]" />
+              )}
+              <span>
+                Level {activeLevel.levelNumber}: {activeLevel.levelTitle}
+                {completedLevelNums.includes(activeLevel.levelNumber)
+                  ? ` · ${pathStepCompletionLabel(
+                      true,
+                      Boolean(
+                        skipOffer.path?.nodes.some(
+                          (node) =>
+                            node.levelNumber === activeLevel.levelNumber &&
+                            skippedNodeIds.has(node.id),
                         ),
-                      )}`
-                    : ''}
-                </span>
-              </button>
-            );
-          })}
+                      ),
+                    )}`
+                  : ''}
+              </span>
+            </span>
+          )}
+
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 ring-1 ring-slate-200">
+            Completed: {completedLevelNums.length} / {levels.length} Levels
+          </span>
         </div>
 
         {/* Phase Banner */}
@@ -1675,37 +1668,6 @@ export function StudentExamPage() {
                 </div>
               ) : (
                 <>
-                  {/* Prominent "View Theory" Banner & Button whenever this question/level has theory */}
-                  {phase !== 'blind_retry' && hasAccessibleTheory && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#58CC02]/35 bg-[#F6FDE8] px-4 py-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-[#ADFF2F]">
-                          <BookOpen className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#2E7D1B]">
-                            Theory Guide Available
-                          </p>
-                          <p className="truncate text-xs font-extrabold text-[#11183C]">
-                            {effectiveTheory?.title || 'Review grammar & tips for this question'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTheoryPopupSource('manual');
-                          setTheoryPopupOpen(true);
-                        }}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#000000] px-4 py-2.5 text-xs font-extrabold text-[#ADFF2F] shadow-sm transition hover:scale-[1.02] hover:bg-neutral-800"
-                      >
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>View Theory</span>
-                      </button>
-                    </div>
-                  )}
-
                   <h2 className="text-xl font-extrabold text-[#11183C]">{currentQ.prompt}</h2>
 
                 {currentQ.japaneseText && (
@@ -1876,8 +1838,16 @@ export function StudentExamPage() {
                   {checkedResult === null ? (
                     <Button
                       type="button"
+                      disabled={
+                        !currentQ ||
+                        (currentQ.structure === 'SENTENCE_BUILDER'
+                          ? pickedTiles.length === 0
+                          : currentQ.structure === 'MATCHING_PAIRS'
+                            ? Object.keys(matchedPairs).length === 0
+                            : selectedOption === null || selectedOption === undefined)
+                      }
                       onClick={handleCheck}
-                      className="rounded-xl bg-[#58CC02] px-6 text-xs font-extrabold uppercase text-white hover:bg-[#4FB600]"
+                      className="rounded-xl bg-[#58CC02] px-6 text-xs font-extrabold uppercase text-white hover:bg-[#4FB600] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                       Check
@@ -1939,6 +1909,16 @@ export function StudentExamPage() {
           onContinue={skipOffer.continueLesson}
         />
       </div>
+
+      <KnowmiliStudyChatbot
+        context={{
+          prompt: currentQ?.prompt,
+          japaneseText: currentQ?.japaneseText,
+          theoryTitle: effectiveTheory?.title,
+          theoryContent: effectiveTheory?.content,
+          explanation: currentQ?.explanation,
+        }}
+      />
     </div>
   );
 }

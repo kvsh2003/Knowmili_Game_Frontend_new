@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { KnowmiliStudyChatbot } from '@/features/student-dashboard/KnowmiliStudyChatbot';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
@@ -237,6 +238,7 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <main className="flex-1">{children ?? <Outlet />}</main>
+      <KnowmiliStudyChatbot />
     </div>
   );
 }

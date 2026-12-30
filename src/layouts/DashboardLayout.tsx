@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { KnowmiliStudyChatbot } from '@/features/student-dashboard/KnowmiliStudyChatbot';
+import { DirectMarketingBanner } from '@/features/admin-marketing/DirectMarketingBanner';
 import {
   Link,
   Navigate,
@@ -292,12 +294,8 @@ export function DashboardLayout() {
     { label: 'Games Store', to: `/${uid}/dashboard/games-store`, Icon: Gamepad2 },
     { label: 'Learning Guide', to: `/${uid}/dashboard/guide`, Icon: BookOpen },
     { label: 'Theory Library', to: `/${uid}/dashboard/theory`, Icon: Layers },
-    ...(hasUserCourseVocab
-      ? [{ label: 'Vocabulary', to: `/${uid}/dashboard/vocabulary`, Icon: Languages }]
-      : []),
-    ...(hasUserCourseKanji
-      ? [{ label: 'Kanji Bank', to: `/${uid}/dashboard/kanji`, Icon: PenTool }]
-      : []),
+    { label: 'Vocabulary', to: `/${uid}/dashboard/vocabulary`, Icon: Languages },
+    { label: 'Kanji Bank', to: `/${uid}/dashboard/kanji`, Icon: PenTool },
     { label: 'Streak Calendar', to: `/${uid}/dashboard/streak`, Icon: CalendarDays },
     { label: 'Leaderboards', to: `/${uid}/dashboard/leaderboards`, Icon: Trophy },
     { label: 'Progress', to: `/${uid}/dashboard/progress`, Icon: BarChart3 },
@@ -999,6 +997,11 @@ export function DashboardLayout() {
         onWalletUpdated={applyWallet}
         onClose={() => setStreakModalOpen(false)}
       />
+
+      <KnowmiliStudyChatbot />
+      <div className="px-4 pb-6 sm:px-6">
+        <DirectMarketingBanner pageKey="user_dashboard" />
+      </div>
     </div>
   );
 }

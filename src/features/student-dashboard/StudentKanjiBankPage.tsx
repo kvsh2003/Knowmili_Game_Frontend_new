@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { resolveKanjiStrokePaths } from '@/features/admin-kanji/kanjiStrokeData';
 import { Link, useParams } from 'react-router-dom';
 import {
   BookOpen,
@@ -192,12 +193,20 @@ export function StudentKanjiBankPage() {
   }, [activeBank?.id]);
 
   // Flatten filtered Kanji with chapter info
+  const effectiveChapterId = useMemo(() => {
+    const chapters = activeBank?.chapters ?? [];
+    if (selectedChapterId !== 'ALL' && chapters.some((c) => c.id === selectedChapterId)) {
+      return selectedChapterId;
+    }
+    return chapters[0]?.id ?? '';
+  }, [activeBank, selectedChapterId]);
+
   const filteredChapters = useMemo(() => {
     if (!activeBank) return [];
     const q = searchQuery.trim().toLowerCase();
 
     return (activeBank.chapters ?? [])
-      .filter((ch) => selectedChapterId === 'ALL' || ch.id === selectedChapterId)
+      .filter((ch) => !effectiveChapterId || ch.id === effectiveChapterId)
       .map((ch) => {
         const list = (ch.kanjiList ?? []).filter((kj) => {
           if (!kanjiHasContent(kj)) return false;
@@ -222,7 +231,7 @@ export function StudentKanjiBankPage() {
         return { ...ch, kanjiList: list };
       })
       .filter((ch) => ch.kanjiList.length > 0);
-  }, [activeBank, selectedChapterId, strokeFilter, searchQuery]);
+  }, [activeBank, effectiveChapterId, strokeFilter, searchQuery]);
 
   const flatKanjiList = useMemo(() => {
     const out: Array<{ entry: KanjiCharacterEntry; chapterTitle: string; chapterColor: string }> =
@@ -540,20 +549,8 @@ export function StudentKanjiBankPage() {
       <section className="space-y-3 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedChapterId('ALL')}
-              className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition ${
-                selectedChapterId === 'ALL'
-                  ? 'bg-black text-white'
-                  : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-              }`}
-            >
-              <span>All Chapters ({totalKanji})</span>
-            </button>
-
             {(activeBank.chapters ?? []).map((ch) => {
-              const active = selectedChapterId === ch.id;
+              const active = effectiveChapterId === ch.id;
               return (
                 <button
                   key={ch.id}
@@ -613,7 +610,7 @@ export function StudentKanjiBankPage() {
       {studyMode === 'explore' && (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left: Grouped Chapter Kanji Tiles */}
-          <div className="space-y-5 lg:col-span-5">
+          <div className="space-y-5 lg:col-span-5 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1">
             {filteredChapters.length === 0 ? (
               <div className="rounded-3xl border border-neutral-200 bg-white p-8 text-center text-sm font-bold text-neutral-500">
                 No Kanji characters match your current filter.
@@ -676,7 +673,7 @@ export function StudentKanjiBankPage() {
           </div>
 
           {/* Right: Rich Active Kanji Breakdown Card */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-1">
             {activeKanji && (
               <div className="sticky top-6 space-y-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
                 <div className="flex flex-col gap-5 border-b border-neutral-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
@@ -818,6 +815,76 @@ export function StudentKanjiBankPage() {
                     )}
                   </div>
                 )}
+
+                {/* Step-by-Step SVG Stroke Order Diagram */}
+                {(() => {
+                  const resolvedPaths = resolveKanjiStrokePaths(
+                    activeKanji.character,
+                    activeKanji.strokePaths,
+                  );
+                  if (resolvedPaths.length === 0) return null;
+                  return (
+                    <div className="space-y-2.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+                      <p className="text-xs font-black uppercase tracking-wider text-neutral-700">
+                        Step-by-Step Stroke Order ({resolvedPaths.length} strokes)
+                      </p>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {resolvedPaths.map((_, stepIdx) => (
+                          <div
+                            key={stepIdx}
+                            className="flex flex-col items-center rounded-2xl border border-neutral-200 bg-white p-2.5 shadow-2xs"
+                          >
+                            <svg viewBox="0 0 109 109" className="h-24 w-24">
+                              <line
+                                x1="54.5"
+                                y1="4"
+                                x2="54.5"
+                                y2="105"
+                                stroke="#E2E8F0"
+                                strokeWidth="1.5"
+                                strokeDasharray="4 4"
+                              />
+                              <line
+                                x1="4"
+                                y1="54.5"
+                                x2="105"
+                                y2="54.5"
+                                stroke="#E2E8F0"
+                                strokeWidth="1.5"
+                                strokeDasharray="4 4"
+                              />
+                              {resolvedPaths.map((d, gIdx) => (
+                                <path
+                                  key={`g-${gIdx}`}
+                                  d={d}
+                                  fill="none"
+                                  stroke="#E5E7EB"
+                                  strokeWidth="6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              ))}
+                              {resolvedPaths.slice(0, stepIdx + 1).map((d, sIdx) => (
+                                <path
+                                  key={`s-${sIdx}`}
+                                  d={d}
+                                  fill="none"
+                                  stroke={sIdx === stepIdx ? '#16A34A' : '#0F172A'}
+                                  strokeWidth="6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              ))}
+                            </svg>
+                            <span className="mt-1.5 text-xs font-bold text-neutral-700">
+                              Stroke {stepIdx + 1}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Compound Words / Jukugo Table */}
                 {(activeKanji.compounds ?? []).some((c) => c.word.trim()) && (

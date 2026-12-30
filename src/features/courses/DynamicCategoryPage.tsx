@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Layers, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { CourseBookmarkButton } from '@/features/courses/CourseBookmarkButton';
+import { CourseVocabKanjiTables } from '@/features/courses/CourseVocabKanjiTables';
 import { CategoryTeachersSection } from '@/features/courses/CategoryTeachersSection';
 import { env } from '@/config/env';
 import { AlphabetCourseCardVisual } from '@/features/admin-courses/AdminAlphabetPracticePage';
@@ -454,8 +455,10 @@ export function DynamicCategoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-[#F6FDE8] to-white pb-20">
-      <section className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#F6FDE8] via-[#F6FDE8] to-white px-4 pt-8 pb-20 sm:px-6 lg:px-10">
+      <div className="grid items-start gap-6 lg:grid-cols-12 2xl:mx-auto 2xl:max-w-[1440px] 2xl:px-8">
+        <div className="lg:col-span-6">
+          <section className="pb-6">
         {effectiveWelcome && (
           <div className="inline-flex items-center gap-2 rounded-full bg-[#ADFF2F] px-3.5 py-1.5 text-xs font-bold text-[#000000]">
             <Sparkles className="h-3.5 w-3.5" />
@@ -482,7 +485,7 @@ export function DynamicCategoryPage() {
               </span>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               {alphabetCardsForPage.map((alpha) => {
                 const charsList = alpha.characters ?? [];
                 const previewChars = charsList
@@ -542,7 +545,7 @@ export function DynamicCategoryPage() {
               </div>
             )}
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {subCategories.map((card) => {
                 const progress = startedCourses.find((c) => c.subCategoryId === card.id);
                 const totalLevels = progress?.totalLevels ?? 0;
@@ -691,6 +694,20 @@ export function DynamicCategoryPage() {
           </div>
         </div>
       )}
+        </div>
+
+        <div className="lg:sticky lg:top-6 lg:col-span-6">
+          <CourseVocabKanjiTables
+            categoryId={matchedCourseCategory?.id ?? ''}
+            categoryTitle={
+              matchedCourseCategory?.title ||
+              pageConfig?.categoryTitle ||
+              effectiveHeading ||
+              'Course'
+            }
+          />
+        </div>
+      </div>
     </div>
   );
 }

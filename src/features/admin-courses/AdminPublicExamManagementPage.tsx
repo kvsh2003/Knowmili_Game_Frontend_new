@@ -252,9 +252,9 @@ function normalizeQuestion(raw: Partial<PaperQuestion> | Record<string, unknown>
       : [],
     pairs: Array.isArray(raw.pairs)
       ? raw.pairs.map((pair) => ({
-          left: String((pair as { left?: string }).left ?? ''),
-          right: String((pair as { right?: string }).right ?? ''),
-        }))
+        left: String((pair as { left?: string }).left ?? ''),
+        right: String((pair as { right?: string }).right ?? ''),
+      }))
       : [],
     correctBoolean: Boolean(raw.correctBoolean),
     explanation: String(raw.explanation ?? ''),
@@ -827,9 +827,9 @@ export function AdminPublicExamManagementPage({
       setSavedNotice(`Renamed paper to ${nextTitle}.`);
       setRenamePaper(null);
       await queryClient.invalidateQueries({
-      queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
-    });
-    await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
+        queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
+      });
+      await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not rename this paper.');
     } finally {
@@ -850,9 +850,9 @@ export function AdminPublicExamManagementPage({
       setQuestions([emptyMcq(selectedPaper?.type)]);
       setPaperSettings(defaultPaperSettings(paperNumber, selectedPaper?.type));
       await queryClient.invalidateQueries({
-      queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
-    });
-    await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
+        queryKey: [variant === 'teacher' ? 'teacher-full-exam-papers' : 'admin-public-exam-papers'],
+      });
+      await queryClient.invalidateQueries({ queryKey: ['catalog-teacher-exam-papers'] });
     },
     onError: (error: Error) => setSaveError(error.message),
   });
@@ -1546,9 +1546,8 @@ export function AdminPublicExamManagementPage({
                   return (
                     <span
                       key={paper.id}
-                      className={`inline-flex items-center gap-1 rounded-full pl-3 pr-1 py-1 text-xs font-bold ${
-                        active ? 'bg-[#ADFF2F] text-black' : 'bg-slate-50 text-slate-700'
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-full pl-3 pr-1 py-1 text-xs font-bold ${active ? 'bg-[#ADFF2F] text-black' : 'bg-slate-50 text-slate-700'
+                        }`}
                     >
                       <button
                         type="button"
@@ -2301,11 +2300,10 @@ export function AdminPublicExamManagementPage({
                                 imageDataUrl: '',
                               })
                             }
-                            className={`rounded-2xl px-4 py-3 text-left text-xs font-extrabold ${
-                              spokenStimulusOf(question) === 'LISTENING'
+                            className={`rounded-2xl px-4 py-3 text-left text-xs font-extrabold ${spokenStimulusOf(question) === 'LISTENING'
                                 ? 'bg-[#11183C] text-white'
                                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
+                              }`}
                           >
                             Listen
                             <span className="mt-1 block text-[11px] font-semibold opacity-80">
@@ -2320,11 +2318,10 @@ export function AdminPublicExamManagementPage({
                                 audioText: '',
                               })
                             }
-                            className={`rounded-2xl px-4 py-3 text-left text-xs font-extrabold ${
-                              spokenStimulusOf(question) === 'IMAGE'
+                            className={`rounded-2xl px-4 py-3 text-left text-xs font-extrabold ${spokenStimulusOf(question) === 'IMAGE'
                                 ? 'bg-[#11183C] text-white'
                                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
+                              }`}
                           >
                             Look at the image
                             <span className="mt-1 block text-[11px] font-semibold opacity-80">
@@ -2338,84 +2335,84 @@ export function AdminPublicExamManagementPage({
                     {(question.structure === 'LISTENING' ||
                       selectedPaper?.type === 'LISTENING' ||
                       (selectedPaper?.type === 'SPOKEN' && spokenStimulusOf(question) === 'LISTENING')) && (
-                      <label className="block rounded-2xl bg-[#F6FDE8] p-4">
-                        <span className="text-xs font-bold text-slate-700">
-                          {selectedPaper?.type === 'SPOKEN' ? 'Listening / audio text' : 'Audio / spoken text'}
-                        </span>
-                        {selectedPaper?.type === 'SPOKEN' && (
-                          <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                            The student listens to this, then writes a paragraph.
-                          </p>
-                        )}
-                        <input
-                          value={question.audioText ?? ''}
-                          onChange={(event) =>
-                            updateQuestion(question.id, { audioText: event.target.value })
-                          }
-                          placeholder="おはようございます"
-                          className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-                        />
-                      </label>
-                    )}
+                        <label className="block rounded-2xl bg-[#F6FDE8] p-4">
+                          <span className="text-xs font-bold text-slate-700">
+                            {selectedPaper?.type === 'SPOKEN' ? 'Listening / audio text' : 'Audio / spoken text'}
+                          </span>
+                          {selectedPaper?.type === 'SPOKEN' && (
+                            <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                              The student listens to this, then writes a paragraph.
+                            </p>
+                          )}
+                          <input
+                            value={question.audioText ?? ''}
+                            onChange={(event) =>
+                              updateQuestion(question.id, { audioText: event.target.value })
+                            }
+                            placeholder="おはようございます"
+                            className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                          />
+                        </label>
+                      )}
 
                     {(selectedPaper?.type === 'LISTENING' ||
                       (selectedPaper?.type === 'SPOKEN' && spokenStimulusOf(question) === 'IMAGE')) && (
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-xs font-bold text-slate-700">
-                              {selectedPaper?.type === 'SPOKEN' ? 'Question image' : 'Listening image'}
-                            </p>
-                            <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                              {selectedPaper?.type === 'SPOKEN'
-                                ? 'Add a large picture. The student looks at it, then writes a paragraph. Large files are compressed for storage, and the picture stays clear.'
-                                : 'Add a large picture so the listener can see what the listening is about. Large files are compressed for storage, and the picture stays clear.'}
-                            </p>
+                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-bold text-slate-700">
+                                {selectedPaper?.type === 'SPOKEN' ? 'Question image' : 'Listening image'}
+                              </p>
+                              <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                                {selectedPaper?.type === 'SPOKEN'
+                                  ? 'Add a large picture. The student looks at it, then writes a paragraph. Large files are compressed for storage, and the picture stays clear.'
+                                  : 'Add a large picture so the listener can see what the listening is about. Large files are compressed for storage, and the picture stays clear.'}
+                              </p>
+                            </div>
+                            {question.imageDataUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateQuestion(question.id, { imageDataUrl: '' })}
+                                className="rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-white"
+                              >
+                                Remove image
+                              </button>
+                            )}
                           </div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (!file) return;
+                              void compressListeningImage(file)
+                                .then((imageDataUrl) => {
+                                  updateQuestion(question.id, { imageDataUrl });
+                                  setSaveError(null);
+                                })
+                                .catch((error: unknown) => {
+                                  setSaveError(error instanceof Error ? error.message : 'Could not add that image.');
+                                });
+                            }}
+                            className="mt-3 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
+                          />
                           {question.imageDataUrl && (
-                            <button
-                              type="button"
-                              onClick={() => updateQuestion(question.id, { imageDataUrl: '' })}
-                              className="rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-white"
-                            >
-                              Remove image
-                            </button>
+                            <img
+                              src={question.imageDataUrl}
+                              alt={
+                                selectedPaper?.type === 'SPOKEN'
+                                  ? `Spoken exam scene for question ${index + 1}`
+                                  : `Listening scene for question ${index + 1}`
+                              }
+                              className="mt-3 max-h-[420px] w-full rounded-2xl border border-slate-200 bg-white object-contain"
+                            />
                           )}
                         </div>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            event.target.value = '';
-                            if (!file) return;
-                            void compressListeningImage(file)
-                              .then((imageDataUrl) => {
-                                updateQuestion(question.id, { imageDataUrl });
-                                setSaveError(null);
-                              })
-                              .catch((error: unknown) => {
-                                setSaveError(error instanceof Error ? error.message : 'Could not add that image.');
-                              });
-                          }}
-                          className="mt-3 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#ADFF2F]"
-                        />
-                        {question.imageDataUrl && (
-                          <img
-                            src={question.imageDataUrl}
-                            alt={
-                              selectedPaper?.type === 'SPOKEN'
-                                ? `Spoken exam scene for question ${index + 1}`
-                                : `Listening scene for question ${index + 1}`
-                            }
-                            className="mt-3 max-h-[420px] w-full rounded-2xl border border-slate-200 bg-white object-contain"
-                          />
-                        )}
-                      </div>
-                    )}
+                      )}
 
                     {selectedPaper?.type === 'SPOKEN' ||
-                    (selectedPaper?.type !== 'LISTENING' && question.structure === 'WRITING') ? (
+                      (selectedPaper?.type !== 'LISTENING' && question.structure === 'WRITING') ? (
                       <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <div>
                           <p className="text-xs font-bold text-slate-700">Paragraph answer</p>
@@ -2466,11 +2463,10 @@ export function AdminPublicExamManagementPage({
                             key={String(value)}
                             type="button"
                             onClick={() => updateQuestion(question.id, { correctBoolean: value })}
-                            className={`rounded-xl px-4 py-2 text-xs font-bold ${
-                              question.correctBoolean === value
+                            className={`rounded-xl px-4 py-2 text-xs font-bold ${question.correctBoolean === value
                                 ? 'bg-[#63BF47] text-white'
                                 : 'bg-slate-100 text-slate-700'
-                            }`}
+                              }`}
                           >
                             {value ? 'True' : 'False'}
                           </button>
@@ -2497,9 +2493,8 @@ export function AdminPublicExamManagementPage({
                           return (
                             <div
                               key={`${question.id}-opt-${optionIndex}`}
-                              className={`flex items-center gap-3 rounded-2xl border px-3 py-2 ${
-                                isCorrect ? 'border-[#63BF47] bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
-                              }`}
+                              className={`flex items-center gap-3 rounded-2xl border px-3 py-2 ${isCorrect ? 'border-[#63BF47] bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+                                }`}
                             >
                               <input
                                 type="radio"
