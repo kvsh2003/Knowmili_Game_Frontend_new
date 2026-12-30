@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   Gamepad2,
-  Globe,
   Play,
   Star,
   Users,
@@ -1013,15 +1012,6 @@ export function StudentHomePage() {
                 <li>
                   <Link to="/register" className="hover:text-white hover:underline">
                     Sign up
-                  </Link>
-                </li>
-                <li className="pt-2">
-                  <Link
-                    to="/courses"
-                    className="inline-flex items-center gap-2 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/10"
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                    English / සිංහල / 日本語
                   </Link>
                 </li>
               </ul>
