@@ -232,7 +232,6 @@ import { AdminUserManagementPage } from '@/features/admin-users/AdminUserManagem
 import { AdminSystemSettingsPage } from '@/features/admin-dashboard/AdminSystemSettingsPage';
 import {
   AdminAdsManagerPage,
-  AdminEmailMarketingPage,
   AdminSocialMediaPage,
 } from '@/features/admin-marketing/AdminMarketingPages';
 import { AdminPriceDeskPage } from '@/features/admin-marketing/AdminPriceDeskPage';
@@ -246,6 +245,7 @@ import { AdminCourseCategoriesPage } from '@/features/admin-courses/AdminCourseC
 import { AdminCourseLevelsPage } from '@/features/admin-courses/AdminCourseLevelsPage';
 import { AdminCourseDurationPage } from '@/features/admin-courses/AdminCourseDurationPage';
 import { AdminExamManagementPage } from '@/features/admin-courses/AdminExamManagementPage';
+import { AdminPracticeManagementPage } from '@/features/admin-courses/AdminPracticeManagementPage';
 import { AdminCourseContentManagementPage } from '@/features/admin-courses/AdminCourseContentManagementPage';
 import { AdminExploreMenuPage } from '@/features/admin-courses/AdminExploreMenuPage';
 import { AdminPublicExamManagementPage } from '@/features/admin-courses/AdminPublicExamManagementPage';
@@ -265,10 +265,18 @@ import { AdminKanjiBankPage } from '@/features/admin-kanji/AdminKanjiBankPage';
 import { AdminAlphabetBankPage } from '@/features/admin-alphabet-bank/AdminAlphabetBankPage';
 import { AdminTranslationsPage } from '@/features/admin-translations/AdminTranslationsPage';
 import { AdminMediaPage } from '@/features/admin-media/AdminMediaPage';
-import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudioPage';
+import { AdminDirectMarketingPage } from '@/features/admin-marketing/AdminDirectMarketingPage';
+import { AdminEmailMarketingPage as NewAdminEmailMarketingPage } from '@/features/admin-marketing/AdminEmailMarketingPage';
+import {
+  AdminGameStudioPage,
+  PlayStoreGamesHub,
+} from '@/features/admin-game-studio/AdminGameStudioPage';
 import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
 import { AdminShopPage } from '@/features/admin-game-studio/AdminShopPage';
-import { AdminSubscriptionPlansPage } from '@/features/admin-game-studio/AdminSubscriptionPlansPage';
+import {
+  AdminSubscriptionPlansPage,
+  GlobalSpacePlansEditor,
+} from '@/features/admin-game-studio/AdminSubscriptionPlansPage';
 import { StudentShopPage } from '@/features/student-dashboard/StudentShopPage';
 import { UserStreakCalendarPage } from '@/features/student-dashboard/UserStreakCalendarPage';
 import { KnowmiliBusinessPage } from '@/features/business/KnowmiliBusinessPage';
@@ -362,6 +370,14 @@ export const router = createBrowserRouter([
       {
         path: ':userId/foundation/theory/:theoryId',
         element: <StudentTheoryLessonPage />,
+      },
+      {
+        path: 'explore/games',
+        element: (
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <PlayStoreGamesHub />
+          </div>
+        ),
       },
       { path: 'pricing', element: <PublicPricingPage /> },
       { path: 'knowmili-business', element: <KnowmiliBusinessPage /> },
@@ -720,6 +736,7 @@ export const router = createBrowserRouter([
           </LazyRoute>
         ),
       },
+      { path: 'games-store', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'practice', element: <UserDashboardSectionPage section="practice" /> },
       { path: 'guide', element: <GamifiedGuideDashboardPage /> },
       { path: 'theory', element: <StudentTheoryLibraryPage /> },
@@ -781,6 +798,7 @@ export const router = createBrowserRouter([
       { path: 'course-levels', element: <AdminCourseLevelsPage /> },
       { path: 'course-duration-management', element: <AdminCourseDurationPage /> },
       { path: 'exam-management', element: <AdminExamManagementPage /> },
+      { path: 'practice-management', element: <AdminPracticeManagementPage /> },
       { path: 'course-content-management', element: <AdminCourseContentManagementPage /> },
       { path: 'explore-menu', element: <AdminExploreMenuPage /> },
       { path: 'public-exam-management', element: <AdminPublicExamManagementPage /> },
@@ -831,6 +849,7 @@ export const router = createBrowserRouter([
         element: <AdminGameStudioPage sectionTitle="Lesson Sequence Builder" />,
       },
       { path: 'all-games', element: <AdminGameStudioPage sectionTitle="All Games" /> },
+      { path: 'direct-marketing', element: <AdminDirectMarketingPage /> },
       { path: 'game-preview', element: <AdminGameStudioPage sectionTitle="Game Preview" /> },
       {
         path: 'wrong-answer-behavior',
@@ -1063,6 +1082,10 @@ export const router = createBrowserRouter([
         path: 'subscription-plans',
         element: <AdminSubscriptionPlansPage />,
       },
+      {
+        path: 'global-space-plans',
+        element: <GlobalSpacePlansEditor />,
+      },
 
       // Administration
       {
@@ -1104,7 +1127,7 @@ export const router = createBrowserRouter([
         element: <AdminSystemSettingsPage />,
       },
       { path: 'ads-manager', element: <AdminAdsManagerPage /> },
-      { path: 'email-marketing', element: <AdminEmailMarketingPage /> },
+      { path: 'email-marketing', element: <NewAdminEmailMarketingPage /> },
       { path: 'social-media', element: <AdminSocialMediaPage /> },
       { path: 'price-discounts', element: <AdminPriceDeskPage /> },
     ],

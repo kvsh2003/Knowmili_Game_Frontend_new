@@ -20,10 +20,12 @@ export interface KanjiCharacterEntry {
   levelTag: string;
   mnemonic: string;
   strokeOrderHint: string;
+  strokePaths?: string[];
   compounds: KanjiCompoundWord[];
   exampleSentence: string;
   exampleReading: string;
   exampleMeaning: string;
+  extraExamples?: Array<{ sentence: string; reading: string; meaning: string }>;
 }
 
 export interface KanjiChapterGroup {
@@ -664,14 +666,15 @@ export function filterKanjiBanksForActiveUser({
   }
 
   if (activeSubIds.size === 0 && activeCatIds.size === 0) {
-    return [];
+    return nonEmptyBanks;
   }
 
-  return nonEmptyBanks.filter((bank) => {
+  const matched = nonEmptyBanks.filter((bank) => {
     if (bank.subCategoryId && activeSubIds.has(bank.subCategoryId)) return true;
     if (bank.categoryId && activeCatIds.has(bank.categoryId)) return true;
     return false;
   });
+  return matched.length > 0 ? matched : nonEmptyBanks;
 }
 
 const KANJI_SYNC_CHANNEL = 'knowmili-kanji-bank-sync';

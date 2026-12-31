@@ -22,7 +22,9 @@ export function TeacherTheoryLibraryPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await teacherAuthFetch(`/teacher-ecosystem/teacher/theory/${id}`, { method: 'DELETE' });
+      const res = await teacherAuthFetch(`/teacher-ecosystem/teacher/theory/${id}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) throw new Error('Could not delete this theory.');
     },
     onSuccess: async () => {
@@ -30,7 +32,10 @@ export function TeacherTheoryLibraryPage() {
     },
   });
 
-  const openTheory = useMemo(() => items.find((item) => item.id === openId) ?? null, [items, openId]);
+  const openTheory = useMemo(
+    () => items.find((item) => item.id === openId) ?? null,
+    [items, openId],
+  );
 
   return (
     <div className="space-y-6">
@@ -84,7 +89,7 @@ export function TeacherTheoryLibraryPage() {
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             {openTheory ? (
               <article
-                className="mx-auto min-h-[640px] max-w-[794px] bg-white px-10 py-12 shadow-md"
+                className="theory-docs-scope mx-auto min-h-[640px] max-w-[794px] bg-white px-10 py-12 shadow-md"
                 dangerouslySetInnerHTML={{ __html: sanitizeTheoryHtml(openTheory.documentHtml) }}
               />
             ) : (

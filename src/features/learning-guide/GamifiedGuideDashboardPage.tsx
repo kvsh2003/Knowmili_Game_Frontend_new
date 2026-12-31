@@ -40,6 +40,7 @@ import {
 } from './AdventureMapEnvironment';
 import './adventureMapTheme.css';
 import {
+  GamePathNodeIcon,
   LearningPathNodeIcon,
   pathStepCompletionLabel,
   readLocalCompletedPathNodes,
@@ -125,6 +126,7 @@ export function GamifiedGuideDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const authUser = useAuthStore((s) => s.user);
+  const isAdmin = authUser?.role === 'ADMIN';
   const uid = authUser?.id ?? userId ?? 'userID';
   const displayName = authUser?.displayName ?? 'Learner';
   const avatarInitials =
@@ -274,9 +276,7 @@ export function GamifiedGuideDashboardPage() {
           localStorage.getItem(`knowmili_completed_levels_${course.subCategoryId}`);
         if (!localRaw) return course;
         const localDone = JSON.parse(localRaw) as number[];
-        const merged = Array.from(
-          new Set([...(course.completedLevelNumbers ?? []), ...localDone]),
-        );
+        const merged = Array.from(new Set([...(course.completedLevelNumbers ?? []), ...localDone]));
         return { ...course, completedLevelNumbers: merged };
       } catch {
         return course;
@@ -662,7 +662,7 @@ export function GamifiedGuideDashboardPage() {
 
     return activeStages.map((stage) => {
       const levelsSeparate = courseSubscriptionIds.includes(stage.subCategoryId);
-      const stageUnlocked = levelsSeparate || !enforceLock || allPreviousStagesDone;
+      const stageUnlocked = isAdmin || levelsSeparate || !enforceLock || allPreviousStagesDone;
       const completedInStage = stage.nodes.filter((n) =>
         isPathNodeCompleted(n, stage.subCategoryId),
       ).length;
@@ -679,7 +679,7 @@ export function GamifiedGuideDashboardPage() {
         isStageDone: stage.nodes.length > 0 && completedInStage >= stage.nodes.length,
       };
     });
-  }, [activeOrganizer, activeStages, courseSubscriptionIds, isPathNodeCompleted]);
+  }, [activeOrganizer, activeStages, courseSubscriptionIds, isAdmin, isPathNodeCompleted]);
 
   const totalNodesAcrossView = useMemo(
     () => evaluatedStages.reduce((sum, s) => sum + s.nodes.length, 0),
@@ -1005,9 +1005,7 @@ export function GamifiedGuideDashboardPage() {
                       const positionedNodes = stage.nodes.map((node, idx) => {
                         const x = getNodeCurveX(idx, node.offsetPx);
                         const y = TOP_PAD + idx * STEP_VERTICAL_SPACING;
-                        const skipCoords = node.skipNode?.paperId
-                          ? getSkipNodeCoords(x, y)
-                          : null;
+                        const skipCoords = node.skipNode?.paperId ? getSkipNodeCoords(x, y) : null;
                         return { node, idx, x, y, skipCoords };
                       });
 
@@ -1186,7 +1184,7 @@ export function GamifiedGuideDashboardPage() {
                                   stage.subCategoryId,
                                 );
                                 const isUnlocked =
-                                  levelsSeparate || (stage.stageUnlocked && prevDone);
+                                  isAdmin || levelsSeparate || (stage.stageUnlocked && prevDone);
                                 const isActive = isUnlocked && !isCompleted;
                                 const ct = resolveNodeContentType(node);
 
@@ -1200,7 +1198,9 @@ export function GamifiedGuideDashboardPage() {
                                 const isTargetMissing =
                                   (ct === 'reading' && !resolvedReadingId) ||
                                   (ct === 'alphabet' && !resolvedAlphabetId) ||
-                                  (ct === 'theory' && !node.theoryId);
+                                  (ct === 'theory' && !node.theoryId) ||
+                                  (ct === 'merged_exam' && !node.mergedExamId) ||
+                                  (ct === 'game' && !node.gameId);
 
                                 const handleNodeClick = () => {
                                   const guideSub = stage.subCategoryId;
@@ -1231,6 +1231,20 @@ export function GamifiedGuideDashboardPage() {
                                       if (!node.theoryId) return;
                                       void navigate(
                                         `/${uid}/foundation/theory/${encodeURIComponent(node.theoryId)}?subCategoryId=${encodeURIComponent(guideSub)}&nodeId=${encodeURIComponent(node.id)}&level=${idx + 1}&xp=${node.xp}`,
+                                      );
+                                      return;
+                                    }
+                                    if (ct === 'merged_exam') {
+                                      if (!node.mergedExamId) return;
+                                      void navigate(
+                                        `/${uid}/explore/complete-exams?mergedExamId=${encodeURIComponent(node.mergedExamId)}`,
+                                      );
+                                      return;
+                                    }
+                                    if (ct === 'game') {
+                                      if (!node.gameId) return;
+                                      void navigate(
+                                        `/${uid}/dashboard/games-store?game=${encodeURIComponent(node.gameId)}`,
                                       );
                                       return;
                                     }
@@ -1271,7 +1285,11 @@ export function GamifiedGuideDashboardPage() {
                                       ? 'PRACTICE LETTERS'
                                       : ct === 'theory'
                                         ? 'READ THEORY'
-                                        : 'START';
+                                        : ct === 'merged_exam'
+                                          ? 'START EXAM'
+                                          : ct === 'game'
+                                            ? 'PLAY GAME'
+                                            : 'START';
 
                                 const typeMetaLabel =
                                   ct === 'reading'
@@ -1282,7 +1300,11 @@ export function GamifiedGuideDashboardPage() {
                                         : 'ALPHABET'
                                       : ct === 'theory'
                                         ? 'THEORY'
-                                        : `EXAM LEVEL ${node.levelNumber}`;
+                                        : ct === 'merged_exam'
+                                          ? 'COMPLETE EXAM'
+                                          : ct === 'game'
+                                            ? 'LEARNING GAME'
+                                            : `EXAM LEVEL ${node.levelNumber}`;
 
                                 // Glossy Candy Pad Palette (Active Magenta, Completed Gold, Locked Frosted Lavender)
                                 const padFill = isActive
@@ -1315,7 +1337,11 @@ export function GamifiedGuideDashboardPage() {
                                         isUnlocked && !isTargetMissing ? mainDropKey : undefined
                                       }
                                       className="absolute -translate-x-1/2 -translate-y-1/2"
-                                      style={{ left: leftPct, top: `${y}px`, zIndex: isActive ? 18 : 12 }}
+                                      style={{
+                                        left: leftPct,
+                                        top: `${y}px`,
+                                        zIndex: isActive ? 18 : 12,
+                                      }}
                                     >
                                       <div className="relative flex flex-col items-center">
                                         {/* Floating Checkered Finish Flag on Active Node (Image 2 nod) */}
@@ -1393,11 +1419,18 @@ export function GamifiedGuideDashboardPage() {
                                             } as React.CSSProperties
                                           }
                                         >
-                                          <LearningPathNodeIcon
-                                            nodeType={node.nodeType}
-                                            nodeIcon={node.nodeIcon}
-                                            className="h-7 w-7 text-white drop-shadow-xs"
-                                          />
+                                          {ct === 'game' ? (
+                                            <GamePathNodeIcon
+                                              gameId={node.gameId}
+                                              className="h-7 w-7 text-white drop-shadow-xs"
+                                            />
+                                          ) : (
+                                            <LearningPathNodeIcon
+                                              nodeType={node.nodeType}
+                                              nodeIcon={node.nodeIcon}
+                                              className="h-7 w-7 text-white drop-shadow-xs"
+                                            />
+                                          )}
 
                                           {isCompleted && (
                                             <span
@@ -1531,7 +1564,8 @@ export function GamifiedGuideDashboardPage() {
                                             }`}
                                           >
                                             <p className="truncate text-[10px] font-extrabold">
-                                              Skip: {node.skipNode.title || node.skipNode.paperTitle}
+                                              Skip:{' '}
+                                              {node.skipNode.title || node.skipNode.paperTitle}
                                             </p>
                                             <p className="text-[9px] font-bold opacity-75">
                                               Pass {node.skipNode.passingScore}% to skip
@@ -1603,7 +1637,11 @@ export function GamifiedGuideDashboardPage() {
                         <Link to={`/${uid}/exam/${activeTab.subCategoryId}`}>Open Course Exam</Link>
                       </Button>
                     )}
-                    <Button asChild variant="outline" className="rounded-full px-5 text-xs font-bold">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="rounded-full px-5 text-xs font-bold"
+                    >
                       <Link to="/courses">Browse Courses</Link>
                     </Button>
                   </div>

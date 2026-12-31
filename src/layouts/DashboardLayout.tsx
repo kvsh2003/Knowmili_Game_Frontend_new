@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KnowmiliStudyChatbot } from '@/features/student-dashboard/KnowmiliStudyChatbot';
+import { DirectMarketingBanner } from '@/features/admin-marketing/DirectMarketingBanner';
 import {
   Link,
   Navigate,
@@ -264,7 +266,7 @@ export function DashboardLayout() {
         items: [
           { label: 'Dashboard', to: `/${uid}/dashboard`, Icon: LayoutDashboard, end: true },
           { label: 'My Courses', to: `/${uid}/dashboard/courses`, Icon: GraduationCap },
-          { label: 'Practice', to: `/${uid}/dashboard/practice`, Icon: Gamepad2 },
+          { label: 'Games Store', to: `/${uid}/dashboard/games-store`, Icon: Gamepad2 },
           { label: 'Learning Guide', to: `/${uid}/dashboard/guide`, Icon: BookOpen },
         ],
       },
@@ -408,7 +410,7 @@ export function DashboardLayout() {
   return (
     <div
       onPointerMove={handleShellPointerMove}
-      className="studio-workspace-shell flex h-screen w-full overflow-hidden bg-[#F1F2F6] text-[#111111] antialiased"
+      className="studio-workspace-shell flex h-[100dvh] w-full overflow-hidden bg-[#F1F2F6] text-[#111111] antialiased"
     >
       {mobileOpen && (
         <div
@@ -1139,7 +1141,7 @@ export function DashboardLayout() {
           <main
             className={
               isStreakPage
-                ? 'flex min-h-0 min-w-0 w-full flex-1 overflow-hidden bg-white'
+                ? 'flex min-h-0 min-w-0 w-full flex-1 overflow-y-auto bg-[#F1F2F6] lg:overflow-hidden'
                 : 'min-w-0 w-full flex-1 overflow-y-auto bg-[#F1F2F6] p-4 sm:p-6 lg:p-7'
             }
           >
@@ -1147,11 +1149,16 @@ export function DashboardLayout() {
               key={location.pathname}
               className={
                 isStreakPage
-                  ? 'flex min-h-0 min-w-0 w-full flex-1 overflow-hidden'
+                  ? 'flex min-h-full min-w-0 w-full flex-1 lg:h-full lg:min-h-0 lg:overflow-hidden'
                   : 'sw-page-enter min-w-0'
               }
             >
               <Outlet />
+              {!isStreakPage && (
+                <div className="pt-6">
+                  <DirectMarketingBanner pageKey="user_dashboard" />
+                </div>
+              )}
             </div>
           </main>
         </div>
@@ -1177,6 +1184,7 @@ export function DashboardLayout() {
       />
 
       <GlobalSpotlightSearch open={spotlightOpen} onClose={() => setSpotlightOpen(false)} />
+      <KnowmiliStudyChatbot />
     </div>
   );
 }

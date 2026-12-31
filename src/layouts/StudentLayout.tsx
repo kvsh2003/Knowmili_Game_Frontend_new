@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { KnowmiliStudyChatbot } from '@/features/student-dashboard/KnowmiliStudyChatbot';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -357,8 +358,8 @@ export function StudentLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <main className="flex-1">{children ?? <Outlet />}</main>
-
       <GlobalSpotlightSearch open={spotlightOpen} onClose={() => setSpotlightOpen(false)} />
+      <KnowmiliStudyChatbot />
     </div>
   );
 }

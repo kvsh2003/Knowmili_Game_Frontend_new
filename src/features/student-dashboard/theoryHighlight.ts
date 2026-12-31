@@ -11,7 +11,14 @@ export interface TheoryTextSelection {
 }
 
 function textNodes(root: HTMLElement) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (node.parentElement?.closest('svg, style, script')) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
   const nodes: Text[] = [];
   let current = walker.nextNode();
   while (current) {

@@ -103,6 +103,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
           { label: 'Course Levels / Sub-Categories', to: '/admin/course-levels' },
           { label: 'Paid Course Duration Management', to: '/admin/course-duration-management' },
           { label: 'Exam Management', to: '/admin/exam-management' },
+          { label: 'Practice Management', to: '/admin/practice-management' },
           { label: 'Course Content Management', to: '/admin/course-content-management' },
           { label: 'Explore Menu', to: '/admin/explore-menu' },
         ],
@@ -178,6 +179,12 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         ],
       },
       {
+        id: 'direct-marketing',
+        label: 'Direct Marketing',
+        Icon: Sparkles,
+        children: [{ label: 'Direct Marketing', to: '/admin/direct-marketing' }],
+      },
+      {
         id: 'game-config',
         label: 'Game Configuration',
         Icon: Sliders,
@@ -207,6 +214,10 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         label: 'Public Exam Management',
         Icon: FileCheck2,
         children: [
+          {
+            label: 'Exam Merge Order',
+            to: '/admin/public-exam-management',
+          },
           {
             id: 'public-level-exam',
             label: 'Level Exam',
@@ -339,7 +350,10 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         id: 'subscriptions',
         label: 'Subscriptions',
         Icon: CreditCard,
-        children: [{ label: 'Subscription Plans', to: '/admin/subscription-plans' }],
+        children: [
+          { label: 'Subscription Plans', to: '/admin/subscription-plans' },
+          { label: 'Global Space Plans', to: '/admin/global-space-plans' },
+        ],
       },
     ],
   },

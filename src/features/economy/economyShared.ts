@@ -15,6 +15,27 @@ export const DAILY_GOAL_TIERS: ReadonlyArray<{
   { tier: 'INTENSE', label: 'Intense', xp: 100, subtitle: '35 mins / day • Immersion sprint' },
 ];
 
+export type DailyPracticeRewardType = 'GEMS' | 'DIAMONDS' | 'XP' | 'HEARTS';
+
+export interface DailyPracticeRewardConfigItem {
+  day: number;
+  rewardType: DailyPracticeRewardType;
+  amount: number;
+}
+
+export const DEFAULT_DAILY_PRACTICE_REWARDS: DailyPracticeRewardConfigItem[] = [
+  { day: 1, rewardType: 'GEMS', amount: 20 },
+  { day: 2, rewardType: 'GEMS', amount: 25 },
+  { day: 3, rewardType: 'XP', amount: 30 },
+  { day: 4, rewardType: 'GEMS', amount: 35 },
+  { day: 5, rewardType: 'DIAMONDS', amount: 1 },
+  { day: 6, rewardType: 'HEARTS', amount: 2 },
+  { day: 7, rewardType: 'GEMS', amount: 50 },
+  { day: 8, rewardType: 'XP', amount: 60 },
+  { day: 9, rewardType: 'GEMS', amount: 75 },
+  { day: 10, rewardType: 'DIAMONDS', amount: 5 },
+];
+
 export interface EconomyConfigRecord {
   maxHearts: number;
   refillMinutesPerHeart: number;
@@ -33,6 +54,7 @@ export interface EconomyConfigRecord {
   dailyGemGiftEnabled: boolean;
   dailyGemGiftAmount: number;
   heartsOnLevelComplete: number;
+  dailyPracticeRewards?: DailyPracticeRewardConfigItem[];
   updatedAt?: string;
 }
 

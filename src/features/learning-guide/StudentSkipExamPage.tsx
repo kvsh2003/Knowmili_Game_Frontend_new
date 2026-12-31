@@ -202,7 +202,9 @@ export function StudentSkipExamPage() {
         const evaluated = lock.nodes.find((item) => item.id === nodeId);
         if (lock.sequentialRequired && evaluated && !evaluated.unlocked && !evaluated.completed) {
           if (!cancelled) {
-            setLockedMessage('Finish the earlier learning path steps before taking this skip exam.');
+            setLockedMessage(
+              'Finish the earlier learning path steps before taking this skip exam.',
+            );
             setLoading(false);
           }
           return;
@@ -268,7 +270,10 @@ export function StudentSkipExamPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const totalMarks = paper.questions.reduce((sum, question) => sum + questionMarks(question), 0);
+      const totalMarks = paper.questions.reduce(
+        (sum, question) => sum + questionMarks(question),
+        0,
+      );
       const earned = paper.questions.reduce((sum, question) => {
         return (
           sum +
@@ -597,9 +602,7 @@ export function StudentSkipExamPage() {
 
               <span
                 className={`mt-5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-black uppercase ${
-                  result.passed
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-rose-50 text-rose-700'
+                  result.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -819,7 +822,8 @@ export function StudentSkipExamPage() {
                             {question.wordLimit ? ` · up to ${question.wordLimit} words` : ''}
                           </p>
                         </div>
-                      ) : question.structure === 'LISTENING' || (question.options ?? []).length > 0 ? (
+                      ) : question.structure === 'LISTENING' ||
+                        (question.options ?? []).length > 0 ? (
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           {(question.options ?? []).map((option, optionIndex) => {
                             const selected = answers[question.id] === String(optionIndex);

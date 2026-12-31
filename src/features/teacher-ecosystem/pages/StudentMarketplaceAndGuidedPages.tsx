@@ -274,385 +274,389 @@ export function TeacherMarketplacePage() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F5]">
-    <div className="w-full space-y-6 px-3 py-6 sm:px-5">
-      {/* Marketplace Hero */}
-      <div className="rounded-[36px] border border-black/6 bg-[#F4F1E8] p-6 sm:p-9">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black text-[#111111] shadow-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#4D73FF]" />
-              {isDashboardFindTeacher ? 'Teachers for your courses' : 'Verified Personal Educators'}
-            </span>
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#111111] sm:text-4xl">
-              {isDashboardFindTeacher ? (
-                'Find a teacher for the courses you are studying'
-              ) : (
-                <>
-                  Find Your Personal{' '}
-                  <span className="inline-block rounded-xl bg-[#7CE59B] px-2.5 py-0.5 text-[#111111]">
-                    Japanese &amp; SSW
-                  </span>{' '}
-                  Teacher
-                </>
-              )}
-            </h1>
-            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
-              {isDashboardFindTeacher
-                ? 'Only teachers who teach the courses you have started are shown here.'
-                : 'Hire different certified teachers for different courses — receive 1-on-1 live classes, daily study roadmaps, graded homework, and continuous guidance until your target exam date.'}
-            </p>
+      <div className="w-full space-y-6 px-3 py-6 sm:px-5">
+        {/* Marketplace Hero */}
+        <div className="rounded-[36px] border border-black/6 bg-[#F4F1E8] p-6 sm:p-9">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black text-[#111111] shadow-xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#4D73FF]" />
+                {isDashboardFindTeacher
+                  ? 'Teachers for your courses'
+                  : 'Verified Personal Educators'}
+              </span>
+              <h1 className="mt-3 text-3xl font-black tracking-tight text-[#111111] sm:text-4xl">
+                {isDashboardFindTeacher ? (
+                  'Find a teacher for the courses you are studying'
+                ) : (
+                  <>
+                    Find Your Personal{' '}
+                    <span className="inline-block rounded-xl bg-[#7CE59B] px-2.5 py-0.5 text-[#111111]">
+                      Japanese &amp; SSW
+                    </span>{' '}
+                    Teacher
+                  </>
+                )}
+              </h1>
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                {isDashboardFindTeacher
+                  ? 'Only teachers who teach the courses you have started are shown here.'
+                  : 'Hire different certified teachers for different courses — receive 1-on-1 live classes, daily study roadmaps, graded homework, and continuous guidance until your target exam date.'}
+              </p>
+            </div>
+            {compareIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg"
+              >
+                <Scale className="h-4 w-4 text-[#FDE047]" />
+                Compare Selected ({compareIds.length})
+              </button>
+            )}
           </div>
-          {compareIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setCompareOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg"
-            >
-              <Scale className="h-4 w-4 text-[#FDE047]" />
-              Compare Selected ({compareIds.length})
-            </button>
-          )}
-        </div>
 
-        {/* Course Quick Pills */}
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setCourseId('')}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-              courseId === ''
-                ? 'bg-[#111111] text-white'
-                : 'border border-black/10 bg-white text-[#111111] hover:border-[#111111]'
-            }`}
-          >
-            {isDashboardFindTeacher ? 'All my courses' : 'All Courses'}
-          </button>
-          {coursePills.map((c) => (
+          {/* Course Quick Pills */}
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
             <button
-              key={c.courseId}
               type="button"
-              onClick={() => setCourseId(c.courseId)}
+              onClick={() => setCourseId('')}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-                courseId === c.courseId
+                courseId === ''
                   ? 'bg-[#111111] text-white'
                   : 'border border-black/10 bg-white text-[#111111] hover:border-[#111111]'
               }`}
             >
-              {c.title}
+              {isDashboardFindTeacher ? 'All my courses' : 'All Courses'}
             </button>
-          ))}
-        </div>
-
-        {/* Advanced Filter Grid */}
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
-          <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search name, JLPT, SSW..."
-              className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-8 text-xs font-semibold"
-            />
-          </div>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">Any Language</option>
-            <option value="Japanese">Japanese</option>
-            <option value="English">English</option>
-            <option value="Sinhala">Sinhala</option>
-            <option value="Vietnamese">Vietnamese</option>
-          </select>
-          <select
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">Any Price</option>
-            <option value="3000">Up to ¥3,000</option>
-            <option value="12000">Up to ¥12,000</option>
-            <option value="25000">Up to ¥25,000</option>
-          </select>
-          <select
-            value={weekday}
-            onChange={(e) => setWeekday(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">Any Day</option>
-            <option value="1">Monday</option>
-            <option value="2">Tuesday</option>
-            <option value="3">Wednesday</option>
-            <option value="4">Thursday</option>
-            <option value="5">Friday</option>
-            <option value="6">Saturday</option>
-            <option value="0">Sunday</option>
-          </select>
-          <select
-            value={classType}
-            onChange={(e) => setClassType(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">1-on-1 & Group</option>
-            <option value="private">Private 1-on-1</option>
-            <option value="group">Group Classes</option>
-          </select>
-          <select
-            value={minRating}
-            onChange={(e) => setMinRating(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">Any Rating</option>
-            <option value="4">4.0+ ★</option>
-            <option value="4.5">4.5+ ★</option>
-          </select>
-          <select
-            value={minExperience}
-            onChange={(e) => setMinExperience(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="">Any Experience</option>
-            <option value="2">2+ Years Exp</option>
-            <option value="5">5+ Years Exp</option>
-          </select>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
-          >
-            <option value="rating">Top Rated</option>
-            <option value="price_asc">Lowest Price</option>
-            <option value="price_desc">Highest Price</option>
-            <option value="experience">Most Experienced</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Teacher Cards */}
-      {waitingForCourses || isLoading ? (
-        <div className="grid gap-4 md:grid-cols-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-64 animate-pulse rounded-3xl bg-slate-100" />
-          ))}
-        </div>
-      ) : isDashboardFindTeacher && myCourses.length === 0 ? (
-        <EmptyStateCard
-          title="Start a course to find a teacher"
-          description="Find a Teacher shows teachers for the courses you are studying. Open My Courses and start a course first."
-          actionLabel="Open My Courses"
-          onAction={() => {
-            if (studentId) navigate(`/${studentId}/dashboard/courses`);
-          }}
-        />
-      ) : teachers.length === 0 ? (
-        <EmptyStateCard
-          title={
-            isDashboardFindTeacher
-              ? 'No teacher has added your courses yet'
-              : 'No verified teachers match these filters'
-          }
-          description={
-            isDashboardFindTeacher
-              ? 'When a teacher adds one of the courses you are studying, they will appear here.'
-              : 'Try clearing a filter to see all verified Knowmili educators.'
-          }
-          actionLabel="Reset Filters"
-          onAction={() => {
-            setQ('');
-            setCourseId('');
-            setLanguage('');
-            setMaxPrice('');
-            setWeekday('');
-            setClassType('');
-          }}
-        />
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {teachers.map((t) => {
-            const profilePath = user ? `/${user.id}/teachers/${t.userId}` : `/teachers/${t.userId}`;
-            const publicName = t.displayName || t.fullName;
-            const isCompared = compareIds.includes(t.userId);
-            return (
-              <div
-                key={t.userId}
-                className="flex flex-col justify-between rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#111111]/30 hover:shadow-md"
+            {coursePills.map((c) => (
+              <button
+                key={c.courseId}
+                type="button"
+                onClick={() => setCourseId(c.courseId)}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                  courseId === c.courseId
+                    ? 'bg-[#111111] text-white'
+                    : 'border border-black/10 bg-white text-[#111111] hover:border-[#111111]'
+                }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={t.avatarUrl || '/images_hero/Graduation Dog Reading Mascot.png'}
-                        alt={publicName}
-                        className="h-14 w-14 rounded-2xl bg-[#F4F1E8] object-cover p-1"
-                      />
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h2 className="text-base font-black text-slate-900">{publicName}</h2>
-                          {t.isVerified && (
-                            <ShieldCheck
-                              className="h-4 w-4 text-emerald-500"
-                              aria-label="Verified Teacher"
-                            />
-                          )}
+                {c.title}
+              </button>
+            ))}
+          </div>
+
+          {/* Advanced Filter Grid */}
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+            <div className="relative lg:col-span-2">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search name, JLPT, SSW..."
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-8 text-xs font-semibold"
+              />
+            </div>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">Any Language</option>
+              <option value="Japanese">Japanese</option>
+              <option value="English">English</option>
+              <option value="Sinhala">Sinhala</option>
+              <option value="Vietnamese">Vietnamese</option>
+            </select>
+            <select
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">Any Price</option>
+              <option value="3000">Up to ¥3,000</option>
+              <option value="12000">Up to ¥12,000</option>
+              <option value="25000">Up to ¥25,000</option>
+            </select>
+            <select
+              value={weekday}
+              onChange={(e) => setWeekday(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">Any Day</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+              <option value="0">Sunday</option>
+            </select>
+            <select
+              value={classType}
+              onChange={(e) => setClassType(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">1-on-1 & Group</option>
+              <option value="private">Private 1-on-1</option>
+              <option value="group">Group Classes</option>
+            </select>
+            <select
+              value={minRating}
+              onChange={(e) => setMinRating(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">Any Rating</option>
+              <option value="4">4.0+ ★</option>
+              <option value="4.5">4.5+ ★</option>
+            </select>
+            <select
+              value={minExperience}
+              onChange={(e) => setMinExperience(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="">Any Experience</option>
+              <option value="2">2+ Years Exp</option>
+              <option value="5">5+ Years Exp</option>
+            </select>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold"
+            >
+              <option value="rating">Top Rated</option>
+              <option value="price_asc">Lowest Price</option>
+              <option value="price_desc">Highest Price</option>
+              <option value="experience">Most Experienced</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Teacher Cards */}
+        {waitingForCourses || isLoading ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-64 animate-pulse rounded-3xl bg-slate-100" />
+            ))}
+          </div>
+        ) : isDashboardFindTeacher && myCourses.length === 0 ? (
+          <EmptyStateCard
+            title="Start a course to find a teacher"
+            description="Find a Teacher shows teachers for the courses you are studying. Open My Courses and start a course first."
+            actionLabel="Open My Courses"
+            onAction={() => {
+              if (studentId) navigate(`/${studentId}/dashboard/courses`);
+            }}
+          />
+        ) : teachers.length === 0 ? (
+          <EmptyStateCard
+            title={
+              isDashboardFindTeacher
+                ? 'No teacher has added your courses yet'
+                : 'No verified teachers match these filters'
+            }
+            description={
+              isDashboardFindTeacher
+                ? 'When a teacher adds one of the courses you are studying, they will appear here.'
+                : 'Try clearing a filter to see all verified Knowmili educators.'
+            }
+            actionLabel="Reset Filters"
+            onAction={() => {
+              setQ('');
+              setCourseId('');
+              setLanguage('');
+              setMaxPrice('');
+              setWeekday('');
+              setClassType('');
+            }}
+          />
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {teachers.map((t) => {
+              const profilePath = user
+                ? `/${user.id}/teachers/${t.userId}`
+                : `/teachers/${t.userId}`;
+              const publicName = t.displayName || t.fullName;
+              const isCompared = compareIds.includes(t.userId);
+              return (
+                <div
+                  key={t.userId}
+                  className="flex flex-col justify-between rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#111111]/30 hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={t.avatarUrl || '/images_hero/Graduation Dog Reading Mascot.png'}
+                          alt={publicName}
+                          className="h-14 w-14 rounded-2xl bg-[#F4F1E8] object-cover p-1"
+                        />
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <h2 className="text-base font-black text-slate-900">{publicName}</h2>
+                            {t.isVerified && (
+                              <ShieldCheck
+                                className="h-4 w-4 text-emerald-500"
+                                aria-label="Verified Teacher"
+                              />
+                            )}
+                          </div>
+                          <p className="line-clamp-1 text-xs font-semibold text-slate-500">
+                            {t.professionalTitle || 'Certified Japanese Educator'}
+                          </p>
                         </div>
-                        <p className="line-clamp-1 text-xs font-semibold text-slate-500">
-                          {t.professionalTitle || 'Certified Japanese Educator'}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Save favorite teacher"
+                        onClick={() => favMutation.mutate(t.userId)}
+                        className="rounded-full border border-slate-200 p-2 hover:bg-rose-50"
+                      >
+                        <Heart
+                          className={`h-4 w-4 ${
+                            t.isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-400'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600">
+                      <span className="inline-flex items-center gap-1 text-amber-600">
+                        <Star className="h-3.5 w-3.5 fill-amber-400" />
+                        {t.ratingCount > 0
+                          ? `${t.ratingAverage.toFixed(1)} (${t.ratingCount})`
+                          : 'New Verified'}
+                      </span>
+                      <span>• {t.yearsOfExperience} yrs exp</span>
+                      <span>• {t.languages.join(', ')}</span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {t.supportedCourseDetails.slice(0, 5).map((c) => (
+                        <span
+                          key={c.courseId}
+                          className="rounded-full bg-[#F4F1E8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#111111]"
+                        >
+                          {c.title}
+                        </span>
+                      ))}
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-xs text-slate-500">
+                      {t.shortIntroduction || t.bio}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400">Starting from</span>
+                        <p className="text-lg font-black text-slate-900">
+                          {formatMoney(t.startingPrice, t.currency)}
                         </p>
                       </div>
+                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                        <input
+                          type="checkbox"
+                          checked={isCompared}
+                          onChange={(e) =>
+                            setCompareIds((prev) =>
+                              e.target.checked
+                                ? [...prev.slice(-3), t.userId]
+                                : prev.filter((id) => id !== t.userId),
+                            )
+                          }
+                        />
+                        Compare
+                      </label>
                     </div>
-                    <button
-                      type="button"
-                      aria-label="Save favorite teacher"
-                      onClick={() => favMutation.mutate(t.userId)}
-                      className="rounded-full border border-slate-200 p-2 hover:bg-rose-50"
-                    >
-                      <Heart
-                        className={`h-4 w-4 ${
-                          t.isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-400'
-                        }`}
-                      />
-                    </button>
-                  </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600">
-                    <span className="inline-flex items-center gap-1 text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400" />
-                      {t.ratingCount > 0
-                        ? `${t.ratingAverage.toFixed(1)} (${t.ratingCount})`
-                        : 'New Verified'}
-                    </span>
-                    <span>• {t.yearsOfExperience} yrs exp</span>
-                    <span>• {t.languages.join(', ')}</span>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {t.supportedCourseDetails.slice(0, 5).map((c) => (
-                      <span
-                        key={c.courseId}
-                        className="rounded-full bg-[#F4F1E8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#111111]"
-                      >
-                        {c.title}
-                      </span>
-                    ))}
-                  </div>
-
-                  <p className="mt-3 line-clamp-2 text-xs text-slate-500">
-                    {t.shortIntroduction || t.bio}
-                  </p>
-                </div>
-
-                <div className="mt-5 border-t border-slate-100 pt-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400">Starting from</span>
-                      <p className="text-lg font-black text-slate-900">
-                        {formatMoney(t.startingPrice, t.currency)}
-                      </p>
-                    </div>
-                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
-                      <input
-                        type="checkbox"
-                        checked={isCompared}
-                        onChange={(e) =>
-                          setCompareIds((prev) =>
-                            e.target.checked
-                              ? [...prev.slice(-3), t.userId]
-                              : prev.filter((id) => id !== t.userId),
-                          )
-                        }
-                      />
-                      Compare
-                    </label>
-                  </div>
-
-                  <div className="mt-3 flex gap-2">
-                    <Link
-                      to={profilePath}
-                      className="flex-1 rounded-full border border-black/15 py-2.5 text-center text-xs font-extrabold text-[#111111] transition hover:border-[#111111] hover:bg-[#FAF9F5]"
-                    >
-                      View Profile
-                    </Link>
-                    {t.isVerified ? (
-                      <Link
-                        to={`${profilePath}/hire`}
-                        className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
-                      >
-                        Hire Teacher
-                      </Link>
-                    ) : (
+                    <div className="mt-3 flex gap-2">
                       <Link
                         to={profilePath}
-                        className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                        className="flex-1 rounded-full border border-black/15 py-2.5 text-center text-xs font-extrabold text-[#111111] transition hover:border-[#111111] hover:bg-[#FAF9F5]"
                       >
-                        View teacher
+                        View Profile
                       </Link>
-                    )}
+                      {t.isVerified ? (
+                        <Link
+                          to={`${profilePath}/hire`}
+                          className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                        >
+                          Hire Teacher
+                        </Link>
+                      ) : (
+                        <Link
+                          to={profilePath}
+                          className="flex-1 rounded-full bg-[#111111] py-2.5 text-center text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                        >
+                          View teacher
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
 
-      {/* Compare Teachers Modal */}
-      <ModalShell
-        open={compareOpen}
-        title="Side-by-Side Teacher & Package Comparison"
-        onClose={() => setCompareOpen(false)}
-        maxWidthClass="max-w-4xl"
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200">
-                <th className="py-2 pr-4 font-extrabold text-slate-400">Criteria</th>
-                {(compareData?.teachers ?? []).map((ct) => (
-                  <th key={ct.teacher.userId} className="px-4 py-2 text-sm font-black">
-                    {ct.teacher.fullName}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr>
-                <td className="py-3 pr-4 font-bold">Experience</td>
-                {(compareData?.teachers ?? []).map((ct) => (
-                  <td key={ct.teacher.userId} className="px-4 py-3 font-bold">
-                    {ct.teacher.yearsOfExperience} years
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 font-bold">Languages</td>
-                {(compareData?.teachers ?? []).map((ct) => (
-                  <td key={ct.teacher.userId} className="px-4 py-3">
-                    {ct.teacher.languages.join(', ')}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="py-3 pr-4 font-bold">Packages</td>
-                {(compareData?.teachers ?? []).map((ct) => (
-                  <td key={ct.teacher.userId} className="space-y-1.5 px-4 py-3">
-                    {ct.packages.map((p) => (
-                      <div key={p.id} className="rounded-xl bg-slate-50 p-2">
-                        <p className="font-extrabold">{p.name}</p>
-                        <p className="text-emerald-700">
-                          {formatMoney(teachingPackageQuote(p).salePrice, p.currency)} (
-                          {p.liveClassesCount} classes)
-                        </p>
-                      </div>
-                    ))}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </ModalShell>
-    </div>
+        {/* Compare Teachers Modal */}
+        <ModalShell
+          open={compareOpen}
+          title="Side-by-Side Teacher & Package Comparison"
+          onClose={() => setCompareOpen(false)}
+          maxWidthClass="max-w-4xl"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className="py-2 pr-4 font-extrabold text-slate-400">Criteria</th>
+                  {(compareData?.teachers ?? []).map((ct) => (
+                    <th key={ct.teacher.userId} className="px-4 py-2 text-sm font-black">
+                      {ct.teacher.fullName}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="py-3 pr-4 font-bold">Experience</td>
+                  {(compareData?.teachers ?? []).map((ct) => (
+                    <td key={ct.teacher.userId} className="px-4 py-3 font-bold">
+                      {ct.teacher.yearsOfExperience} years
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="py-3 pr-4 font-bold">Languages</td>
+                  {(compareData?.teachers ?? []).map((ct) => (
+                    <td key={ct.teacher.userId} className="px-4 py-3">
+                      {ct.teacher.languages.join(', ')}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="py-3 pr-4 font-bold">Packages</td>
+                  {(compareData?.teachers ?? []).map((ct) => (
+                    <td key={ct.teacher.userId} className="space-y-1.5 px-4 py-3">
+                      {ct.packages.map((p) => (
+                        <div key={p.id} className="rounded-xl bg-slate-50 p-2">
+                          <p className="font-extrabold">{p.name}</p>
+                          <p className="text-emerald-700">
+                            {formatMoney(teachingPackageQuote(p).salePrice, p.currency)} (
+                            {p.liveClassesCount} classes)
+                          </p>
+                        </div>
+                      ))}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ModalShell>
+      </div>
     </div>
   );
 }

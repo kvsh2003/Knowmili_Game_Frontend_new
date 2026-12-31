@@ -122,11 +122,7 @@ export function useSkipExamOffer(options: UseSkipExamOfferOptions) {
   );
   const skipped = Boolean(node && readPassedSkipNodeIds(skips).has(node.id));
   const canOffer = Boolean(
-    enabled &&
-      ready &&
-      node?.skipNode?.paperId &&
-      !skipped &&
-      !options.alreadyCompleted,
+    enabled && ready && node?.skipNode?.paperId && !skipped && !options.alreadyCompleted,
   );
 
   useEffect(() => {

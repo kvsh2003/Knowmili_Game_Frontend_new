@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Google Gemini Inspired UI & Animations for Knowmili AI Assistant
+   Signature Gemini palette (#4285F4, #9B72CB, #D96570, #1BA1E3),
+   Material-3 #F0F4F9 surfaces, rotating star aura, and shimmer thinking bars.
+   ========================================================================== */
+
+@keyframes geminiWindowIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gemini-window-enter {
+  transform-origin: bottom right;
+  animation: geminiWindowIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes geminiMsgIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gemini-msg-enter {
+  animation: geminiMsgIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Signature Gemini 3-stop iridescent text gradient */
+@keyframes geminiTextFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.gemini-gradient-text {
+  background: linear-gradient(
+    74deg,
+    #4285f4 0%,
+    #9b72cb 35%,
+    #d96570 70%,
+    #4285f4 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: geminiTextFlow 6s ease-in-out infinite;
+}
+
+/* Authentic Google Gemini Running Pill Border using CSS @property (zero corner clipping!) */
+@property --gemini-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes geminiBorderRun {
+  from {
+    --gemini-angle: 0deg;
+  }
+  to {
+    --gemini-angle: 360deg;
+  }
+}
+
+.gemini-fab-shell {
+  position: relative;
+  border-radius: 9999px;
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--gemini-angle),
+    #4285f4 0deg,
+    #1ba1e3 75deg,
+    #9b72cb 165deg,
+    #d96570 250deg,
+    #fbbc04 310deg,
+    #4285f4 360deg
+  );
+  animation: geminiBorderRun 3.2s linear infinite;
+  box-shadow:
+    0 14px 32px -6px rgba(66, 133, 244, 0.34),
+    0 8px 20px -6px rgba(155, 114, 203, 0.28),
+    0 2px 8px rgba(17, 24, 39, 0.1);
+}
+
+.gemini-fab-shell::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from var(--gemini-angle),
+    rgba(66, 133, 244, 0.55),
+    rgba(27, 161, 227, 0.45),
+    rgba(155, 114, 203, 0.55),
+    rgba(217, 101, 112, 0.5),
+    rgba(66, 133, 244, 0.55)
+  );
+  filter: blur(14px);
+  opacity: 0.72;
+  animation: geminiBorderRun 3.2s linear infinite;
+  pointer-events: none;
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+
+.gemini-fab-shell:hover::before {
+  opacity: 0.95;
+  filter: blur(18px);
+}
+
+/* Spinning & breathing 4-point Gemini Star while thinking */
+@keyframes geminiStarThink {
+  0% {
+    transform: rotate(0deg) scale(0.92);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.12);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.92);
+  }
+}
+
+.gemini-star-thinking {
+  animation: geminiStarThink 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Authentic Google Gemini Shimmer Loading Bars */
+@keyframes geminiShimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.gemini-shimmer-bar {
+  background: linear-gradient(
+    90deg,
+    rgba(66, 133, 244, 0.14) 0%,
+    rgba(155, 114, 203, 0.45) 38%,
+    rgba(217, 101, 112, 0.38) 62%,
+    rgba(66, 133, 244, 0.14) 100%
+  );
+  background-size: 200% 100%;
+  animation: geminiShimmerSweep 1.45s linear infinite;
+}
+
+/* Smooth 3-Dots Typing Loader */
+@keyframes geminiDotBounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.gemini-typing-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  animation: geminiDotBounce 1.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.gemini-typing-dot:nth-child(1) {
+  background-color: #4285f4;
+  animation-delay: 0ms;
+}
+
+.gemini-typing-dot:nth-child(2) {
+  background-color: #9b72cb;
+  animation-delay: 160ms;
+}
+
+.gemini-typing-dot:nth-child(3) {
+  background-color: #d96570;
+  animation-delay: 320ms;
+}
+
+/* Gemini Gradient Send Button */
+.gemini-send-btn {
+  background: linear-gradient(135deg, #4285f4 0%, #8b5cf6 55%, #d96570 100%);
+  box-shadow: 0 6px 18px rgba(66, 133, 244, 0.32);
+}
+
+.gemini-send-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: scale(1.05);
+}
+
+/* Sleek thin scrollbar */
+.gemini-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.gemini-scroll::-webkit-scrollbar-thumb {
+  background: rgba(66, 133, 244, 0.22);
+  border-radius: 9999px;
+}
+
+.gemini-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

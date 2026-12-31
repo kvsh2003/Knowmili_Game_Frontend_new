@@ -1,4 +1,5 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { useGlobalSpacePlans } from './globalSpacePlansShared';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Diamond, Globe2, Heart, ShieldCheck, Zap } from 'lucide-react';
@@ -6,10 +7,7 @@ import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { env } from '@/config/env';
 import pricingGlobalHero from '@/assets/banners/pricing-global-hero.jpg';
 import pricingGlobalAccent from '@/assets/banners/pricing-global-accent.jpg';
-import {
-  useEconomyWallet,
-  type SubscriptionPlanId,
-} from '@/features/economy/economyShared';
+import { useEconomyWallet, type SubscriptionPlanId } from '@/features/economy/economyShared';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface PublicPlan {
@@ -141,6 +139,8 @@ function money(value: number): string {
 export function PublicPricingPage() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  const globalSpacePlans = useGlobalSpacePlans();
+  const [globalBilling, setGlobalBilling] = useState<'month' | 'year'>('month');
   const { wallet } = useEconomyWallet(user?.id);
   const currentPlanId = wallet.subscription?.planId;
 
@@ -399,6 +399,94 @@ export function PublicPricingPage() {
           >
             Choose a course
           </button>
+        </div>
+      </section>
+
+      <section className="mt-10 w-full px-3 sm:px-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+              Knowmili Global Space
+            </span>
+            <h2 className="mt-2 text-2xl font-black text-[#111111]">
+              Knowmili Global Space Subscriptions
+            </h2>
+            <p className="mt-1 text-xs font-semibold text-neutral-500">
+              Tailored plans for Students, Teams, Enterprises, and Schools.
+            </p>
+          </div>
+          <div className="inline-flex rounded-full border border-black/10 bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setGlobalBilling('month')}
+              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                globalBilling === 'month' ? 'bg-[#111111] text-white' : 'text-neutral-600'
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setGlobalBilling('year')}
+              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                globalBilling === 'year' ? 'bg-[#111111] text-white' : 'text-neutral-600'
+              }`}
+            >
+              Yearly (Save 20%)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {globalSpacePlans
+            .filter((p) => p.active)
+            .map((plan) => {
+              const price = globalBilling === 'year' ? plan.annualPriceUsd : plan.monthlyPriceUsd;
+              return (
+                <div
+                  key={plan.id}
+                  className="flex flex-col justify-between rounded-[28px] border border-black/8 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div>
+                    <span className="inline-block rounded-full bg-violet-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-violet-700">
+                      {plan.seatsLabel}
+                    </span>
+                    <h3 className="mt-3 text-xl font-black text-[#111111]">{plan.name}</h3>
+                    <p className="mt-1 text-xs font-medium text-neutral-500">{plan.tagline}</p>
+
+                    <div className="mt-4 flex items-baseline gap-1">
+                      <span className="text-3xl font-black text-[#111111]">
+                        ${price.toFixed(2).replace(/\.00$/, '')}
+                      </span>
+                      <span className="text-xs font-bold text-neutral-500">
+                        / {globalBilling === 'year' ? 'year' : 'month'}
+                      </span>
+                    </div>
+
+                    <ul className="mt-4 space-y-2 text-xs font-semibold text-neutral-700">
+                      {plan.features.map((feat, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-0.5 text-emerald-600">✓</span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void navigate(
+                        `/checkout?kind=knowmili&plan=${encodeURIComponent(plan.id)}&billing=${globalBilling}`,
+                      )
+                    }
+                    className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#111111] px-4 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                  >
+                    {plan.ctaText}
+                  </button>
+                </div>
+              );
+            })}
         </div>
       </section>
 

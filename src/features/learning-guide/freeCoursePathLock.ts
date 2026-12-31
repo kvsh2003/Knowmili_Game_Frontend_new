@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { env } from '@/config/env';
+import { useAuthStore } from '@/stores/auth.store';
 import { readLocalCompletedCharIds } from '@/features/courses/alphabetLessonShared';
 import {
   readLocalCompletedReading,
@@ -181,6 +182,7 @@ export async function loadFreeCoursePathLock(
     ].filter(Boolean),
   );
   const sequentialRequired =
+    useAuthStore.getState().user?.role !== 'ADMIN' &&
     (access.planId ?? 'FREE') === 'FREE' &&
     !access.unlimitedCourses &&
     !subscribed.has(subCategoryId);
@@ -315,3 +317,4 @@ export function findPathCourseIdForTheory(theoryId: string, fallbackCourseId?: s
 export function findPathCourseIdForReading(readingId: string, fallbackCourseId?: string) {
   return findPathCourseId((node) => node.readingPracticeId === readingId, fallbackCourseId);
 }
+

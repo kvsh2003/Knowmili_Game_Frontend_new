@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { ecoFetch } from '@/features/teacher-ecosystem/api/ecosystemClient';
+import { DailyPracticeRewardsCard } from '@/features/economy/DailyPracticeRewardsCard';
 import { PlacementAd } from '@/features/marketing/marketingShared';
 import { env } from '@/config/env';
 import { HeartsGemShopModal } from '@/features/economy/HeartsGemShopModal';
@@ -147,10 +148,7 @@ export function UserDashboardPage() {
   const dailyGoalXp = streak.dailyGoalXp || profile?.dailyGoalXp || 20;
   const targetTrack = (profile?.targetTrack ?? 'JLPT_N5').replace(/_/g, ' ');
   const completedTasks = dailyQuests.filter((t) => t.done).length;
-  const dailyPercent = Math.min(
-    100,
-    Math.round((streak.todayXp / Math.max(1, dailyGoalXp)) * 100),
-  );
+  const dailyPercent = Math.min(100, Math.round((streak.todayXp / Math.max(1, dailyGoalXp)) * 100));
 
   // Build real 7-day rolling week strip ending today (Mon-Sun of current week)
   const currentWeekDays = useMemo(() => {
@@ -183,6 +181,7 @@ export function UserDashboardPage() {
   return (
     <div className="space-y-6">
       <PlacementAd placement="dashboard" />
+      <DailyPracticeRewardsCard userId={uid} />
 
       {/* Top Row: Editorial Greeting + 4 Tactile Quick Action Cards */}
       <div className="grid items-center gap-5 lg:grid-cols-12">
@@ -533,8 +532,9 @@ export function UserDashboardPage() {
             {startedCourses.length > 0 ? (
               startedCourses.slice(0, 2).map((course) => {
                 const currentLevel =
-                  course.levelProgress?.find((item) => item.levelNumber === course.lastLevelNumber) ??
-                  course.levelProgress?.[0];
+                  course.levelProgress?.find(
+                    (item) => item.levelNumber === course.lastLevelNumber,
+                  ) ?? course.levelProgress?.[0];
                 const questionsDone = currentLevel?.questionsDone ?? 0;
                 const questionCount = currentLevel?.questionCount ?? 0;
                 const completedCount = course.completedLevelNumbers?.length ?? 0;

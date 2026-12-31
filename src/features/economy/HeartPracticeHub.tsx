@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { GeminiIcon as Sparkles } from '@/components/ui/GeminiIcon';
 import { Button } from '@/components/ui/button';
+import { env } from '@/config/env';
 import { HeartsGemShopModal } from './HeartsGemShopModal';
 import {
   DEFAULT_WRONG_ANSWER_CONFIG,
@@ -126,6 +127,50 @@ export function HeartPracticeHub({ uid }: { uid: string }) {
   const returnTo = searchParams.get('returnTo') || '';
 
   const { wallet, countdownSeconds, applyWallet, refresh: refreshWallet } = useEconomyWallet(uid);
+  const [practiceConfig, setPracticeConfig] = useState<{
+    enabled: boolean;
+    title: string;
+    subtitle: string;
+    heartCard?: {
+      visible: boolean;
+      badge: string;
+      title: string;
+      description: string;
+      ctaLabel: string;
+    };
+    srsCard?: {
+      visible: boolean;
+      badge: string;
+      title: string;
+      description: string;
+      ctaLabel: string;
+    };
+    gemShopCard?: {
+      visible: boolean;
+      badge: string;
+      title: string;
+      description: string;
+      ctaLabel: string;
+    };
+    customDrills: Array<{
+      id: string;
+      title: string;
+      description: string;
+      tag: string;
+      targetRoute: string;
+      xpReward: number;
+      active: boolean;
+    }>;
+  } | null>(null);
+
+  useEffect(() => {
+    void fetch(`${env.VITE_API_BASE_URL}/catalog/practice-config`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setPracticeConfig(data);
+      })
+      .catch(() => undefined);
+  }, []);
   const [activeTab, setActiveTab] = useState<'hub' | 'mistakes' | 'weak-words'>(() => {
     if (initialTabParam === 'mistakes') return 'mistakes';
     if (initialTabParam === 'weak-words') return 'weak-words';
@@ -394,6 +439,42 @@ export function HeartPracticeHub({ uid }: { uid: string }) {
 
   return (
     <div className="space-y-6">
+      {practiceConfig && practiceConfig.customDrills.some((d) => d.active) && (
+        <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-black text-[#11183C]">{practiceConfig.title}</h2>
+              <p className="text-xs text-slate-600">{practiceConfig.subtitle}</p>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {practiceConfig.customDrills
+              .filter((d) => d.active)
+              .map((drill) => (
+                <Link
+                  key={drill.id}
+                  to={
+                    drill.targetRoute.startsWith('/')
+                      ? `/${uid}${drill.targetRoute}`
+                      : `/${uid}/${drill.targetRoute}`
+                  }
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-black hover:bg-[#F6FDE8]"
+                >
+                  <div>
+                    <span className="inline-flex rounded-full bg-black px-2.5 py-0.5 text-[10px] font-extrabold text-[#ADFF2F]">
+                      {drill.tag || 'Practice'}
+                    </span>
+                    <h3 className="mt-2 text-sm font-extrabold text-[#11183C]">{drill.title}</h3>
+                    <p className="mt-1 text-xs text-slate-600">{drill.description}</p>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-black text-[#0B5FFF]">
+                    Start Practice <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
       {/* Top Status Banner */}
       <section className="rounded-3xl border border-neutral-200 bg-gradient-to-br from-[#11183C] via-[#1B2559] to-[#0B5FFF] p-6 text-white shadow-lg">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -831,78 +912,93 @@ export function HeartPracticeHub({ uid }: { uid: string }) {
       {drillMode === null && !sessionDone && activeTab === 'hub' && (
         <div className="grid gap-4 md:grid-cols-3">
           {/* Card 1: Practice to Earn +1 Heart */}
-          <div className="flex flex-col justify-between rounded-3xl border-2 border-[#58CC02] bg-[#F6FDE8] p-6 shadow-xs">
-            <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#58CC02] px-3 py-1 text-[11px] font-black text-white">
-                <Heart className="h-3 w-3 fill-white" />
-                FREE +1 HEART
-              </span>
-              <h3 className="text-lg font-black text-neutral-900">Practice to Earn +1 Heart</h3>
-              <p className="text-xs font-semibold leading-relaxed text-neutral-700">
-                {inboxData.summary.activeCount > 0
-                  ? `Fix ${Math.min(
-                      inboxData.summary.activeCount,
-                      wallet.config.practiceQuestionsPerHeart,
-                    )} questions from your Mistakes Inbox (${inboxData.summary.activeCount} active) to restore +1 Heart!`
-                  : `Complete ${wallet.config.practiceQuestionsPerHeart} quick review questions with zero Heart risk to earn +1 Heart & +5 Gems.`}
-              </p>
+          {practiceConfig?.heartCard?.visible !== false && (
+            <div className="flex flex-col justify-between rounded-3xl border-2 border-[#58CC02] bg-[#F6FDE8] p-6 shadow-xs">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#58CC02] px-3 py-1 text-[11px] font-black text-white">
+                  <Heart className="h-3 w-3 fill-white" />
+                  {practiceConfig?.heartCard?.badge || 'FREE +1 HEART'}
+                </span>
+                <h3 className="text-lg font-black text-neutral-900">
+                  {practiceConfig?.heartCard?.title || 'Practice to Earn +1 Heart'}
+                </h3>
+                <p className="text-xs font-semibold leading-relaxed text-neutral-700">
+                  {practiceConfig?.heartCard?.description ||
+                    (inboxData.summary.activeCount > 0
+                      ? `Fix ${Math.min(
+                          inboxData.summary.activeCount,
+                          wallet.config.practiceQuestionsPerHeart,
+                        )} questions from your Mistakes Inbox (${inboxData.summary.activeCount} active) to restore +1 Heart!`
+                      : `Complete ${wallet.config.practiceQuestionsPerHeart} quick review questions with zero Heart risk to earn +1 Heart & +5 Gems.`)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                disabled={loadingDrill}
+                onClick={() => void startHeartPracticeSession()}
+                className="mt-5 w-full rounded-2xl bg-[#58CC02] text-xs font-black text-white hover:bg-[#4ab300]"
+              >
+                {loadingDrill
+                  ? 'Loading...'
+                  : `${practiceConfig?.heartCard?.ctaLabel || 'Start Heart Practice'} →`}
+              </Button>
             </div>
-            <Button
-              type="button"
-              disabled={loadingDrill}
-              onClick={() => void startHeartPracticeSession()}
-              className="mt-5 w-full rounded-2xl bg-[#58CC02] text-xs font-black text-white hover:bg-[#4ab300]"
-            >
-              {loadingDrill ? 'Loading...' : 'Start Heart Practice →'}
-            </Button>
-          </div>
+          )}
 
           {/* Card 2: Spaced Repetition Review */}
-          <div className="flex flex-col justify-between rounded-3xl border-2 border-purple-200 bg-purple-50/40 p-6 shadow-xs">
-            <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3 py-1 text-[11px] font-black text-white">
-                <Brain className="h-3 w-3" />
-                {inboxData.summary.dueNowCount} DUE FOR SRS REVIEW
-              </span>
-              <h3 className="text-lg font-black text-neutral-900">
-                Spaced Repetition (SRS) Session
-              </h3>
-              <p className="text-xs font-semibold leading-relaxed text-neutral-600">
-                Advance missed questions across Box 1 → Box 2 → Box 3 until permanently Mastered.
-                Includes Sentence Builder, Matching Pairs &amp; Audio!
-              </p>
+          {practiceConfig?.srsCard?.visible !== false && (
+            <div className="flex flex-col justify-between rounded-3xl border-2 border-purple-200 bg-purple-50/40 p-6 shadow-xs">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3 py-1 text-[11px] font-black text-white">
+                  <Brain className="h-3 w-3" />
+                  {inboxData.summary.dueNowCount}{' '}
+                  {practiceConfig?.srsCard?.badge || 'DUE FOR SRS REVIEW'}
+                </span>
+                <h3 className="text-lg font-black text-neutral-900">
+                  {practiceConfig?.srsCard?.title || 'Spaced Repetition (SRS) Session'}
+                </h3>
+                <p className="text-xs font-semibold leading-relaxed text-neutral-600">
+                  {practiceConfig?.srsCard?.description ||
+                    'Advance missed questions across Box 1 → Box 2 → Box 3 until permanently Mastered. Includes Sentence Builder, Matching Pairs & Audio!'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => startSrsReviewSession()}
+                className="mt-5 w-full rounded-2xl bg-[#7C3AED] text-xs font-black text-white hover:bg-[#6D28D9]"
+              >
+                {practiceConfig?.srsCard?.ctaLabel || 'Launch SRS Review'} (
+                {inboxData.summary.dueNowCount || inboxData.summary.activeCount}) →
+              </Button>
             </div>
-            <Button
-              type="button"
-              onClick={() => startSrsReviewSession()}
-              className="mt-5 w-full rounded-2xl bg-[#7C3AED] text-xs font-black text-white hover:bg-[#6D28D9]"
-            >
-              Launch SRS Review ({inboxData.summary.dueNowCount || inboxData.summary.activeCount}) →
-            </Button>
-          </div>
+          )}
 
           {/* Card 3: Gem Refill Shop */}
-          <div className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-6 shadow-xs">
-            <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-[11px] font-black text-sky-900">
-                <Gem className="h-3 w-3 text-sky-600" />
-                {wallet.gems} GEMS AVAILABLE
-              </span>
-              <h3 className="text-lg font-black text-neutral-900">Refill Hearts with Gems</h3>
-              <p className="text-xs font-semibold leading-relaxed text-neutral-600">
-                Instant +1 Heart ({wallet.config.gemCostOneHeart} Gems), Full Refill (
-                {wallet.config.gemCostFullRefill} Gems), or 24-Hour Unlimited Hearts Shield.
-              </p>
+          {practiceConfig?.gemShopCard?.visible !== false && (
+            <div className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-6 shadow-xs">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-[11px] font-black text-sky-900">
+                  <Gem className="h-3 w-3 text-sky-600" />
+                  {wallet.gems} {practiceConfig?.gemShopCard?.badge || 'GEMS AVAILABLE'}
+                </span>
+                <h3 className="text-lg font-black text-neutral-900">
+                  {practiceConfig?.gemShopCard?.title || 'Refill Hearts with Gems'}
+                </h3>
+                <p className="text-xs font-semibold leading-relaxed text-neutral-600">
+                  {practiceConfig?.gemShopCard?.description ||
+                    `Instant +1 Heart (${wallet.config.gemCostOneHeart} Gems), Full Refill (${wallet.config.gemCostFullRefill} Gems), or 24-Hour Unlimited Hearts Shield.`}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShopOpen(true)}
+                className="mt-5 w-full rounded-2xl border-neutral-300 text-xs font-black text-neutral-900 hover:bg-neutral-50"
+              >
+                {practiceConfig?.gemShopCard?.ctaLabel || 'Open Gem Refill Shop'}
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShopOpen(true)}
-              className="mt-5 w-full rounded-2xl border-neutral-300 text-xs font-black text-neutral-900 hover:bg-neutral-50"
-            >
-              Open Gem Refill Shop
-            </Button>
-          </div>
+          )}
         </div>
       )}
 

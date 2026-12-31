@@ -588,14 +588,14 @@ export function AdminExamManagementPage() {
     setDistractorInput(extras.join(', '));
   };
 
-  const deleteQuestion = (qId: string) => {
+  const deleteQuestion = async (qId: string) => {
     if (editingQuestionId === qId) {
       setEditingQuestionId(null);
       setDraftQ(EMPTY_QUESTION);
     }
     const next = questions.filter((item) => item.id !== qId);
     setQuestions(next);
-    void persistExamLevel(next).catch(() => undefined);
+    await persistExamLevel(next).catch(() => undefined);
   };
 
   const moveQuestion = (idx: number, delta: -1 | 1) => {
@@ -735,9 +735,15 @@ export function AdminExamManagementPage() {
     if (!file) return;
     if (!jsonSaveFileName.trim()) setJsonSaveFileName(file.name);
     const text = await file.text();
+    setImportFileName(file.name);
     setJsonCodeText(formatJsonForView(text));
+    setJsonCodeErrors([]);
+    setImportErrors([]);
+    setSaveError(null);
     setJsonCodeOpen(true);
-    await applyImportedQuestionsJson(text, file.name);
+    setSavedNotice(
+      `Loaded ${file.name}. Review the JSON if needed, then click Save and Run to import.`,
+    );
   };
 
   const openJsonCodeModal = () => {
@@ -750,7 +756,10 @@ export function AdminExamManagementPage() {
   };
 
   const handleRunJsonCode = async () => {
-    const ok = await applyImportedQuestionsJson(jsonCodeText, 'JSON code');
+    const ok = await applyImportedQuestionsJson(
+      jsonCodeText,
+      importFileName && importFileName !== 'JSON code' ? importFileName : 'JSON code',
+    );
     if (ok) setJsonCodeOpen(false);
   };
 
@@ -940,19 +949,89 @@ export function AdminExamManagementPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Saved Levels:
             </span>
-            {levelsForSubCat.map((lvl) => {
+            {levelsForSubCat.map((lvl, idx) => {
               const active = lvl.levelNumber === levelNumber;
+              const moveLevelOrder = async (delta: -1 | 1) => {
+                const target = idx + delta;
+                if (target < 0 || target >= levelsForSubCat.length) return;
+                const reordered = [...levelsForSubCat];
+                const [moved] = reordered.splice(idx, 1);
+                if (!moved) return;
+                reordered.splice(target, 0, moved);
+                const updatedMap = new Map(
+                  reordered.map((item, i) => [item.id ?? String(item.levelNumber), i + 1]),
+                );
+                queryClient.setQueryData<ExamLevelRecord[]>(['admin-exam-levels'], (prev = []) =>
+                  prev
+                    .map((p) => {
+                      const nextNum = updatedMap.get(p.id ?? String(p.levelNumber));
+                      return nextNum !== undefined ? { ...p, levelNumber: nextNum } : p;
+                    })
+                    .sort((a, b) => a.levelNumber - b.levelNumber),
+                );
+                if (lvl.id === moved.id) {
+                  setLevelNumber(target + 1);
+                }
+                for (let i = 0; i < reordered.length; i++) {
+                  const item = reordered[i]!;
+                  const nextNum = i + 1;
+                  if (item.levelNumber !== nextNum && item.id) {
+                    await fetch(`${env.VITE_API_BASE_URL}/admin/exam-levels`, {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ ...item, levelNumber: nextNum }),
+                    }).catch(() => undefined);
+                  }
+                }
+                void queryClient.invalidateQueries({ queryKey: ['admin-exam-levels'] });
+              };
               return (
                 <div
                   key={lvl.id ?? lvl.levelNumber}
-                  className={`inline-flex items-center gap-1.5 rounded-full  px-3 py-1 text-xs font-bold transition ${
+                  className={`group relative inline-flex items-center gap-1.5 rounded-full  px-3 py-1 text-xs font-bold transition ${
                     active
                       ? ' bg-[#ADFF2F] text-[#000000]'
                       : '-slate-200 bg-slate-50 text-slate-700 hover:'
                   }`}
                 >
+                  {/* Hover / Touch Summary Chat-Box */}
+                  <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-slate-950 p-3 text-left text-[11px] text-white shadow-xl group-hover:block">
+                    <p className="font-black text-[#ADFF2F]">
+                      Level {lvl.levelNumber}: {lvl.levelTitle || 'Untitled'}
+                    </p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-slate-300">
+                      {lvl.questions?.length ?? 0} Questions · +{lvl.xpReward ?? 15} XP
+                    </p>
+                    {(lvl.questions ?? []).length > 0 && (
+                      <ul className="mt-1.5 space-y-1 border-t border-white/10 pt-1.5 text-[10px] text-slate-200">
+                        {(lvl.questions ?? []).slice(0, 3).map((q, qIdx) => (
+                          <li key={q.id ?? qIdx} className="truncate">
+                            {qIdx + 1}. {q.prompt}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => void moveLevelOrder(-1)}
+                    className="rounded px-0.5 text-slate-500 hover:text-black disabled:opacity-30"
+                    title="Move Left"
+                  >
+                    ←
+                  </button>
                   <button type="button" onClick={() => loadLevelIntoEditor(lvl)}>
                     Level {lvl.levelNumber} ({lvl.questions?.length ?? 0} Qs)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === levelsForSubCat.length - 1}
+                    onClick={() => void moveLevelOrder(1)}
+                    className="rounded px-0.5 text-slate-500 hover:text-black disabled:opacity-30"
+                    title="Move Right"
+                  >
+                    →
                   </button>
                   {lvl.id && (
                     <button

@@ -23,8 +23,8 @@ export function SkipExamOfferDialog({
         <p className="text-[11px] font-bold tracking-wider text-amber-500 uppercase">Skip exam</p>
         <h2 className="mt-2 text-xl font-black text-[#111111]">You can skip this step</h2>
         <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-          If you want, skip <strong>{stepTitle}</strong> and take the skip exam. Pass {passingScore}%
-          to mark this level done.
+          If you want, skip <strong>{stepTitle}</strong> and take the skip exam. Pass {passingScore}
+          % to mark this level done.
         </p>
         <div className="mt-5 flex flex-col gap-2.5">
           <button
