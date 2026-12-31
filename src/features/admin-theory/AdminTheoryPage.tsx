@@ -11,7 +11,43 @@ export function AdminTheoryPage() {
   const queryClient = useQueryClient();
   const authUser = useAuthStore((s) => s.user);
   const [search, setSearch] = useState('');
+  const [countryFilter, setCountryFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [subCategoryFilter, setSubCategoryFilter] = useState('ALL');
+
+  const { data: countries = [] } = useQuery<Array<{ id: string; title?: string; name?: string }>>({
+    queryKey: ['admin-countries-theory-filter'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/countries`);
+      if (!res.ok) return [];
+      const d = await res.json();
+      return Array.isArray(d) ? d : [];
+    },
+  });
+
+  const { data: courseCategories = [] } = useQuery<
+    Array<{ id: string; title?: string; name?: string; countryId?: string }>
+  >({
+    queryKey: ['admin-course-categories-theory-filter'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/course-categories`);
+      if (!res.ok) return [];
+      const d = await res.json();
+      return Array.isArray(d) ? d : [];
+    },
+  });
+
+  const { data: subCategories = [] } = useQuery<
+    Array<{ id: string; title?: string; categoryId?: string }>
+  >({
+    queryKey: ['admin-sub-categories-theory-filter'],
+    queryFn: async () => {
+      const res = await fetch(`${env.VITE_API_BASE_URL}/admin/sub-categories`);
+      if (!res.ok) return [];
+      const d = await res.json();
+      return Array.isArray(d) ? d : [];
+    },
+  });
 
   const { data: items = [], isLoading } = useQuery<TheoryDocumentRecord[]>({
     queryKey: ['admin-theory'],
@@ -55,15 +91,42 @@ export function AdminTheoryPage() {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       const catName = item.categoryTitle || item.category || '';
-      const matchesCat = categoryFilter === 'ALL' || catName === categoryFilter;
+      const subName = item.subCategoryTitle || '';
+      const matchedSub = subCategories.find(
+        (s) => s.id === item.subCategoryId || s.title === subName,
+      );
+      const matchedCat = courseCategories.find(
+        (c) =>
+          c.id === item.categoryId ||
+          c.id === matchedSub?.categoryId ||
+          (c.title || c.name) === catName,
+      );
+      if (countryFilter !== 'ALL' && matchedCat?.countryId && matchedCat.countryId !== countryFilter) {
+        return false;
+      }
+      if (
+        categoryFilter !== 'ALL' &&
+        catName !== categoryFilter &&
+        item.categoryId !== categoryFilter &&
+        matchedCat?.id !== categoryFilter
+      ) {
+        return false;
+      }
+      if (
+        subCategoryFilter !== 'ALL' &&
+        item.subCategoryId !== subCategoryFilter &&
+        subName !== subCategoryFilter
+      ) {
+        return false;
+      }
       const matchesQ =
         !q ||
         item.title.toLowerCase().includes(q) ||
-        (item.subCategoryTitle ?? '').toLowerCase().includes(q) ||
+        subName.toLowerCase().includes(q) ||
         catName.toLowerCase().includes(q);
-      return matchesCat && matchesQ;
+      return matchesQ;
     });
-  }, [categoryFilter, items, search]);
+  }, [countryFilter, categoryFilter, subCategoryFilter, items, search, subCategories, courseCategories]);
 
   const userTheoryUrl = authUser ? `/${authUser.id}/dashboard/theory` : '/theory';
 
@@ -104,16 +167,56 @@ export function AdminTheoryPage() {
           />
         </div>
         <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="h-9 rounded-xl bg-slate-50 px-3 text-xs font-bold text-slate-700"
+          value={countryFilter}
+          onChange={(e) => {
+            setCountryFilter(e.target.value);
+            setCategoryFilter('ALL');
+            setSubCategoryFilter('ALL');
+          }}
+          className="h-10 rounded-xl bg-white px-3 text-xs font-bold text-[#11183C] ring-1 ring-slate-200"
         >
-          <option value="ALL">All Course Categories</option>
-          {categoryNames.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          <option value="ALL">All Countries</option>
+          {countries.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title || c.name || c.id}
             </option>
           ))}
+        </select>
+
+        <select
+          value={categoryFilter}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            setSubCategoryFilter('ALL');
+          }}
+          className="h-10 rounded-xl bg-white px-3 text-xs font-bold text-[#11183C] ring-1 ring-slate-200"
+        >
+          <option value="ALL">All Course Categories</option>
+          {(courseCategories.length > 0
+            ? courseCategories.filter(
+                (c) => countryFilter === 'ALL' || !c.countryId || c.countryId === countryFilter,
+              )
+            : categoryNames.map((n) => ({ id: n, title: n }))
+          ).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title || c.name || c.id}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={subCategoryFilter}
+          onChange={(e) => setSubCategoryFilter(e.target.value)}
+          className="h-10 rounded-xl bg-white px-3 text-xs font-bold text-[#11183C] ring-1 ring-slate-200"
+        >
+          <option value="ALL">All Sub-Categories</option>
+          {subCategories
+            .filter((s) => categoryFilter === 'ALL' || s.categoryId === categoryFilter)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title || s.id}
+              </option>
+            ))}
         </select>
       </div>
 
