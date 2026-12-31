@@ -255,6 +255,7 @@ export function AdminExamManagementPage() {
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
 
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [pendingDeleteLevel, setPendingDeleteLevel] = useState<{ id: string; levelNumber: number } | null>(null);
   const [draftQ, setDraftQ] = useState<Omit<ExamQuestion, 'id'>>(EMPTY_QUESTION);
   const [tilesInput, setTilesInput] = useState('');
   const [distractorInput, setDistractorInput] = useState('');
@@ -1036,7 +1037,10 @@ export function AdminExamManagementPage() {
                   {lvl.id && (
                     <button
                       type="button"
-                      onClick={() => lvl.id && deleteLevelMutation.mutate(lvl.id)}
+                      onClick={() =>
+                        lvl.id &&
+                        setPendingDeleteLevel({ id: lvl.id, levelNumber: lvl.levelNumber })
+                      }
                       className="text-rose-500 hover:text-rose-700"
                       aria-label={`Delete Level ${lvl.levelNumber}`}
                     >
@@ -1888,6 +1892,43 @@ export function AdminExamManagementPage() {
           )}
         </div>
       </div>
+      {pendingDeleteLevel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setPendingDeleteLevel(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-black text-slate-900">
+              Do you really want to delete this?
+            </h3>
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">
+              Level {pendingDeleteLevel.levelNumber} and its questions will be permanently removed.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteLevel(null)}
+                className="rounded-xl bg-slate-100 px-5 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-200"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteLevelMutation.mutate(pendingDeleteLevel.id);
+                  setPendingDeleteLevel(null);
+                }}
+                className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-extrabold text-white hover:bg-rose-500"
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

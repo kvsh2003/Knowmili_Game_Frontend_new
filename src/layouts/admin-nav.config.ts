@@ -352,6 +352,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         children: [
           { label: 'Subscription Plans', to: '/admin/subscription-plans' },
           { label: 'Global Space Plans', to: '/admin/global-space-plans' },
+          { label: 'Recycle Bin', to: '/admin/recycle-bin' },
         ],
       },
     ],

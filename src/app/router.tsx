@@ -258,6 +258,7 @@ import { AdminStudentsPage } from '@/features/admin-users/AdminStudentsPage';
 import { AdminEnrollmentsPage } from '@/features/admin-users/AdminEnrollmentsPage';
 import { AdminStaffPage } from '@/features/admin-users/AdminStaffPage';
 import { AdminStaffInvitationsPage } from '@/features/admin-users/AdminStaffInvitationsPage';
+import { AdminRecycleBinPage } from '@/features/admin-users/AdminRecycleBinPage';
 import { AdminRolesPermissionsPage } from '@/features/admin-users/AdminRolesPermissionsPage';
 import { AdminTheoryPage } from '@/features/admin-theory/AdminTheoryPage';
 import { AdminTheoryEditorPage } from '@/features/admin-theory/AdminTheoryEditorPage';
@@ -1094,6 +1095,10 @@ export const router = createBrowserRouter([
       {
         path: 'global-space-plans',
         element: <GlobalSpacePlansEditor />,
+      },
+      {
+        path: 'recycle-bin',
+        element: <AdminRecycleBinPage />,
       },
 
       // Administration
