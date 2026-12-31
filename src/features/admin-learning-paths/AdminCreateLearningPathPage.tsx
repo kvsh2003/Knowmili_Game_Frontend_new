@@ -285,6 +285,21 @@ export function AdminCreateLearningPathPage() {
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [subCategoryId, setSubCategoryId] = useState('');
+  const [filterCountryId, setFilterCountryId] = useState('');
+  const [filterCategoryId, setFilterCategoryId] = useState('');
+  const [countriesList, setCountriesList] = useState<Array<{ id: string; title?: string; name?: string }>>([]);
+  const [categoriesList, setCategoriesList] = useState<Array<{ id: string; title?: string; name?: string; countryId?: string }>>([]);
+
+  useEffect(() => {
+    void fetch(`${env.VITE_API_BASE_URL}/admin/countries`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => Array.isArray(d) && setCountriesList(d))
+      .catch(() => {});
+    void fetch(`${env.VITE_API_BASE_URL}/admin/course-categories`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => Array.isArray(d) && setCategoriesList(d))
+      .catch(() => {});
+  }, []);
   const [themeColor, setThemeColor] = useState('#000000');
   const [accentColor, setAccentColor] = useState('#58CC02');
   const [status, setStatus] = useState('PUBLISHED');
@@ -300,6 +315,7 @@ export function AdminCreateLearningPathPage() {
   const [insertAtStep, setInsertAtStep] = useState<number>(-1);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [checkingLessonNode, setCheckingLessonNode] = useState<LearningPathNode | null>(null);
 
   const { data: skipPapers = [] } = useQuery<SkipPaperOption[]>({
     queryKey: ['admin-public-exam-papers-for-path', subCategoryId],
@@ -441,7 +457,7 @@ export function AdminCreateLearningPathPage() {
       return;
     }
 
-    const initialSubId = requestedSubCategoryId || subCategoryOptions[0]?.id || '';
+    const initialSubId = requestedSubCategoryId || '';
     if (initialSubId) {
       loadSubCategoryState(initialSubId, existingPaths, false);
     }
@@ -1065,20 +1081,85 @@ export function AdminCreateLearningPathPage() {
           )}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
+          <div>
+            <label className="text-xs font-bold text-slate-700">Country</label>
+            <select
+              value={filterCountryId}
+              onChange={(e) => {
+                setFilterCountryId(e.target.value);
+                setFilterCategoryId('');
+                handleSelectSubCategory('');
+              }}
+              className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold text-slate-900"
+            >
+              <option value="">All Countries</option>
+              {countriesList.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title || c.name || c.id}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">Course Category</label>
+            <select
+              value={filterCategoryId}
+              onChange={(e) => {
+                setFilterCategoryId(e.target.value);
+                handleSelectSubCategory('');
+              }}
+              className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold text-slate-900"
+            >
+              <option value="">All Courses</option>
+              {(() => {
+                const matchedCats = categoriesList.filter(
+                  (cat) =>
+                    !filterCountryId ||
+                    cat.countryId === filterCountryId ||
+                    (cat as { country?: string }).country === filterCountryId,
+                );
+                const list = matchedCats.length > 0 ? matchedCats : categoriesList;
+                return list.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.title || cat.name || cat.id}
+                  </option>
+                ));
+              })()}
+            </select>
+          </div>
+
           <div>
             <label className="text-xs font-bold text-slate-700">Sub-Category Course</label>
             <select
               value={subCategoryId}
               onChange={(e) => handleSelectSubCategory(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold"
+              className="mt-1 h-10 w-full rounded-xl bg-slate-50 px-3 text-xs font-semibold text-slate-900"
             >
               <option value="">-- Select Sub-Category --</option>
-              {subCategoryOptions.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.title} ({sub.categoryTitle})
-                </option>
-              ))}
+              {(() => {
+                const filteredSubs = subCategoryOptions.filter((sub) => {
+                  if (filterCategoryId) return sub.categoryId === filterCategoryId;
+                  if (filterCountryId) {
+                    const matchedCats = categoriesList.filter(
+                      (c) =>
+                        c.countryId === filterCountryId ||
+                        (c as { country?: string }).country === filterCountryId,
+                    );
+                    if (matchedCats.length === 0) return true;
+                    const allowedCatIds = new Set(matchedCats.map((c) => c.id));
+                    return allowedCatIds.has(sub.categoryId);
+                  }
+                  return true;
+                });
+                const list = filteredSubs.length > 0 ? filteredSubs : subCategoryOptions;
+                return list.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.title} ({sub.categoryTitle})
+                  </option>
+                ));
+              })()}
             </select>
           </div>
 
@@ -1852,7 +1933,7 @@ export function AdminCreateLearningPathPage() {
         </div>
 
         {/* Live Colored Gamified Path Preview (Identical Node Renderer to Student Learning Guide) */}
-        <div className="space-y-6 rounded-3xl bg-gradient-to-b from-[#F6FDE8] to-white p-6 lg:col-span-7">
+        <div className="space-y-6 rounded-3xl bg-gradient-to-b from-[#F6FDE8] to-white p-6 lg:sticky lg:top-6 lg:col-span-7 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           <div
             className="flex items-center justify-between rounded-2xl p-5 text-white shadow-md shadow-black/5"
             style={{ backgroundColor: themeColor }}
@@ -1885,7 +1966,19 @@ export function AdminCreateLearningPathPage() {
                     className="flex flex-col items-center gap-1.5"
                     style={{ transform: `translateX(${node.offsetPx ?? 0}px)` }}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="group relative flex items-center gap-2">
+                      {/* Hover / Touch Chat-Cloud Summary */}
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-60 -translate-x-1/2 rounded-2xl border border-slate-200 bg-slate-950 p-3 text-left text-[11px] text-white shadow-xl group-hover:block">
+                        <p className="font-black text-[#ADFF2F]">
+                          Step {idx + 1}: {node.title}
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                          {ct.replace('_', ' ')} · +{node.xp} XP
+                        </p>
+                        <p className="mt-1 border-t border-white/10 pt-1 text-[10px] text-slate-200">
+                          {formatNodeLinkSummary(node)}
+                        </p>
+                      </div>
                       {ct === 'game' ? (
                         <GamePathNodeIcon
                           gameId={node.gameId}
@@ -1908,6 +2001,14 @@ export function AdminCreateLearningPathPage() {
                         </div>
                       )}
                       <div className="flex flex-col gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setCheckingLessonNode(node)}
+                          className="rounded bg-[#F6FDE8] px-1.5 py-0.5 text-[10px] font-extrabold text-black ring-1 ring-[#58CC02]/40 hover:bg-[#ADFF2F]"
+                          title="Check the lesson"
+                        >
+                          Check the lesson
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -2094,6 +2195,60 @@ export function AdminCreateLearningPathPage() {
               >
                 Save skip node
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {checkingLessonNode && (
+        <div
+          className="fixed inset-0 z-50 flex justify-start bg-black/40 backdrop-blur-xs"
+          onClick={() => setCheckingLessonNode(null)}
+        >
+          <div
+            className="flex h-full w-full max-w-md flex-col bg-white p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="inline-block rounded-full bg-[#ADFF2F] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-black">
+                  Lesson Preview
+                </span>
+                <h3 className="mt-1 text-base font-black text-slate-900">
+                  {checkingLessonNode.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckingLessonNode(null)}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700 hover:bg-slate-200"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="mt-4 flex-1 space-y-3 overflow-y-auto text-xs">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                <p className="font-extrabold text-slate-800">
+                  Activity Type:{' '}
+                  <span className="uppercase text-emerald-700">
+                    {resolveNodeContentType(checkingLessonNode).replace('_', ' ')}
+                  </span>
+                </p>
+                <p className="mt-1 font-semibold text-slate-600">
+                  XP Reward: +{checkingLessonNode.xp} XP
+                </p>
+                <p className="mt-1 font-semibold text-slate-600">
+                  Linked Content: {formatNodeLinkSummary(checkingLessonNode)}
+                </p>
+              </div>
+
+              {checkingLessonNode.examSubCategoryId && (
+                <iframe
+                  title="Lesson Preview"
+                  src={`/guest/exam/${encodeURIComponent(checkingLessonNode.examSubCategoryId)}?level=${checkingLessonNode.levelNumber}`}
+                  className="h-[520px] w-full rounded-2xl border border-slate-200 bg-white"
+                />
+              )}
             </div>
           </div>
         </div>

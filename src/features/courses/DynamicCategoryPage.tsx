@@ -616,6 +616,24 @@ export function DynamicCategoryPage() {
                         </div>
                       ) : (
                         <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4">
+                          {courseIsLocked(card.id) ? (
+                            <button
+                              type="button"
+                              onClick={() => setLockedCourse(card)}
+                              className="inline-flex h-11 items-center justify-center rounded-full border-2 border-amber-400 bg-[#F6FDE8] px-4 text-sm font-extrabold text-black shadow-sm shadow-amber-200/70"
+                            >
+                              <Lock className="mr-1.5 h-4 w-4" />
+                              Free play
+                            </button>
+                          ) : (
+                            <Link
+                              to={getTargetPath(card)}
+                              className="inline-flex h-11 items-center justify-center rounded-full border-2 border-amber-400 bg-[#F6FDE8] px-4 text-sm font-extrabold text-black shadow-sm shadow-amber-200/70"
+                            >
+                              Free play
+                              <ArrowRight className="ml-1.5 h-4 w-4" />
+                            </Link>
+                          )}
                           <Link
                             to={buyCoursePath(card.id)}
                             className="inline-flex h-11 items-center justify-center rounded-full bg-black px-4 text-sm font-extrabold text-[#ADFF2F]"
@@ -625,24 +643,6 @@ export function DynamicCategoryPage() {
                               ? ` · from $${lowestCoursePrice(card.id)!.toFixed(2)}`
                               : ''}
                           </Link>
-                          {courseIsLocked(card.id) ? (
-                            <button
-                              type="button"
-                              onClick={() => setLockedCourse(card)}
-                              className="inline-flex h-11 items-center justify-center rounded-full bg-[#F6FDE8] px-4 text-sm font-extrabold text-black"
-                            >
-                              <Lock className="mr-1.5 h-4 w-4" />
-                              Free play
-                            </button>
-                          ) : (
-                            <Link
-                              to={getTargetPath(card)}
-                              className="inline-flex h-11 items-center justify-center rounded-full bg-[#F6FDE8] px-4 text-sm font-extrabold text-black"
-                            >
-                              Free play
-                              <ArrowRight className="ml-1.5 h-4 w-4" />
-                            </Link>
-                          )}
                         </div>
                       )}
                     </div>

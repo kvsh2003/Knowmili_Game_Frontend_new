@@ -268,7 +268,10 @@ import { AdminTranslationsPage } from '@/features/admin-translations/AdminTransl
 import { AdminMediaPage } from '@/features/admin-media/AdminMediaPage';
 import { AdminDirectMarketingPage } from '@/features/admin-marketing/AdminDirectMarketingPage';
 import { AdminEmailMarketingPage as NewAdminEmailMarketingPage } from '@/features/admin-marketing/AdminEmailMarketingPage';
-import { AdminGameStudioPage } from '@/features/admin-game-studio/AdminGameStudioPage';
+import {
+  AdminGameStudioPage,
+  PlayStoreGamesHub,
+} from '@/features/admin-game-studio/AdminGameStudioPage';
 import { AdminEconomyConfigPage } from '@/features/admin-game-studio/AdminEconomyConfigPage';
 import { AdminShopPage } from '@/features/admin-game-studio/AdminShopPage';
 import {
@@ -376,6 +379,14 @@ export const router = createBrowserRouter([
       {
         path: ':userId/foundation/theory/:theoryId',
         element: <StudentTheoryLessonPage />,
+      },
+      {
+        path: 'explore/games',
+        element: (
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <PlayStoreGamesHub />
+          </div>
+        ),
       },
       { path: 'pricing', element: <PublicPricingPage /> },
       { path: 'knowmili-business', element: <KnowmiliBusinessPage /> },

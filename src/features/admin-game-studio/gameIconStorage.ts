@@ -172,3 +172,110 @@ export function useComingSoonGames(): Record<string, boolean> {
 
   return map;
 }
+
+const GAME_CODE_KEY = 'knowmili_custom_game_codes';
+const GAME_CODE_EVENT = 'knowmili:game-code-updated';
+
+export function readGameCodeOverrides(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(GAME_CODE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveGameCodeOverride(gameId: string, code: string): void {
+  const next = { ...readGameCodeOverrides(), [gameId]: code };
+  try {
+    localStorage.setItem(GAME_CODE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new Event(GAME_CODE_EVENT));
+}
+
+export function resetGameCodeOverride(gameId: string): void {
+  const next = { ...readGameCodeOverrides() };
+  delete next[gameId];
+  try {
+    localStorage.setItem(GAME_CODE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new Event(GAME_CODE_EVENT));
+}
+
+export function useGameCodeOverrides(): Record<string, string> {
+  const [map, setMap] = useState<Record<string, string>>(() => readGameCodeOverrides());
+  useEffect(() => {
+    const onUpdate = () => setMap(readGameCodeOverrides());
+    window.addEventListener(GAME_CODE_EVENT, onUpdate);
+    return () => window.removeEventListener(GAME_CODE_EVENT, onUpdate);
+  }, []);
+  return map;
+}
+
+export interface CustomGameItem {
+  id: string;
+  title: string;
+  category: string;
+  badgeChar: string;
+  countryId?: string;
+  courseId?: string;
+  subCategoryId?: string;
+  code: string;
+}
+
+const CUSTOM_GAMES_EVENT = 'knowmili:custom-games-updated';
+
+export async function fetchCustomGames(): Promise<CustomGameItem[]> {
+  try {
+    const res = await fetch(`${API_BASE}/admin/custom-games`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createCustomGame(
+  payload: Omit<CustomGameItem, 'id'>,
+): Promise<CustomGameItem | null> {
+  const res = await fetch(`${API_BASE}/admin/custom-games`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return null;
+  const created = (await res.json()) as CustomGameItem;
+  window.dispatchEvent(new Event(CUSTOM_GAMES_EVENT));
+  return created;
+}
+
+export async function deleteCustomGame(id: string): Promise<void> {
+  await fetch(`${API_BASE}/admin/custom-games/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  window.dispatchEvent(new Event(CUSTOM_GAMES_EVENT));
+}
+
+export function useCustomGames(): CustomGameItem[] {
+  const [games, setGames] = useState<CustomGameItem[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    const load = () => {
+      void fetchCustomGames().then((list) => {
+        if (mounted) setGames(list);
+      });
+    };
+    load();
+    window.addEventListener(CUSTOM_GAMES_EVENT, load);
+    return () => {
+      mounted = false;
+      window.removeEventListener(CUSTOM_GAMES_EVENT, load);
+    };
+  }, []);
+  return games;
+}
