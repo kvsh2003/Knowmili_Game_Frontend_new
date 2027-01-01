@@ -149,54 +149,30 @@ export function TeacherOverviewPage() {
     refetchInterval: (query) => (query.state.status === 'error' ? 3000 : false),
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <KpiGridSkeleton count={10} />
-      </div>
-    );
-  }
-
-  if (isError || !data?.profile || !data.kpis || !data.widgets) {
-    return (
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-xl font-black text-slate-900 dark:text-white">Overview could not load</h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          {error instanceof Error ? error.message : 'The teacher overview request did not return dashboard data.'}
-        </p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="mt-5 inline-flex items-center rounded-full bg-black px-4 py-2.5 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
-        >
-          {isFetching ? 'Retrying…' : 'Retry overview'}
-        </button>
-      </div>
-    );
-  }
-
-  const { profile, kpis } = data;
-  const widgets = {
-    earningsChart: data.widgets.earningsChart ?? [],
-    enrollmentTrends: data.widgets.enrollmentTrends ?? [],
-    upcomingClasses: data.widgets.upcomingClasses ?? [],
-    weeklyTeachingCalendar: data.widgets.weeklyTeachingCalendar ?? [],
-    recentMessages: data.widgets.recentMessages ?? [],
-    pendingHireRequests: data.widgets.pendingHireRequests ?? [],
-    studentPerformanceOverview: data.widgets.studentPerformanceOverview ?? [],
-    studentsNeedingAttention: data.widgets.studentsNeedingAttention ?? [],
-    upcomingExamDates: data.widgets.upcomingExamDates ?? [],
-    assignmentSubmissionSummary: data.widgets.assignmentSubmissionSummary ?? {
-      totalAssigned: 0,
-      submittedAwaitingReview: 0,
-      graded: 0,
-      returnedForCorrection: 0,
-      overdue: 0,
-    },
-    recentActivityFeed: data.widgets.recentActivityFeed ?? [],
-    recommendations: data.widgets.recommendations ?? [],
-  };
-  const firstName = (profile.fullName || 'Sensei').split(' ')[0] || 'Sensei';
+  const widgets = useMemo(
+    () => ({
+      earningsChart: data?.widgets?.earningsChart ?? [],
+      enrollmentTrends: data?.widgets?.enrollmentTrends ?? [],
+      upcomingClasses: data?.widgets?.upcomingClasses ?? [],
+      weeklyTeachingCalendar: data?.widgets?.weeklyTeachingCalendar ?? [],
+      recentMessages: data?.widgets?.recentMessages ?? [],
+      pendingHireRequests: data?.widgets?.pendingHireRequests ?? [],
+      studentPerformanceOverview: data?.widgets?.studentPerformanceOverview ?? [],
+      studentsNeedingAttention: data?.widgets?.studentsNeedingAttention ?? [],
+      upcomingExamDates: data?.widgets?.upcomingExamDates ?? [],
+      assignmentSubmissionSummary: data?.widgets?.assignmentSubmissionSummary ?? {
+        totalAssigned: 0,
+        submittedAwaitingReview: 0,
+        graded: 0,
+        returnedForCorrection: 0,
+        overdue: 0,
+      },
+      recentActivityFeed: data?.widgets?.recentActivityFeed ?? [],
+      recommendations: data?.widgets?.recommendations ?? [],
+    }),
+    [data?.widgets],
+  );
+  const firstName = (data?.profile?.fullName || 'Sensei').split(' ')[0] || 'Sensei';
 
   const boardItems = useMemo<WorkspaceBoardItem[]>(() => {
     const out: WorkspaceBoardItem[] = [];
@@ -346,6 +322,34 @@ export function TeacherOverviewPage() {
     widgets.studentsNeedingAttention,
     widgets.upcomingClasses,
   ]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <KpiGridSkeleton count={10} />
+      </div>
+    );
+  }
+
+  if (isError || !data?.profile || !data.kpis || !data.widgets) {
+    return (
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h1 className="text-xl font-black text-slate-900 dark:text-white">Overview could not load</h1>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          {error instanceof Error ? error.message : 'The teacher overview request did not return dashboard data.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-5 inline-flex items-center rounded-full bg-black px-4 py-2.5 text-xs font-extrabold text-[#ADFF2F] hover:bg-neutral-800"
+        >
+          {isFetching ? 'Retrying…' : 'Retry overview'}
+        </button>
+      </div>
+    );
+  }
+
+  const { profile, kpis } = data;
 
   const kpiCards = [
     {
