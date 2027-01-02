@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { EcosystemToastProvider } from '@/features/teacher-ecosystem/components/EcosystemUiPrimitives';
 import { router } from './router';
 
@@ -14,10 +15,12 @@ const queryClient = new QueryClient({
 
 export function AppProviders() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <EcosystemToastProvider>
-        <RouterProvider router={router} />
-      </EcosystemToastProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <EcosystemToastProvider>
+          <RouterProvider router={router} />
+        </EcosystemToastProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
